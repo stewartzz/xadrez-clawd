@@ -133,9 +133,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete apk --cleanup-tag -y || true
-          gh release create apk XadrezClawd.apk \
-            --target "$GITHUB_SHA" \
-            --title "📱 Xadrez com o Clawd — APK (build ${GITHUB_RUN_NUMBER})" \
-            --notes "APK gerado automaticamente do commit ${GITHUB_SHA::7}. Baixe o XadrezClawd.apk no celular e instale (permita instalar de fontes desconhecidas). Atualizações instalam por cima, sem perder o progresso." \
-            --latest
+          TITLE="📱 Xadrez com o Clawd — APK (build ${GITHUB_RUN_NUMBER})"
+          NOTES="APK gerado automaticamente do commit ${GITHUB_SHA::7}. Baixe o XadrezClawd.apk no celular e instale (permita instalar de fontes desconhecidas). Atualizações instalam por cima, sem perder o progresso."
+          # troca só o arquivo e o texto: o release nunca fica sem APK, mesmo se o GitHub falhar no meio
+          if gh release view apk >/dev/null 2>&1; then
+            for i in 1 2 3; do gh release upload apk XadrezClawd.apk --clobber && break; sleep 10; done
+            gh release edit apk --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release create apk XadrezClawd.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
+          fi

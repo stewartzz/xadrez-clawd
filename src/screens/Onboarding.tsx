@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { update } from '../store';
 import { Tutor, type TutorMsg } from '../ui/Tutor';
 import { go, ThemeToggle } from '../ui/common';
@@ -14,10 +14,12 @@ const LEVELS = [
 export function Onboarding() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
-  const msgs: TutorMsg[] = [
-    { file: 'ola.ts', mood: 'happy', lines: ['> ola, mundo! eu sou o *Clawd*.', '// vou ser seu tutor de xadrez.', '// dou dicas, comento as partidas e', '// explico seus erros (sem bronca).'] },
-    { file: 'perfil.ts', mood: 'think', lines: ['? como você joga hoje?', '// isso ajusta seu Elo inicial e', '// o primeiro passo da sua trilha.'] },
-  ];
+  // o "olá, mundo!" vira "olá, <nome>!" enquanto a pessoa digita (sem redigitar o balão a cada tecla)
+  const nm = name.trim().replace(/[{}*~]/g, '');
+  const msgs: TutorMsg[] = useMemo(() => [
+    { file: 'ola.ts', mood: 'happy', instant: !!nm, lines: [nm ? `> olá, *${nm}*! eu sou o *Clawd*.` : '> olá, mundo! eu sou o *Clawd*.', '// vou ser seu tutor de xadrez.', '// dou dicas, comento as partidas e', '// explico seus erros (sem bronca).'] },
+    { file: 'perfil.ts', mood: 'think', lines: [nm ? `? prazer, *${nm}*! como você joga hoje?` : '? como você joga hoje?', '// isso ajusta seu Elo inicial e', '// o primeiro passo da sua trilha.'] },
+  ], [nm]);
   function finish(l: typeof LEVELS[number]) {
     update((s) => {
       s.name = name.trim();
