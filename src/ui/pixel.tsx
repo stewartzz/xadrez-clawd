@@ -78,7 +78,22 @@ function eyes(mood: Mood, face: Face = 'normal'): string[] {
 }
 
 const E = '..............';
-const ACC: Record<Exclude<Accessory, 'none'>, { rows: string[]; pal: Record<string, string>; front?: boolean }> = {
+// Monóculo e bigode em meia resolução (grade 28 de largura): mais detalhe que o resto do Clawd.
+function hiRows(parts: { x: number; y: number; rows: string[] }[]): string[] {
+  const g = Array.from({ length: 24 }, () => Array(28).fill('.'));
+  for (const p of parts) p.rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') g[p.y + j][p.x + i] = ch; }));
+  return g.map((r) => r.join(''));
+}
+const RING = { x: 15, y: 8, rows: ['..gGGG..', '.g....G.', 'g......G', 'G......d', 'G......d', 'G......d', '.G....d.', '..dddd..'] };
+const CHAIN = { x: 23, y: 11, rows: ['GGG', '..G', '..d', '..G', '..d', '..G', '..d', '..G', '..d', '..G', '..d', '..G'] };
+const STACHE = { x: 3, y: 15, rows: ['.KK................KK.', 'K..K...KkK..KkK...K..K', 'K.....KkkKKKKkkK.....K', 'KK..KKKKKKKKKKKKKK..KK', '.KKKKKKKKKKKKKKKKKKKK.', '..KKKKKKKK..KKKKKKKK..', '....KKKKK....KKKKK....'] };
+const GOLD = { G: '#E7B33C', g: '#FFE27A', d: '#B98A1E' };
+const INKS = { K: '#1B1A19', k: '#45423E' };
+
+const ACC: Record<Exclude<Accessory, 'none'>, { rows: string[]; pal: Record<string, string>; front?: boolean; hi?: boolean }> = {
+  monocle: { rows: hiRows([RING, CHAIN]), pal: GOLD, front: true, hi: true },
+  mustache: { rows: hiRows([STACHE]), pal: INKS, front: true, hi: true },
+  gentleman: { rows: hiRows([STACHE, RING, CHAIN]), pal: { ...GOLD, ...INKS }, front: true, hi: true },
   sprout: { rows: ['.....GG.......', '......GgG.....', '.......G......', '.......G......'], pal: { G: '#6E9E4E', g: '#9CCB6B' } },
   bow: { rows: [E, '........PP.PP.', '........PPpPP.', '........P...P.'], pal: { P: '#E0607E', p: '#F7A1B5' } },
   cap: { rows: [E, E, '...CCCCCCCC...', '..CCCCCCCCCCcc'], pal: { C: '#3B6EA8', c: '#2C5585' } },
@@ -86,12 +101,9 @@ const ACC: Record<Exclude<Accessory, 'none'>, { rows: string[]; pal: Record<stri
   headband: { rows: [E, E, E, E, '..RRRRRRRRRRRr', '............r.'], pal: { R: '#D9483B', r: '#B23A2F' }, front: true },
   beret: { rows: [E, '.......B......', '...BBBBBBB....', '..BBBBBBBBBB..'], pal: { B: '#7B3F61' } },
   hat: { rows: [E, '....HHHHHH....', '....hhhhhh....', '.HHHHHHHHHHHH.'], pal: { H: '#D8B66A', h: '#A0522D' } },
-  monocle: { rows: [E, E, E, E, '........MMM...', '........M.M...', '........M.M...', '........MMM...', '..........M...', '...........M..'], pal: { M: '#C9A227' }, front: true },
   tophat: { rows: ['....TTTTTT....', '....TTTTTT....', '....cccccc....', '...TTTTTTTT...'], pal: { T: '#1F1E1D', c: '#D97757' } },
   crown: { rows: [E, '...Y..YY..Y...', '...YY.YY.YY...', '...YYYrrYYY...'], pal: { Y: '#E7B33C', r: '#C0392B' } },
   halo: { rows: ['.....YYYY.....', '....Y....Y....', '.....YYYY.....', E], pal: { Y: '#F2C94C' } },
-  mustache: { rows: [E, E, E, E, E, E, E, E, '....bbbbbb....', '...b......b...'], pal: { b: '#3A2A1E' }, front: true },
-  gentleman: { rows: [E, E, E, E, '........MMM...', '........M.M...', '........M.M...', '........MMM...', '....bbbbbbM...', '...b......bM..'], pal: { M: '#C9A227', b: '#3A2A1E' }, front: true },
   // microfone do narrador: na mão direita, fora do corpo
   mic: { rows: [E, E, '............mM', '............Mm', '............mM', '............h.', '............h.'], pal: { m: '#D5D9DE', M: '#7D848C', h: '#2B2A28' }, front: true },
   visor: { rows: [E, E, E, E, E, '..VVVVVVVVVV..', '..VvvVVVVvvV..'], pal: { V: '#1F1E1D', v: '#E8957A' }, front: true },
@@ -112,7 +124,7 @@ export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = '
         <g class={`arm l${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 0, armsUp ? 5 : 7)}</g>
         <g class={`arm r${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 12, armsUp ? 5 : 7)}</g>
         <g class="eyes">{pixelRects(eyes(mood, face), { X: INK }, 0, 4)}</g>
-        {a && a.front && <g class="acc">{pixelRects(a.rows, a.pal)}</g>}
+        {a && a.front && <g class="acc" transform={a.hi ? 'scale(.5)' : undefined}>{pixelRects(a.rows, a.pal)}</g>}
         {mood === 'sad' && <rect class="drop" x="12" y="4" width="1" height="2" fill="#7FB2D9" />}
         {mood === 'shock' && <g class="bang">{pixelRects(['X', 'X', '.', 'X'], { X: '#D9483B' }, 13, 0)}</g>}
         {mood === 'sleep' && <g class="zzz">{pixelRects(['XXX', '.X.', 'XXX'], { X: 'var(--muted)' }, 11, 0)}</g>}
