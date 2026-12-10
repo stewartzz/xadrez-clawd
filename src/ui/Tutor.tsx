@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Clawd, type Mood } from './pixel';
 import { useStore } from '../store';
 import { sfx } from './sound';
@@ -14,6 +14,24 @@ export interface TutorMsg {
   actions?: TutorAction[];
   /** sem animação de digitação */
   instant?: boolean;
+  /** quantas linhas do início são "histórico" (já lidas): aparecem apagadas e sem digitar */
+  keep?: number;
+  /** sem o "blip" (narração curta e frequente) */
+  quiet?: boolean;
+}
+
+/** Junta a mensagem nova embaixo da anterior, como um terminal que rola (o histórico fica apagado). */
+export function appendMsg(prev: TutorMsg | null, next: TutorMsg, maxOld = 8): TutorMsg {
+  if (!prev || !prev.lines.length) return next;
+  const old = prev.lines.slice(-maxOld);
+  return { ...next, lines: [...old, ...next.lines], keep: old.length, instant: next.instant };
+}
+
+/** Tempo (ms) para digitar e ler as linhas novas de uma mensagem. */
+export function readingTime(msg: TutorMsg, typeSpeed: number): number {
+  const chars = msg.lines.slice(msg.keep ?? 0).reduce((n, l) => n + l.replace(/[{}*~]/g, '').length + 1, 0);
+  const typing = msg.instant || typeSpeed <= 0 ? 0 : (chars * Math.max(8, typeSpeed)) / Math.max(1, Math.round(16 / Math.max(1, typeSpeed)));
+  return typing + Math.min(2600, Math.max(700, chars * 30));
 }
 
 interface Tok { text: string; cls: string }
@@ -46,17 +64,21 @@ function tokenize(line: string): { kind: string; toks: Tok[] } {
 
 const PREFIX: Record<string, string> = { prompt: '$', warn: '!', good: '+', ask: '?' };
 
-export function Bubble({ msg, onDone, tail = 'left' }: { msg: TutorMsg; onDone?: () => void; tail?: 'left' | 'bottom' | 'none' }) {
+export function Bubble({ msg, onDone, onSkip, tail = 'left' }: { msg: TutorMsg; onDone?: () => void; onSkip?: () => void; tail?: 'left' | 'bottom' | 'none' }) {
   const speed = useStore().settings.typeSpeed;
   const parsed = useMemo(() => msg.lines.map(tokenize), [msg]);
-  const total = useMemo(() => parsed.reduce((n, l) => n + l.toks.reduce((a, t) => a + t.text.length, 0) + 1, 0), [parsed]);
-  const [shown, setShown] = useState(msg.instant ? total : 0);
+  const lineLen = (l: { toks: Tok[] }) => l.toks.reduce((a, t) => a + t.text.length, 0) + 1;
+  const total = useMemo(() => parsed.reduce((n, l) => n + lineLen(l), 0), [parsed]);
+  // linhas de histórico já aparecem prontas; a digitação continua a partir delas
+  const kept = useMemo(() => parsed.slice(0, msg.keep ?? 0).reduce((n, l) => n + lineLen(l), 0), [parsed, msg.keep]);
+  const [shown, setShown] = useState(msg.instant ? total : kept);
   const timer = useRef(0);
+  const codeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (msg.instant || speed <= 0) { setShown(total); onDone?.(); return; }
-    setShown(0);
-    let n = 0;
+    setShown(kept);
+    let n = kept;
     const step = Math.max(1, Math.round(16 / Math.max(1, speed)));
     clearInterval(timer.current);
     timer.current = window.setInterval(() => {
@@ -68,14 +90,16 @@ export function Bubble({ msg, onDone, tail = 'left' }: { msg: TutorMsg; onDone?:
   }, [msg, total]);
 
   const done = shown >= total;
+  // o balão tem altura máxima: acompanha a última linha, como um terminal
+  useLayoutEffect(() => { const el = codeRef.current; if (el) el.scrollTop = el.scrollHeight; }, [shown, msg]);
   let budget = shown;
   return (
-    <div class={`bubble tail-${tail}`} onClick={() => { if (!done) { clearInterval(timer.current); setShown(total); onDone?.(); } }}>
+    <div class={`bubble tail-${tail}`} onClick={() => { if (!done) { clearInterval(timer.current); setShown(total); onDone?.(); } onSkip?.(); }}>
       <div class="bubble-bar">
         <i /><i /><i />
         <span>{msg.file ?? 'clawd.tutor'}</span>
       </div>
-      <div class="bubble-code">
+      <div class="bubble-code" ref={codeRef}>
         {parsed.map((l, i) => {
           if (budget <= 0 && i > 0) return null;
           const out: preact.JSX.Element[] = [];
@@ -88,7 +112,7 @@ export function Bubble({ msg, onDone, tail = 'left' }: { msg: TutorMsg; onDone?:
           budget -= 1;
           const isLast = budget < 0 || i === parsed.length - 1;
           return (
-            <div key={i} class={`ln ln-${l.kind}`}>
+            <div key={i} class={`ln ln-${l.kind}${i < (msg.keep ?? 0) ? ' ln-old' : ''}`}>
               <span class="gutter">{i + 1}</span>
               {PREFIX[l.kind] && <span class="pfx">{PREFIX[l.kind]}</span>}
               <span class="txt">{out}{isLast && <span class={`cursor${done ? ' blink' : ''}`} />}</span>
@@ -108,21 +132,21 @@ export function Bubble({ msg, onDone, tail = 'left' }: { msg: TutorMsg; onDone?:
 }
 
 /** Clawd + balão. */
-export function Tutor({ msg, color, acc, layout = 'row', sound = true, class: cls = '' }: {
-  msg: TutorMsg | null; color?: string; acc?: Accessory; layout?: 'row' | 'stack'; sound?: boolean; class?: string;
+export function Tutor({ msg, color, acc, layout = 'row', sound = true, class: cls = '', onSkip }: {
+  msg: TutorMsg | null; color?: string; acc?: Accessory; layout?: 'row' | 'stack'; sound?: boolean; class?: string; onSkip?: () => void;
 }) {
   const [talking, setTalking] = useState(false);
   useEffect(() => {
     if (!msg) return;
     setTalking(!msg.instant);
-    if (sound && !msg.instant) sfx.blip();
+    if (sound && !msg.instant && !msg.quiet) sfx.blip();
   }, [msg]);
   return (
     <div class={`tutor tutor-${layout} ${cls}`}>
       <div class="tutor-sprite">
         <Clawd mood={msg?.mood ?? 'idle'} talking={talking} color={color} acc={acc} />
       </div>
-      {msg && <Bubble msg={msg} tail={layout === 'row' ? 'left' : 'bottom'} onDone={() => setTalking(false)} />}
+      {msg && <Bubble msg={msg} tail={layout === 'row' ? 'left' : 'bottom'} onDone={() => setTalking(false)} onSkip={onSkip} />}
     </div>
   );
 }

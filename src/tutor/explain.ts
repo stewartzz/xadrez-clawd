@@ -1,6 +1,6 @@
 // O Clawd explica lances em português, no estilo "código".
 import { Chess, type PieceSymbol, type Color } from 'chess.js';
-import { fmt, playUci, the, yourPiece, hisPiece, byPiece, NAME, VALUE, uciToObj } from '../chess/util';
+import { fmt, playUci, the, yourPiece, hisPiece, byPiece, NAME, VALUE, uciToObj, moveText, getWords } from '../chess/util';
 import { lineScore, winPct } from '../engine/engine';
 import { moveFacts, lineMaterial, hangingPieces, see, type MoveFacts, type Target } from './tactics';
 import type { Arrow } from '../ui/Board';
@@ -26,12 +26,15 @@ export const CLS_INFO: Record<Cls, { name: string; sym: string; mood: 'cheer' | 
 /** "{Cf3}" — lance formatado para o balão. */
 export function mv(fen: string, uci: string | null | undefined): string {
   if (!uci) return '{?}';
-  try { const c = new Chess(fen); const m = playUci(c, uci); return m ? `{${fmt(m.san)}}` : `{${uci}}`; } catch { return `{${uci}}`; }
+  try { const c = new Chess(fen); const m = playUci(c, uci); return m ? `{${moveText(m)}}` : `{${uci}}`; } catch { return `{${uci}}`; }
 }
+/** Sequência de lances. Por extenso, mostra no máximo 3 (fica comprido) separados por setas. */
 export function pvText(fen: string, pv: string[], n = 5): string {
   const c = new Chess(fen); const out: string[] = [];
-  for (const u of pv.slice(0, n)) { const m = playUci(c, u); if (!m) break; out.push(fmt(m.san)); }
-  return out.length ? `{${out.join(' ')}}` : '';
+  const w = getWords();
+  for (const u of pv.slice(0, w ? Math.min(n, 3) : n)) { const m = playUci(c, u); if (!m) break; out.push(moveText(m)); }
+  if (!out.length) return '';
+  return w ? out.map((x) => `{${x}}`).join(' → ') : `{${out.join(' ')}}`;
 }
 
 export const scoreOf = (e: Pick<PosEval, 'cp' | 'mate'> | null | undefined) => lineScore(e as any);

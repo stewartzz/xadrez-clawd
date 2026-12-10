@@ -91,6 +91,19 @@ export const CHAPTERS: Chapter[] = [
           { t: 'quiz', say: ['? as brancas podem capturar o cavalo em e5.', '? vale a pena?'], fen: '4k3/8/3p4/4n3/8/5N2/8/4K3 w - - 0 1', arrows: [A('f3', 'e5', 'red')], options: ['Sim, é um cavalo de graça', 'Não: o peão d6 recaptura e fica cavalo por cavalo, troca igual'], answer: 1, explain: ['> Cxe5 dxe5: você dá 3 e recebe 3.', '// não perde nada, mas também não ganha.', '// sempre conte *atacantes e defensores*!'] },
         ],
       },
+      {
+        id: 'notacao', title: 'Como ler os lances', sub: 'Cf3, Dxh6, O-O, +, # e ?', icon: 'book',
+        steps: [
+          { t: 'text', say: ['> um lance pode ser escrito de dois jeitos:', '// por extenso: *cavalo para f3*', '// ou em notação: {Cf3}', '// a notação é o atalho da lista de lances.'], text: 'Na notação, cada lance é a <b>letra da peça</b> + a <b>casa de destino</b>. É assim que livros, sites e apps escrevem as partidas. Nas falas, o Clawd escreve por extenso (dá para mudar em Ajustes).', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', arrows: [A('g1', 'f3', 'clay')] },
+          { t: 'text', say: ['> as letras:', '// *R* = rei · *D* = dama · *T* = torre', '// *B* = bispo · *C* = cavalo', '// o peão não tem letra: {e4} = peão para e4.'], text: 'Em sites em inglês (Lichess, chess.com) as letras mudam: <b>K</b> rei, <b>Q</b> dama, <b>R</b> torre, <b>B</b> bispo e <b>N</b> cavalo.', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', arrows: [A('e2', 'e4', 'clay')] },
+          { t: 'text', say: ['> os sinais:', '// *x* = captura: {Dxh6} = dama captura em h6', '// *+* = xeque · *#* = xeque-mate', '// {O-O} = roque pequeno · {O-O-O} = roque grande'], text: 'Se duas peças iguais podem ir para a mesma casa, aparece também a coluna (ou a fileira) de onde a peça sai: <b>Cbd2</b> = o cavalo da coluna b vai para d2. Na captura de peão, aparece a coluna de origem: <b>exd5</b> = o peão da coluna e captura em d5.', fen: '4k3/8/7p/8/8/8/3Q4/4K3 w - - 0 1', arrows: [A('d2', 'h6', 'red')] },
+          { t: 'text', say: ['> na análise, o Clawd marca os lances:', '// *!!* brilhante · *!* ótimo', '// *?!* imprecisão · *?* erro · *??* capivarada'], text: 'Então <b>Dxh6?</b> quer dizer: a dama capturou em h6, mas foi um erro.' },
+          { t: 'quiz', say: ['? o que significa {Cf3}?'], options: ['Cavalo vai para f3', 'Captura em f3', 'Xeque na casa f3', 'Peão vai para f3'], answer: 0, explain: ['+ isso! *C* = cavalo e *f3* é a casa de destino.'] },
+          { t: 'quiz', say: ['? e {Dxh6}?'], fen: '4k3/8/7p/8/8/8/3Q4/4K3 w - - 0 1', options: ['Dama vai para h6 sem capturar', 'Dama captura a peça em h6', 'Dama dá xeque-mate em h6', 'Peão captura em h6'], answer: 1, explain: ['+ certo: o *x* quer dizer captura.'] },
+          { t: 'quiz', say: ['? o que o *#* quer dizer em {Dh5#}?'], options: ['Xeque', 'Xeque-mate', 'Erro', 'Roque'], answer: 1, explain: ['+ isso! *+* é xeque e *#* é xeque-mate.'] },
+          { t: 'quiz', say: ['? e o *?* em {Dxh6?}'], options: ['Um lance muito bom', 'Um erro', 'Uma pergunta para o adversário', 'Que foi xeque'], answer: 1, explain: ['+ exato: *?* é erro, *??* é capivarada e *!* é um lance bom.'] },
+        ],
+      },
     ],
   },
   {

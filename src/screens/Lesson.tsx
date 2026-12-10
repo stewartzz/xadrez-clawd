@@ -7,7 +7,7 @@ import { Tutor, type TutorMsg } from '../ui/Tutor';
 import { Clawd, PixelStar } from '../ui/pixel';
 import { go, Icon } from '../ui/common';
 import { usePuzzle } from '../ui/usePuzzle';
-import { looseChess, withTurn, playUci, fmt, uciToSan, material } from '../chess/util';
+import { looseChess, withTurn, playUci, fmt, uciToSan, material, moveText } from '../chess/util';
 import { botEngine, tutorEngine, lineScore } from '../engine/engine';
 import { mv } from '../tutor/explain';
 import { sfx, moveSound } from '../ui/sound';
@@ -322,7 +322,7 @@ function LineStep({ step, onDone, onError }: { step: Extract<Step, { t: 'line' }
     const t = setTimeout(() => {
       const c = new Chess(fen); const m = c.move(sans[ply]);
       moveSound(m.san); setFen(c.fen()); setLast(m.lan); setPly(ply + 1);
-      if (step.notes[ply]) setMsg({ file: 'abertura.ts', mood: 'idle', lines: [`> ${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'} {${fmt(m.san)}}`, `// ${step.notes[ply].replace(/^[^:]+: ?/, '')}`, ...(ply + 1 >= sans.length ? [] : ['? sua vez.'])] });
+      if (step.notes[ply]) setMsg({ file: 'abertura.ts', mood: 'idle', lines: [`> ${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'} {${moveText(m)}}`, `// ${step.notes[ply].replace(/^[^:]+: ?/, '')}`, ...(ply + 1 >= sans.length ? [] : ['? sua vez.'])] });
     }, 600);
     return () => clearTimeout(t);
   }, [ply]);
@@ -338,12 +338,12 @@ function LineStep({ step, onDone, onError }: { step: Extract<Step, { t: 'line' }
     if (!m) return;
     if (m.lan === want.lan || m.san === want.san) {
       moveSound(m.san); setFen(c2.fen()); setLast(m.lan); setArrows([]);
-      setMsg({ file: 'abertura.ts', mood: 'happy', lines: [`+ ${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'} {${fmt(m.san)}}`, ...(step.notes[ply] ? [`// ${step.notes[ply].replace(/^[^:]+: ?/, '')}`] : [])] });
+      setMsg({ file: 'abertura.ts', mood: 'happy', lines: [`+ ${Math.floor(ply / 2) + 1}${ply % 2 ? '...' : '.'} {${moveText(m)}}`, ...(step.notes[ply] ? [`// ${step.notes[ply].replace(/^[^:]+: ?/, '')}`] : [])] });
       setPly(ply + 1);
     } else {
       sfx.bad(); onError();
       setShake(uci);
-      setMsg({ file: 'abertura.ts', mood: 'think', lines: [`! {${fmt(m.san)}} até é um lance, mas na linha`, '// que estamos estudando o lance é outro.', '// tente de novo (ou peça uma dica).'] });
+      setMsg({ file: 'abertura.ts', mood: 'think', lines: [`! {${moveText(m)}} até é um lance, mas na linha`, '// que estamos estudando o lance é outro.', '// tente de novo (ou peça uma dica).'] });
       setTimeout(() => setShake(null), 600);
     }
   }

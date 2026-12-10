@@ -107,7 +107,7 @@ function ReviewInner({ rec }: { rec: GameRecord }) {
     const isUser = cur.color === rec.color;
     const who = isUser ? 'você' : bot.name;
     const sAfter = -scoreOf(cur.after);
-    const evalLine = `// avaliação: ${evalNum(cur.color === 'w' ? sAfter : -sAfter)} (brancas)`;
+    const evalLine = `// avaliação: ${evalNum(cur.color === 'w' ? sAfter : -sAfter)} (${evalWords(rec.color === 'w' ? (cur.color === 'w' ? sAfter : -sAfter) : (cur.color === 'w' ? -sAfter : sAfter))})`;
     const head = `> ${Math.floor(cur.ply / 2) + 1}${cur.color === 'w' ? '.' : '...'} ${mv(cur.fenBefore, cur.uci)} — *${info.name}*${isUser ? '' : ` (${who})`}`;
     if (BAD.includes(cur.cls)) {
       const ex = explainMistake(cur.fenBefore, cur.uci, cur.before, cur.after);

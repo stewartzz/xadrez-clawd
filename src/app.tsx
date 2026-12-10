@@ -2,7 +2,7 @@ import { useEffect } from 'preact/hooks';
 import { useStore } from './store';
 import { useRoute, Icon, ToastHost, ThemeToggle } from './ui/common';
 import { Clawd } from './ui/pixel';
-import { setNotation } from './chess/util';
+import { setNotation, setWords } from './chess/util';
 import { rankFor } from './data/bots';
 import { Home } from './screens/Home';
 import { PlaySetup } from './screens/PlaySetup';
@@ -31,6 +31,7 @@ export function App() {
   const s = useStore();
   const route = useRoute();
   setNotation(s.settings.notation);
+  setWords(s.settings.moveWords !== false);
 
   useEffect(() => {
     const apply = () => {

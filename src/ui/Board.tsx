@@ -26,6 +26,8 @@ export interface BoardProps {
   /** casas destacadas como "toque aqui" (dica) */
   pulse?: string[];
   onSquareClick?: (sq: string) => void;
+  /** casa do rei derrotado: a peça "deita" (fim de partida) */
+  fallen?: string;
 }
 
 interface PieceItem { id: number; sq: string; color: 'w' | 'b'; type: string }
@@ -47,7 +49,7 @@ function parse(fen: string) {
 const dist = (a: string, b: string) => { const [ax, ay] = sqToXY(a); const [bx, by] = sqToXY(b); return Math.abs(ax - bx) + Math.abs(ay - by); };
 
 export function Board(props: BoardProps) {
-  const { fen, orientation = 'w', movable = 'none', onMove, lastMove, arrows, marks, stars, badges, loose, dim, pulse } = props;
+  const { fen, orientation = 'w', movable = 'none', onMove, lastMove, arrows, marks, stars, badges, loose, dim, pulse, fallen } = props;
   const st = useStore().settings;
   const ref = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -123,12 +125,20 @@ export function Board(props: BoardProps) {
     setSelected(null);
   }
 
+  // devolve a peça arrastada para a casa onde ela está na posição atual (a de origem, se o lance não valeu).
+  // Importante: nunca apagar o transform inline — é ele que posiciona a peça; sem ele a peça ia para o canto.
+  const orientRef = useRef(orientation); orientRef.current = orientation;
   function clearDragStyle(id: number, animate: boolean) {
     const el = ref.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
     if (!el) return;
     if (!animate) { el.style.transition = 'none'; }
     el.classList.remove('dragging');
-    el.style.transform = '';
+    const p = prevRef.current.find((q) => q.id === id);
+    if (p) {
+      const [fx, fy] = sqToXY(p.sq);
+      const [x, y] = orientRef.current === 'w' ? [fx, 7 - fy] : [7 - fx, fy];
+      el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+    }
     if (!animate) { void el.offsetWidth; el.style.transition = ''; }
   }
 
@@ -236,7 +246,7 @@ export function Board(props: BoardProps) {
       <div class="pieces">
         {pieces.map((p) => {
           const [x, y] = toXY(p.sq);
-          return <div key={p.id} data-id={p.id} class={`piece ${p.color}${p.sq === selected ? ' lifted' : ''}`} style={{ transform: `translate(${x * 100}%, ${y * 100}%)` }} dangerouslySetInnerHTML={{ __html: pieceSvg(p.color, p.type) }} />;
+          return <div key={p.id} data-id={p.id} class={`piece ${p.color}${p.sq === selected ? ' lifted' : ''}${fallen && p.sq === fallen && p.type === 'k' ? ' fallen' : ''}`} style={{ transform: `translate(${x * 100}%, ${y * 100}%)` }} dangerouslySetInnerHTML={{ __html: pieceSvg(p.color, p.type) }} />;
         })}
       </div>
       {badges && Object.entries(badges).map(([sq, b]) => { const [x, y] = toXY(sq); return <div key={'b' + sq} class="badge-pos" style={{ transform: `translate(${x * 100}%, ${y * 100}%)` }}><span class={'sq-badge ' + b.cls}>{b.text}</span></div>; })}

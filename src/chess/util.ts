@@ -65,6 +65,32 @@ export function fmt(san: string, n: Notation = notation): string {
   return s;
 }
 
+// ---- lances por extenso (para as falas do Clawd) ----
+let words = false;
+export const setWords = (b: boolean) => { words = b; };
+export const getWords = () => words;
+
+/** "cavalo para f3", "dama captura o peão em h6", "peão de e4 captura o cavalo em d5", "roque pequeno, xeque" */
+export function moveWords(m: Pick<Move, 'piece' | 'from' | 'to' | 'captured' | 'promotion' | 'flags' | 'san'>): string {
+  let s: string;
+  if (m.flags.includes('k')) s = 'roque pequeno';
+  else if (m.flags.includes('q')) s = 'roque grande';
+  else if (m.flags.includes('e')) s = `peão de ${m.from} captura en passant em ${m.to}`;
+  else {
+    // a origem só aparece quando ajuda: capturas de peão e quando duas peças iguais podiam ir para a casa
+    const ambiguous = m.piece !== 'p' && /^[KQRBN][a-h1-8]x?[a-h][1-8]/.test(m.san);
+    const who = m.piece === 'p' ? (m.captured ? `peão de ${m.from}` : 'peão') : `${NAME[m.piece as PieceSymbol]}${ambiguous ? ` de ${m.from}` : ''}`;
+    s = m.captured ? `${who} captura ${the(m.captured as PieceSymbol)} em ${m.to}` : `${who} para ${m.to}`;
+  }
+  if (m.promotion) s += ` e vira ${NAME[m.promotion as PieceSymbol]}`;
+  if (m.san.endsWith('#')) s += ', xeque-mate';
+  else if (m.san.includes('+')) s += ', xeque';
+  return s;
+}
+
+/** Um lance nas falas do Clawd: por extenso (padrão) ou na notação escolhida. */
+export const moveText = (m: Move) => (words ? moveWords(m) : fmt(m.san));
+
 /** "12. Cf3" ou "12... Cf6" */
 export function moveLabel(ply: number, san: string) {
   const n = Math.floor(ply / 2) + 1;

@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import { useStore, update, getState, type CurrentGame } from '../store';
 import { botById, type Bot } from '../data/bots';
 import { Board, type Arrow } from '../ui/Board';
-import { Tutor, type TutorMsg } from '../ui/Tutor';
+import { Tutor, appendMsg, readingTime, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
 import { Captured, EvalBar, Icon, Modal, MoveList, go, fmtClock, useInterval, toast } from '../ui/common';
 import { capturedPieces, gameResultText, playUci, the, yourPiece } from '../chess/util';
@@ -14,6 +14,7 @@ import { hangingPieces, moveFacts, nullMoveFen } from '../tutor/tactics';
 import { finishGame, userScore, type Result } from '../chess/session';
 import { openingName } from '../data/openings';
 import { moveSound, sfx } from '../ui/sound';
+import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const toPos = (r: SearchResult): PosEval => ({ cp: r.lines[0]?.cp ?? 0, mate: r.lines[0]?.mate ?? null, best: r.best, pv: r.lines[0]?.pv ?? [], second: r.lines[1] ? { cp: r.lines[1].cp, mate: r.lines[1].mate, pv: r.lines[1].pv } : null });
@@ -27,7 +28,11 @@ function replay(start: string, moves: string[]) {
 
 export function Game() {
   const s = useStore();
-  const cur = s.current;
+  // ao terminar, a partida sai de "current" (vai para o histórico), mas continua na tela
+  // para ver o fim (rei deitando) e o cartão de resultado
+  const shown = useRef<CurrentGame | null>(null);
+  if (s.current) shown.current = s.current;
+  const cur = s.current ?? shown.current;
   if (!cur) {
     return (
       <div class="empty" style={{ marginTop: 40 }}>
@@ -62,11 +67,21 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   const [evalW, setEvalW] = useState<{ cp: number | null; mate: number | null }>({ cp: 0, mate: null });
   const [clock, setClock] = useState(cur.clock ? { w: cur.clock.w, b: cur.clock.b } : null);
   const [confirmResign, setConfirmResign] = useState(false);
+  const [resultOpen, setResultOpen] = useState(true);
   const pre = useRef<{ fen: string; p: Promise<PosEval> } | null>(null);
   const lastTick = useRef(performance.now());
   const movesRef = useRef(moves); movesRef.current = moves;
   const overRef = useRef(over); overRef.current = over;
-  const say = (m: TutorMsg) => setMsg(m);
+  // o balão funciona como um terminal: cada fala entra embaixo da anterior (que fica apagada),
+  // então a resposta do bot não apaga o comentário sobre o seu lance.
+  const msgRef = useRef<TutorMsg | null>(null);
+  const readUntil = useRef(0); // o bot espera você ler o que o Clawd acabou de dizer
+  const say = (m: TutorMsg, opts: { reset?: boolean } = {}) => {
+    const next = opts.reset ? m : appendMsg(msgRef.current, m);
+    msgRef.current = next;
+    setMsg(next);
+    readUntil.current = Math.max(readUntil.current, performance.now() + Math.min(5000, readingTime(next, getState().settings.typeSpeed)));
+  };
   const coach = cur.coach;
 
   // ---- persistência ----
@@ -78,8 +93,8 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   useEffect(() => {
     if (moves.length === 0) {
       sfx.start();
-      say({ file: `${bot.id}.ts`, mood: 'happy', lines: [`> ${bot.name}: "${bot.hello}"`, coach ? '// modo treino: eu aviso antes de você errar feio.' : '// valendo Elo: sem dicas. boa sorte!', `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`] });
-    } else say({ file: 'partida.ts', mood: 'idle', lines: ['> partida retomada.', `// sua vez? ${turn === me ? 'sim' : 'não, é do ' + bot.name}.`] });
+      say({ file: `${bot.id}.ts`, mood: 'happy', lines: [`> ${bot.name}: "${bot.hello}"`, coach ? '// modo treino: eu aviso antes de você errar feio.' : '// valendo Elo: sem dicas. boa sorte!', `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`] }, { reset: true });
+    } else say({ file: 'partida.ts', mood: 'idle', lines: ['> partida retomada.', `// sua vez? ${turn === me ? 'sim' : 'não, é do ' + bot.name}.`] }, { reset: true });
     return () => { botEngine().cancel('bot'); tutorEngine().cancel(); };
   }, []);
 
@@ -110,7 +125,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
       file: 'fim.ts', mood: sc === 1 ? 'cheer' : sc === 0 ? 'sad' : 'idle',
       lines: [sc === 1 ? `+ Vitória por ${reason}! 🎉` : sc === 0 ? `! Derrota por ${reason}.` : `> Empate (${reason}).`, `> ${bot.name}: "${sc === 1 ? bot.lose : sc === 0 ? bot.win : 'bom jogo!'}"`, '// bora analisar? é assim que se melhora.'],
       actions: [{ label: 'analisar()', onClick: () => go('analise/' + rec.id) }],
-    });
+    }, { reset: true });
   }
 
   // ---- aplica um lance ----
@@ -146,8 +161,9 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         const bm = await chooseBotMove(fen, bot, moves.length, clock ? clock[botColor] : undefined);
         if (cancelled || !bm) return;
         const minDelay = bot.elo < 1200 ? 500 + Math.random() * 700 : 350 + Math.random() * 500;
-        const wait = Math.max(0, minDelay - (performance.now() - t0));
-        if (wait) await sleep(wait);
+        // espera o tempo mínimo e, no treino, você terminar de ler o Clawd (tocar no balão adianta)
+        const until = () => Math.max(t0 + minDelay, coach ? readUntil.current : 0);
+        while (!cancelled && performance.now() < until()) await sleep(Math.min(120, until() - performance.now()));
         if (cancelled || overRef.current) return;
         setThinking(false);
         const fenBefore = fen;
@@ -166,7 +182,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     const free = !n.danger && bot.elo <= 1300 ? freebieAvailable(fenAfter) : null;
     if (free && Math.random() < 0.6) lines.push('? hmm... será que ele deixou alguma coisa sem defesa?');
     if (n.danger) say({ file: 'alerta.ts', mood: 'shock', lines });
-    else if (lines.length > 1 || Math.random() < 0.35) say({ file: 'narrador.ts', mood: free ? 'think' : 'idle', lines });
+    else say({ file: 'narrador.ts', mood: free ? 'think' : 'idle', lines, quiet: lines.length === 1 });
     setMarks(n.marks);
     // ameaça (lance nulo): o que ele faria se jogasse de novo?
     const nf = nullMoveFen(fenAfter);
@@ -177,7 +193,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     if (!l) return;
     const t = threatText(nf, l.pv, l.mate, lineScore(l));
     if (t && movesRef.current[movesRef.current.length - 1] === uci && !overRef.current) {
-      say({ file: 'alerta.ts', mood: 'shock', lines: [...lines.filter((x) => !x.startsWith('?')), t] });
+      say({ file: 'alerta.ts', mood: 'shock', lines: [t] });
       if (l.pv[0]) setArrows([{ from: l.pv[0].slice(0, 2), to: l.pv[0].slice(2, 4), color: 'red' }]);
     }
   }
@@ -215,7 +231,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
             { label: '↶ voltar lance', onClick: () => { takeback(1); setPending(false); say({ file: 'tutor.ts', mood: 'think', lines: ['> ok! olhe de novo com calma.', '// pergunte: o que meu lance deixa sem defesa?', '// e o que ele ameaça depois?'] }); } },
             { label: 'jogar assim', kind: 'ghost', onClick: () => { setPending(false); setArrows([]); setMarks({}); say({ file: 'tutor.ts', mood: 'idle', lines: ['> beleza, vamos ver no que dá.'] }); } },
           ],
-        });
+        }, { reset: true });
         keep = true;
         return;
       }
@@ -325,6 +341,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   const cap = capturedPieces(shownFen);
   const opening = openingName(g.sans);
   const movable = view == null && !over && !thinking && !pending && turn === me ? me : 'none';
+  const endFx = over && view == null ? endVisuals(fen, over.result, over.reason) : null;
 
   const PlayerBar = ({ who }: { who: 'bot' | 'me' }) => {
     const color = who === 'bot' ? botColor : me;
@@ -350,13 +367,14 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         <PlayerBar who={orientation === me ? 'bot' : 'me'} />
         <div class="board-with-eval">
           {showEval && <EvalBar cp={evalW.cp} mate={evalW.mate} orientation={orientation} />}
-          <Board fen={shownFen} orientation={orientation} movable={movable} onMove={onUserMove} lastMove={shownLast} arrows={view == null ? arrows : []} marks={view == null ? marks : {}} pulse={view == null ? pulse : []} />
+          <Board fen={shownFen} orientation={orientation} movable={movable} onMove={onUserMove} lastMove={shownLast} arrows={view == null && !over ? arrows : []} marks={endFx ? endFx.marks : view == null ? marks : {}} pulse={view == null ? pulse : []} fallen={endFx?.fallen} />
         </div>
         <PlayerBar who={orientation === me ? 'me' : 'bot'} />
         <div class="opening-name">{opening ?? ''}{view != null && <span> · vendo o lance {view} — <a href="#" onClick={(e) => { e.preventDefault(); setView(null); }}>voltar ao jogo</a></span>}</div>
       </div>
       <div class="side-col">
-        <Tutor msg={msg} />
+        {over && !resultOpen && <GameOver variant="strip" over={over} me={me} bot={bot} cur={cur} plies={moves.length} onToggle={() => setResultOpen(true)} />}
+        <Tutor msg={msg} onSkip={() => { readUntil.current = performance.now() + 250; }} />
         <div class="toolbar">
           {coach && <button class="btn sm" onClick={hint} disabled={turn !== me || !!over || pending}><Icon name="bulb" /> Dica{hintLevel > 0 ? ` (${hintLevel}/2)` : ''}</button>}
           {coach && <button class="btn sm" onClick={() => takeback()} disabled={moves.length === 0 || !!over}><Icon name="undo" /> Voltar</button>}
@@ -383,37 +401,52 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         </Modal>
       )}
 
-      {over && <GameOver over={over} me={me} bot={bot} cur={cur} />}
+      {over && resultOpen && <GameOver variant="card" over={over} me={me} bot={bot} cur={cur} plies={moves.length} onToggle={() => setResultOpen(false)} />}
     </div>
   );
 }
 
-function GameOver({ over, me, bot, cur }: { over: { result: Result; reason: string; id: string; before?: number; after?: number }; me: 'w' | 'b'; bot: Bot; cur: CurrentGame }) {
-  const [open, setOpen] = useState(true);
+function GameOver({ variant, over, me, bot, cur, plies, onToggle }: { variant: 'card' | 'strip'; over: { result: Result; reason: string; id: string; before?: number; after?: number }; me: 'w' | 'b'; bot: Bot; cur: CurrentGame; plies: number; onToggle: () => void }) {
   const sc = userScore(over.result, me);
-  if (!open) return null;
   const delta = over.before != null && over.after != null ? over.after - over.before : null;
+  const st = getState();
   function rematch() {
-    update((st) => {
-      st.current = { ...cur, id: Date.now().toString(36), moves: [], color: me === 'w' ? 'b' : 'w', hintsUsed: 0, takebacks: 0, clock: cur.clock ? { ...cur.clock, w: cur.clock.base, b: cur.clock.base } : undefined };
+    update((s) => {
+      s.current = { ...cur, id: Date.now().toString(36), moves: [], color: me === 'w' ? 'b' : 'w', hintsUsed: 0, takebacks: 0, clock: cur.clock ? { ...cur.clock, w: cur.clock.base, b: cur.clock.base } : undefined };
     });
   }
+  const buttons = (
+    <>
+      <button class="btn primary lg" onClick={() => go('analise/' + over.id)}>🔍 Analisar com o Clawd</button>
+      <div class="grid c2">
+        <button class="btn" onClick={rematch}>Revanche</button>
+        <button class="btn" onClick={() => go('jogar')}>Outro bot</button>
+      </div>
+    </>
+  );
+  if (variant === 'strip') {
+    // depois de fechar: um resumo fixo embaixo do tabuleiro/ao lado, com as mesmas ações
+    return (
+      <div class={`result-strip ${sc === 1 ? 'win' : sc === 0 ? 'loss' : 'draw'}`}>
+        <b>{sc === 1 ? 'Vitória' : sc === 0 ? 'Derrota' : 'Empate'}</b>
+        <span class="muted small">por {over.reason}</span>
+        <span class="grow" />
+        <button class="btn sm primary" onClick={() => go('analise/' + over.id)}>Analisar</button>
+        <button class="btn sm" onClick={rematch}>Revanche</button>
+        <button class="btn sm ghost" onClick={onToggle}>Resultado</button>
+      </div>
+    );
+  }
   return (
-    <Modal onClose={() => setOpen(false)}>
-      <div class="center">
-        <div style={{ width: 96, height: 96, margin: '0 auto 6px' }}><Clawd mood={sc === 1 ? 'cheer' : sc === 0 ? 'sad' : 'idle'} /></div>
-        <h2>{sc === 1 ? 'Vitória!' : sc === 0 ? 'Derrota' : 'Empate'}</h2>
-        <p class="muted">por {over.reason} · contra {bot.name} ({bot.elo})</p>
-        {delta != null && <p class="mono" style={{ fontSize: 22, margin: '10px 0', color: delta >= 0 ? 'var(--olive)' : 'var(--red)' }}>{over.after} ({delta >= 0 ? '+' : ''}{delta})</p>}
-        {!cur.rated && <p class="small muted" style={{ marginTop: 6 }}>Partida de treino: não muda seu Elo.</p>}
-      </div>
-      <div class="grid" style={{ marginTop: 18 }}>
-        <button class="btn primary lg" onClick={() => go('analise/' + over.id)}>🔍 Analisar com o Clawd</button>
-        <div class="grid c2">
-          <button class="btn" onClick={rematch}>Revanche</button>
-          <button class="btn" onClick={() => go('jogar')}>Outro bot</button>
-        </div>
-      </div>
-    </Modal>
+    <ResultCard
+      sc={sc} reason={over.reason} plies={plies} myColor={me} delay={resultDelay(over.reason)}
+      me={{ name: st.name || 'Você', elo: cur.rated ? undefined : st.rating }}
+      opp={{ name: bot.name, color: bot.color, acc: bot.acc, elo: bot.elo }}
+      delta={delta} after={over.after}
+      note={cur.rated ? undefined : 'Partida de treino: não muda seu Elo.'}
+      onClose={onToggle}
+    >
+      {buttons}
+    </ResultCard>
   );
 }

@@ -14,6 +14,8 @@ export interface Settings {
   autoQueen: boolean;
   anim: number; // ms
   typeSpeed: number; // velocidade do texto do tutor (ms por caractere)
+  /** lances escritos por extenso nas falas do Clawd ("cavalo para f3") em vez da notação ("Cf3") */
+  moveWords: boolean;
 }
 
 export interface GameRecord {
@@ -78,7 +80,7 @@ export interface MistakeCard { id: string; fen: string; best: string; played: st
 const KEY = 'xadrez-tutor:v1';
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'auto', board: 'claude', sound: true, notation: 'pt', showLegal: true, coords: true, autoQueen: false, anim: 180, typeSpeed: 14,
+  theme: 'auto', board: 'claude', sound: true, notation: 'pt', showLegal: true, coords: true, autoQueen: false, anim: 180, typeSpeed: 14, moveWords: true,
 };
 
 function fresh(): State {

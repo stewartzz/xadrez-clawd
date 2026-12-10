@@ -69,7 +69,11 @@ export function SettingsScreen() {
             </div>
           </div>
           <div class="settings-row">
-            <div class="lbl"><b>Notação</b><small>como os lances aparecem</small></div>
+            <div class="lbl"><b>Lances nas falas do Clawd</b><small>{st.moveWords !== false ? 'ex.: "dama captura o peão em h6"' : 'ex.: "Dxh6"'}</small></div>
+            <Seg<string> value={st.moveWords !== false ? 'w' : 'n'} onChange={(v) => set('moveWords', v === 'w')} options={[{ v: 'w', label: 'Por extenso' }, { v: 'n', label: 'Notação' }]} />
+          </div>
+          <div class="settings-row">
+            <div class="lbl"><b>Notação</b><small>na lista de lances · <a href="#/licao/notacao">como ler</a></small></div>
             <Seg<Notation> value={st.notation} onChange={(v) => set('notation', v)} options={[{ v: 'pt', label: 'Cf3 (PT)' }, { v: 'en', label: 'Nf3 (EN)' }, { v: 'fig', label: '♘f3' }]} />
           </div>
           <div class="settings-row">

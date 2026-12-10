@@ -87,7 +87,7 @@ export function AnalysisBoard({ fen }: { fen?: string }) {
       if (!alive) return;
       const s = lineScore(r.lines[0]);
       const best = r.best;
-      const bestLine = best ? `// melhor agora: {${fmt(pvToSan(cur, [best])[0] ?? best)}}${bestHint(cur, best)}` : '';
+      const bestLine = best ? `// melhor agora: ${mv(cur, best)}${bestHint(cur, best)}` : '';
       if (parentFen && parent && lastUci) {
         const book = root === START_FEN && myPly <= bookDepth(line.sans.slice(0, myPly));
         const legal = new Chess(parentFen).moves().length;
