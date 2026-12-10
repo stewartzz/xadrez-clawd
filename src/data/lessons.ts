@@ -8,7 +8,7 @@ export type Step =
   | { t: 'stars'; say: string[]; fen: string; stars: string[] }
   | { t: 'capture'; say: string[]; fen: string }
   | { t: 'puzzle'; say: string[]; fen: string; moves: string[]; accept?: Accept; ok?: string[]; text?: string; alt?: string[] }
-  | { t: 'play'; say: string[]; fen: string; goal: 'mate' | 'promote' | 'draw'; maxMoves: number; ok?: string[]; text?: string }
+  | { t: 'play'; say: string[]; fen: string; goal: 'mate' | 'promote' | 'draw'; maxMoves: number; ok?: string[]; text?: string; tips?: string[] }
   | { t: 'line'; say: string[]; side: 'w' | 'b'; moves: string; notes: Record<number, string>; text?: string }
   | { t: 'quiz'; say: string[]; fen?: string; arrows?: Arrow[]; marks?: Record<string, string>; options: string[]; answer: number; explain: string[]; flip?: boolean };
 
@@ -182,21 +182,21 @@ export const CHAPTERS: Chapter[] = [
         id: 'mate-dama', title: 'Mate com dama', sub: 'dama + rei contra rei', icon: 'q',
         steps: [
           { t: 'text', say: ['> técnica: use a dama para *encolher a caixa*', '// do rei (a dama a um pulo de cavalo dele).', '// quando ele estiver na borda, traga seu', '// *rei* para ajudar e dê o mate.', '! cuidado com o afogamento!'], fen: '8/8/8/4k3/8/8/8/3QK3 w - - 0 1' },
-          { t: 'play', say: ['> dê mate em até 20 lances.', '// o motor vai defender as pretas.'], fen: '8/8/8/4k3/8/8/8/3QK3 w - - 0 1', goal: 'mate', maxMoves: 20, ok: ['+ mate com a dama dominado!'] },
+          { t: 'play', say: ['> dê mate em até 20 lances.', '// o motor vai defender as pretas.'], fen: '8/8/8/4k3/8/8/8/3QK3 w - - 0 1', goal: 'mate', maxMoves: 20, ok: ['+ mate com a dama dominado!'], tips: ['> o plano, passo a passo:', '// 1. dama a um *pulo de cavalo* do rei dele:', '//    a caixa encolhe sem dar xeque.', '// 2. ele chegou na borda? pare de mexer a dama', '//    e traga *seu rei* para perto.', '// 3. com o rei ajudando, a dama dá o mate.', '! nunca deixe o rei dele sem lances e sem', '// xeque: isso é afogamento (empate).'] },
         ],
       },
       {
         id: 'mate-torre', title: 'Mate com torre', sub: 'torre + rei contra rei', icon: 'r',
         steps: [
           { t: 'text', say: ['> com a torre é mais lento:', '// 1. a torre corta o rei numa fileira/coluna', '// 2. seu rei se aproxima *de frente* para o', '//    rei dele (oposição)', '// 3. xeque da torre empurra ele para a borda'], fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', arrows: [A('a1', 'a4', 'olive')] },
-          { t: 'play', say: ['> dê mate em até 35 lances.'], fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', goal: 'mate', maxMoves: 35, ok: ['+ excelente! esse mate é essencial.'] },
+          { t: 'play', say: ['> dê mate em até 35 lances.'], fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', goal: 'mate', maxMoves: 35, ok: ['+ excelente! esse mate é essencial.'], tips: ['> o método da *caixa* (toque em *Ver caixa*):', '// 1. a torre corta o rei numa fileira/coluna:', '//    ele fica preso num retângulo, a caixa.', '// 2. traga *seu rei* na direção do rei dele.', '// 3. reis frente a frente, uma casa entre eles?', '//    xeque com a torre: a caixa perde uma fileira.', '// 4. não estão frente a frente? faça um *lance', '//    de espera* com a torre, longe do rei dele.', '! não deixe a torre perto do rei dele sem', '// proteção: ele captura e vira empate.'] },
         ],
       },
       {
         id: 'mate-escadinha', title: 'Escadinha', sub: 'duas torres', icon: 'r',
         steps: [
           { t: 'text', say: ['> duas torres dão mate sozinhas:', '// uma dá xeque, a outra corta a próxima', '// fileira. vão subindo como uma *escada*.'], fen: '8/8/8/3k4/8/8/R7/1R2K3 w - - 0 1', arrows: [A('a2', 'a5', 'olive'), A('b1', 'b6', 'olive')] },
-          { t: 'play', say: ['> faça a escadinha! até 12 lances.'], fen: '8/8/8/3k4/8/8/R7/1R2K3 w - - 0 1', goal: 'mate', maxMoves: 12, ok: ['+ escadinha perfeita!'] },
+          { t: 'play', say: ['> faça a escadinha! até 12 lances.'], fen: '8/8/8/3k4/8/8/R7/1R2K3 w - - 0 1', goal: 'mate', maxMoves: 12, ok: ['+ escadinha perfeita!'], tips: ['> a escadinha:', '// uma torre dá xeque, a outra segura a fileira', '// de cima. depois a de trás pula para a frente', '// com xeque, e assim vão subindo.', '! se o rei encostar numa torre, leve essa torre', '// para o outro lado do tabuleiro, longe dele.'] },
         ],
       },
     ],
@@ -352,22 +352,22 @@ export const CHAPTERS: Chapter[] = [
         id: 'oposicao', title: 'Oposição', sub: 'rei e peão contra rei', icon: 'k',
         steps: [
           { t: 'text', say: ['> *oposição*: reis frente a frente com uma', '// casa entre eles. quem NÃO precisa jogar', '// "tem a oposição" e o outro tem que ceder.', '// com o rei à frente do peão, você ganha!'], fen: '8/8/3k4/8/3K4/3P4/8/8 w - - 0 1', arrows: [A('d4', 'd6', 'gold')] },
-          { t: 'play', say: ['> ganhe: promova o peão (sem perdê-lo).', '// dica: rei na frente do peão!'], fen: '4k3/8/4K3/4P3/8/8/8/8 w - - 0 1', goal: 'promote', maxMoves: 15, ok: ['+ peão promovido! técnica de oposição.'] },
-          { t: 'play', say: ['> agora mais difícil. pense na oposição!'], fen: '8/8/8/3k4/8/8/3PK3/8 w - - 0 1', goal: 'promote', maxMoves: 25, ok: ['+ excelente técnica de final!'] },
+          { t: 'play', say: ['> ganhe: promova o peão (sem perdê-lo).', '// dica: rei na frente do peão!'], fen: '4k3/8/4K3/4P3/8/8/8/8 w - - 0 1', goal: 'promote', maxMoves: 15, ok: ['+ peão promovido! técnica de oposição.'], tips: ['> rei *na frente* do peão, não atrás dele.', '// reis frente a frente com uma casa entre eles:', '// quem *não* precisa jogar tem a *oposição*.', '// com a oposição, o rei dele cede e o seu avança.', '// só empurre o peão quando o caminho estiver livre.'] },
+          { t: 'play', say: ['> agora mais difícil. pense na oposição!'], fen: '8/8/8/3k4/8/8/3PK3/8 w - - 0 1', goal: 'promote', maxMoves: 25, ok: ['+ excelente técnica de final!'], tips: ['> primeiro o *rei*, depois o peão:', '// leve seu rei para a frente do peão (2 fileiras', '// à frente é o ideal) e brigue pela *oposição*.', '// se empurrar o peão cedo, o rei dele bloqueia', '// e fica empate.'] },
         ],
       },
       {
         id: 'lucena', title: 'Posição de Lucena', sub: 'construir a ponte', icon: 'r',
         steps: [
           { t: 'text', say: ['> final de torres mais importante (vencer):', '// o rei saiu da frente do peão? as torres', '// dão xeques? a solução é *construir a', '// ponte*: Tc4! a torre bloqueia os xeques.'], fen: '1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1' },
-          { t: 'play', say: ['> promova o peão em até 20 lances.'], fen: '1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1', goal: 'promote', maxMoves: 20, ok: ['+ ponte construída! Lucena dominada.'] },
+          { t: 'play', say: ['> promova o peão em até 20 lances.'], fen: '1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1', goal: 'promote', maxMoves: 20, ok: ['+ ponte construída! Lucena dominada.'], tips: ['> construir a ponte:', '// 1. torre para a 4ª fileira (ela vai bloquear', '//    os xeques depois).', '// 2. rei sai da frente do peão e desce.', '// 3. quando os xeques vierem, coloque a sua torre', '//    no meio: é a *ponte*. aí o peão promove.'] },
         ],
       },
       {
         id: 'philidor', title: 'Posição de Philidor', sub: 'defender o final de torres', icon: 'r',
         steps: [
           { t: 'text', say: ['> como defender torre+peão contra torre:', '// mantenha a torre na *sua 3ª fileira*', '// (6ª deles). quando o peão avançar, desça', '// a torre e dê xeques por trás!'], fen: '4k3/R7/1r6/3KP3/8/8/8/8 b - - 0 1', arrows: [A('b6', 'h6', 'olive')] },
-          { t: 'play', say: ['> você é as PRETAS. segure o empate', '// por 20 lances.'], fen: '4k3/R7/1r6/3KP3/8/8/8/8 b - - 0 1', goal: 'draw', maxMoves: 20, ok: ['+ empate garantido. Philidor dominado!'] },
+          { t: 'play', say: ['> você é as PRETAS. segure o empate', '// por 20 lances.'], fen: '4k3/R7/1r6/3KP3/8/8/8/8 b - - 0 1', goal: 'draw', maxMoves: 20, ok: ['+ empate garantido. Philidor dominado!'], tips: ['> defesa de Philidor:', '// torre na *6ª fileira* (a sua 3ª): o rei branco', '// não consegue subir.', '// quando o peão chegar na 6ª, desça a torre para', '// a 1ª fileira e dê xeques *por trás*.', '// seu rei fica na frente do peão.'] },
         ],
       },
     ],
