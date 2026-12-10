@@ -1,7 +1,7 @@
 name: Build · Pages · APK
 
 # A cada push na main: gera o site (GitHub Pages, jogável no PC e instalável como app)
-# e o APK Android, publicado em Releases → tag "apk" (sempre o mais novo).
+# e o APK Android, publicado em Releases (o mais novo fica em /releases/latest).
 on:
   push:
     branches: [main]
@@ -129,17 +129,17 @@ jobs:
           name: XadrezClawd-apk
           path: XadrezClawd.apk
 
-      - name: Publicar em Releases (tag "apk")
+      - name: Publicar em Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TITLE="📱 Xadrez com o Clawd — APK (build ${GITHUB_RUN_NUMBER})"
           NOTES="APK gerado automaticamente do commit ${GITHUB_SHA::7}. Baixe o XadrezClawd.apk no celular e instale (permita instalar de fontes desconhecidas). Atualizações instalam por cima, sem perder o progresso."
-          # troca só o arquivo e o texto: o release nunca fica sem APK, mesmo se o GitHub falhar no meio
-          if gh release view apk >/dev/null 2>&1; then
-            for i in 1 2 3; do gh release upload apk XadrezClawd.apk --clobber && break; sleep 10; done
-            # o arquivo já foi trocado; se o GitHub falhar só no título, não derruba o build
-            gh release edit apk --title "$TITLE" --notes "$NOTES" || echo "::warning::APK atualizado, mas o título do release não mudou"
-          else
-            gh release create apk XadrezClawd.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
-          fi
+          # um release por build (tag apk-N) marcado como o mais novo: o link /releases/latest sempre aponta para ele
+          TAG="apk-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" XadrezClawd.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
+          # apaga os releases de APK antigos (se o GitHub falhar em algum, tenta de novo no próximo build)
+          OLD=$(gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -E '^apk(-[0-9]+)?$' | grep -vx "$TAG" || true)
+          for t in $OLD; do
+            gh release delete "$t" --cleanup-tag -y || echo "::warning::não consegui apagar o release $t"
+          done
