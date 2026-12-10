@@ -138,7 +138,8 @@ jobs:
           # troca só o arquivo e o texto: o release nunca fica sem APK, mesmo se o GitHub falhar no meio
           if gh release view apk >/dev/null 2>&1; then
             for i in 1 2 3; do gh release upload apk XadrezClawd.apk --clobber && break; sleep 10; done
-            gh release edit apk --title "$TITLE" --notes "$NOTES" --latest
+            # o arquivo já foi trocado; se o GitHub falhar só no título, não derruba o build
+            gh release edit apk --title "$TITLE" --notes "$NOTES" || echo "::warning::APK atualizado, mas o título do release não mudou"
           else
             gh release create apk XadrezClawd.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
           fi
