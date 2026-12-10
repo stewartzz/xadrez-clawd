@@ -3,6 +3,7 @@ import { Clawd, type Mood } from './pixel';
 import { useStore } from '../store';
 import { sfx } from './sound';
 import type { Accessory } from '../data/bots';
+import { tutorLook, type Face } from '../tutor/persona';
 
 export interface TutorAction { label: string; onClick: () => void; kind?: 'primary' | 'ghost' }
 export interface TutorMsg {
@@ -131,20 +132,24 @@ export function Bubble({ msg, onDone, onSkip, tail = 'left' }: { msg: TutorMsg; 
   );
 }
 
-/** Clawd + balão. */
-export function Tutor({ msg, color, acc, layout = 'row', sound = true, class: cls = '', onSkip }: {
-  msg: TutorMsg | null; color?: string; acc?: Accessory; layout?: 'row' | 'stack'; sound?: boolean; class?: string; onSkip?: () => void;
+/** Clawd + balão. Sem cor/acessório: usa a aparência do tutor (personalidade + skin dos Ajustes).
+ *  role="narrator": o Clawd narrador, de microfone. */
+export function Tutor({ msg, color, acc, face, role = 'tutor', label, layout = 'row', sound = true, class: cls = '', onSkip }: {
+  msg: TutorMsg | null; color?: string; acc?: Accessory; face?: Face; role?: 'tutor' | 'narrator'; label?: string; layout?: 'row' | 'stack'; sound?: boolean; class?: string; onSkip?: () => void;
 }) {
   const [talking, setTalking] = useState(false);
+  useStore(); // redesenha quando a personalidade/skin muda
+  const look = role === 'narrator' ? { color: '#D97757', acc: 'mic' as Accessory, face: 'normal' as Face } : tutorLook();
   useEffect(() => {
     if (!msg) return;
     setTalking(!msg.instant);
     if (sound && !msg.instant && !msg.quiet) sfx.blip();
   }, [msg]);
   return (
-    <div class={`tutor tutor-${layout} ${cls}`}>
+    <div class={`tutor tutor-${layout} tutor-role-${role} ${cls}`} style={role === 'tutor' ? { '--who': color ?? look.color } : undefined}>
       <div class="tutor-sprite">
-        <Clawd mood={msg?.mood ?? 'idle'} talking={talking} color={color} acc={acc} />
+        <Clawd mood={msg?.mood ?? 'idle'} talking={talking} color={color ?? look.color} acc={acc ?? look.acc} face={face ?? (color ? 'normal' : look.face)} />
+        {label && <span class="tutor-label">{label}</span>}
       </div>
       {msg && <Bubble msg={msg} tail={layout === 'row' ? 'left' : 'bottom'} onDone={() => setTalking(false)} onSkip={onSkip} />}
     </div>

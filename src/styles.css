@@ -303,7 +303,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid color-mix(in okla
   position: relative; background: var(--term); color: var(--term-ink); font-family: var(--pixel); font-size: 15.5px; line-height: 1.45;
   margin: 4px; cursor: default;
   box-shadow: 0 -4px 0 0 var(--term), 0 4px 0 0 var(--term), -4px 0 0 0 var(--term), 4px 0 0 0 var(--term),
-    4px 8px 0 0 color-mix(in oklab, var(--clay) 70%, transparent), 8px 4px 0 0 color-mix(in oklab, var(--clay) 70%, transparent), 8px 8px 0 0 color-mix(in oklab, var(--clay) 70%, transparent);
+    4px 8px 0 0 color-mix(in oklab, var(--who, var(--clay)) 70%, transparent), 8px 4px 0 0 color-mix(in oklab, var(--who, var(--clay)) 70%, transparent), 8px 8px 0 0 color-mix(in oklab, var(--who, var(--clay)) 70%, transparent);
 }
 .bubble.tail-left::before { /* rabinho em escada apontando para o Clawd */
   content: ''; position: absolute; left: -16px; top: 26px; width: 4px; height: 4px; background: var(--term);
@@ -733,3 +733,23 @@ kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line2);
 .online-banner .ob-av { width: 54px; height: 54px; flex: none; }
 .online-banner .ob-av.two { margin-left: -26px; transform: scaleX(-1); }
 @media (max-width: 560px) { .online-banner { flex-wrap: wrap; } .online-banner .btn { width: 100%; } }
+
+/* ---------------- personalidades, skins e narrador ---------------- */
+.tutor-sprite { position: relative; }
+.tutor-label { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); white-space: nowrap; font-family: var(--pixel); font-size: 10px; letter-spacing: .04em; color: var(--muted); }
+.tutor-narrator { --who: var(--sky); }
+.tutor-narrator .bubble-code { max-height: 150px; }
+.persona-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.persona-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 10px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg2); color: inherit; text-align: center; cursor: pointer; font: inherit; }
+.persona-card:hover { border-color: var(--line2); }
+.persona-card.on { border-color: var(--who); box-shadow: 0 0 0 2px color-mix(in oklab, var(--who) 40%, transparent); background: var(--card); }
+.persona-card .pc-sprite { width: 58px; height: 58px; }
+.persona-card b { font-size: 15px; }
+.persona-card small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.persona-card .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--who); margin-right: 6px; }
+.skin-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.skin-row .acc-btn { width: 44px; height: 44px; }
+.skin-row .acc-btn.auto { width: auto; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+.info-tip { margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--muted); background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.info-btn { margin-left: 6px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line2); background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 0; line-height: 1; vertical-align: 1px; cursor: pointer; }
+.info-btn.on { background: var(--clay); border-color: var(--clay); color: #fff; }

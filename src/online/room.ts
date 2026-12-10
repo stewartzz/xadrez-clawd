@@ -84,7 +84,7 @@ export function colorOf(meta: Meta, id: string, g: number): 'w' | 'b' | null {
 
 const isStr = (x: unknown, max = 200): x is string => typeof x === 'string' && x.length <= max;
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
-const ACCS = ['none', 'sprout', 'bow', 'cap', 'glasses', 'headband', 'beret', 'hat', 'monocle', 'tophat', 'crown', 'halo', 'visor'];
+const ACCS = ['none', 'sprout', 'bow', 'cap', 'glasses', 'headband', 'beret', 'hat', 'monocle', 'tophat', 'crown', 'halo', 'visor', 'mustache', 'gentleman'];
 function okPlayer(p: any): p is Player {
   return !!p && isStr(p.id, 40) && isStr(p.name, 40) && isNum(p.rating) && !!p.look && isStr(p.look.color, 7) && /^#[0-9a-fA-F]{6}$/.test(p.look.color) && ACCS.includes(p.look.acc);
 }

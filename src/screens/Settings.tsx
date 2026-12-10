@@ -7,6 +7,11 @@ import { Bubble } from '../ui/Tutor';
 import { sfx } from '../ui/sound';
 import { saveFile } from '../native';
 import type { Notation } from '../chess/util';
+import { PERSONAS, persona, tutorLook, type Skin } from '../tutor/persona';
+import { mv } from '../tutor/explain';
+import { LOOK_COLORS } from './Online';
+
+const SKINS: Skin[] = ['auto', 'none', 'gentleman', 'mustache', 'monocle', 'glasses', 'tophat', 'hat', 'cap', 'beret', 'crown', 'halo', 'headband', 'bow', 'sprout', 'visor'];
 
 const BOARDS: { id: BoardTheme; name: string; l: string; d: string }[] = [
   { id: 'claude', name: 'Claude', l: '#F3E9DC', d: '#CF8468' },
@@ -25,6 +30,16 @@ export function SettingsScreen() {
   const st = s.settings;
   const set = <K extends keyof typeof st>(k: K, v: (typeof st)[K]) => update((x) => { x.settings[k] = v; });
   const [confirm, setConfirm] = useState(false);
+  const [promoInfo, setPromoInfo] = useState(false);
+  const look = tutorLook();
+  const p = persona();
+  // o preview segue os ajustes: lances por extenso ou em notação, e o jeito de falar da personalidade
+  const fenB = PREVIEW.replace(' w ', ' b ');
+  const previewLines = [
+    p.lines.threat[0] ?? '',
+    `! cuidado, ameaça de mate: ${mv(PREVIEW, 'h5f7')}!`,
+    `// defenda f7 com ${mv(fenB, 'g7g6')} ou ${mv(fenB, 'd8e7')}.`,
+  ].filter(Boolean);
   const [name, setName] = useState(s.name);
   const [canInstall, setCanInstall] = useState(!!deferredPrompt);
   useEffect(() => {
@@ -92,9 +107,45 @@ export function SettingsScreen() {
             <Board fen={PREVIEW} lastMove="d1h5" arrows={[{ from: 'h5', to: 'f7', color: 'red' }]} marks={{ f7: 'mark-target' }} />
           </div>
           <div class="row" style={{ alignItems: 'flex-start', gap: 10 }}>
-            <span style={{ width: 54, height: 54, flex: 'none' }}><Clawd mood="think" /></span>
-            <div class="grow"><Bubble key={st.typeSpeed} msg={{ file: 'preview.ts', mood: 'think', lines: ['! cuidado: a dama ameaça {Dxf7#}!', '// defenda f7 com {g6} ou {De7}.'] }} /></div>
+            <span style={{ width: 54, height: 54, flex: 'none' }}><Clawd mood="think" color={look.color} acc={look.acc} face={look.face} /></span>
+            <div class="grow" style={{ '--who': look.color }}><Bubble key={`${st.typeSpeed}-${st.moveWords}-${st.notation}-${st.persona}`} msg={{ file: 'preview.ts', mood: 'think', lines: previewLines }} /></div>
           </div>
+        </div>
+      </div>
+
+      <div class="card" style={{ marginTop: 18 }}>
+        <h3>Clawd tutor</h3>
+        <p class="small muted" style={{ margin: '4px 0 12px' }}>A personalidade muda o jeito de falar (bronca, elogio, piadas). As explicações dos lances continuam as mesmas.</p>
+        <div class="persona-grid">
+          {PERSONAS.map((x) => (
+            <button key={x.id} class={`persona-card${st.persona === x.id ? ' on' : ''}`} style={{ '--who': x.color }} onClick={() => update((s2) => { s2.settings.persona = x.id; s2.settings.skin = 'auto'; s2.settings.skinColor = ''; })}>
+              <span class="pc-sprite"><Clawd mood="idle" color={x.color} acc={x.acc} face={x.face} /></span>
+              <b><span class="dot" />{x.name}</b>
+              <small>{x.desc}</small>
+            </button>
+          ))}
+        </div>
+        <div class="pixel-note small" style={{ marginTop: 12 }}><span style={{ color: p.color }}>// {p.name.toLowerCase()}:</span> {p.sample}</div>
+        <div class="settings-row">
+          <div class="lbl"><b>Skin</b><small>acessório do Clawd · "padrão" usa o da personalidade</small></div>
+        </div>
+        <div class="skin-row">
+          {SKINS.map((k) => (
+            <button key={k} class={`acc-btn${k === 'auto' ? ' auto' : ''}${(st.skin || 'auto') === k ? ' on' : ''}`} title={k} onClick={() => set('skin', k)}>
+              {k === 'auto' ? 'padrão' : <Clawd mood="idle" color={look.color} acc={k} face={look.face} />}
+            </button>
+          ))}
+        </div>
+        <div class="settings-row">
+          <div class="lbl"><b>Cor</b><small>"padrão" usa a cor da personalidade</small></div>
+          <div class="swatches">
+            <button class={`acc-btn auto${!st.skinColor ? ' on' : ''}`} style={{ height: 28, padding: '0 8px', fontSize: 12 }} onClick={() => set('skinColor', '')}>padrão</button>
+            {LOOK_COLORS.map((c) => <button key={c} class={`swatch${st.skinColor === c ? ' on' : ''}`} style={{ background: c }} aria-label={c} onClick={() => set('skinColor', c)} />)}
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="lbl"><b>Narrador separado (PC)</b><small>em telas largas, um Clawd de microfone narra os lances do bot e o tutor fica só com as dicas</small></div>
+          <Switch on={st.splitNarrator !== false} onChange={(v) => set('splitNarrator', v)} />
         </div>
       </div>
 
@@ -106,7 +157,11 @@ export function SettingsScreen() {
             <Switch on={st.sound} onChange={(v) => { set('sound', v); if (v) setTimeout(() => sfx.move(), 50); }} />
           </div>
           <div class="settings-row">
-            <div class="lbl"><b>Promover sempre a dama</b><small>sem perguntar a peça</small></div>
+            <div class="lbl">
+              <b>Promover sempre a dama<button class={`info-btn${promoInfo ? ' on' : ''}`} aria-label="O que é isso?" onClick={() => setPromoInfo(!promoInfo)}>?</button></b>
+              <small>{st.autoQueen ? 'o peão vira dama na hora' : 'o jogo pergunta qual peça você quer'}</small>
+              {promoInfo && <div class="info-tip">Quando um <b>peão chega na última fileira</b> do tabuleiro, ele se transforma em outra peça: é a <b>promoção</b>. Você pode escolher dama, torre, bispo ou cavalo, e quase sempre a <b>dama</b> é a melhor (é a peça mais forte). Ligado: o peão vira dama na hora. Desligado: aparece um menu para você escolher, útil nos raros casos em que um cavalo dá xeque-mate ou a dama daria empate por afogamento.</div>}
+            </div>
             <Switch on={st.autoQueen} onChange={(v) => set('autoQueen', v)} />
           </div>
           <div class="settings-row">

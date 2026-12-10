@@ -1,4 +1,5 @@
 import type { Accessory } from '../data/bots';
+import type { Face } from '../tutor/persona';
 
 /** Desenha pixel art a partir de linhas de texto. Cada caractere é uma cor da paleta ('.' = vazio). */
 export function pixelRects(rows: string[], palette: Record<string, string>, ox = 0, oy = 0) {
@@ -47,7 +48,18 @@ const BODY = [
 ];
 const ARM_L = ['XX', 'XX'];
 
-function eyes(mood: Mood): string[] {
+function eyes(mood: Mood, face: Face = 'normal'): string[] {
+  // rosto da personalidade: vale nos humores "calmos"; susto, tristeza e festa continuam iguais
+  if (face === 'angry' && mood !== 'sleep') {
+    if (mood === 'shock') return ['..XX......XX..', '....XX..XX....', '...XX....XX...', '...XX....XX...'];
+    if (mood === 'happy' || mood === 'cheer') return ['..XX......XX..', '....XX..XX....', '...X.X..X.X...', '..............'];
+    return ['..XX......XX..', '....XX..XX....', '....X....X....', '....X....X....'];
+  }
+  if (mood === 'idle' || mood === 'think') {
+    if (face === 'calm') return ['..............', '..............', '...XX....XX...', '..............'];
+    if (face === 'smug') return ['..............', '...XXX..XXX...', '....X....X....', '..............'];
+    if (face === 'sparkle' && mood === 'idle') return ['..............', '....X....X....', '...X.X..X.X...', '..............'];
+  }
   switch (mood) {
     case 'happy':
     case 'cheer':
@@ -78,11 +90,15 @@ const ACC: Record<Exclude<Accessory, 'none'>, { rows: string[]; pal: Record<stri
   tophat: { rows: ['....TTTTTT....', '....TTTTTT....', '....cccccc....', '...TTTTTTTT...'], pal: { T: '#1F1E1D', c: '#D97757' } },
   crown: { rows: [E, '...Y..YY..Y...', '...YY.YY.YY...', '...YYYrrYYY...'], pal: { Y: '#E7B33C', r: '#C0392B' } },
   halo: { rows: ['.....YYYY.....', '....Y....Y....', '.....YYYY.....', E], pal: { Y: '#F2C94C' } },
+  mustache: { rows: [E, E, E, E, E, E, E, E, '....bbbbbb....', '...b......b...'], pal: { b: '#3A2A1E' }, front: true },
+  gentleman: { rows: [E, E, E, E, '........MMM...', '........M.M...', '........M.M...', '........MMM...', '....bbbbbbM...', '...b......bM..'], pal: { M: '#C9A227', b: '#3A2A1E' }, front: true },
+  // microfone do narrador: na mão direita, fora do corpo
+  mic: { rows: [E, E, '............mM', '............Mm', '............mM', '............h.', '............h.'], pal: { m: '#D5D9DE', M: '#7D848C', h: '#2B2A28' }, front: true },
   visor: { rows: [E, E, E, E, E, '..VVVVVVVVVV..', '..VvvVVVVvvV..'], pal: { V: '#1F1E1D', v: '#E8957A' }, front: true },
 };
 
-export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', talking = false, class: cls = '', title }: {
-  mood?: Mood; color?: string; acc?: Accessory; talking?: boolean; class?: string; title?: string;
+export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = 'normal', talking = false, class: cls = '', title }: {
+  mood?: Mood; color?: string; acc?: Accessory; face?: Face; talking?: boolean; class?: string; title?: string;
 }) {
   const shade = 'rgba(0,0,0,.14)';
   const a = acc !== 'none' ? ACC[acc] : null;
@@ -95,7 +111,7 @@ export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', talking 
         <rect x="2" y="10" width="10" height="1" fill={shade} />
         <g class={`arm l${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 0, armsUp ? 5 : 7)}</g>
         <g class={`arm r${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 12, armsUp ? 5 : 7)}</g>
-        <g class="eyes">{pixelRects(eyes(mood), { X: INK }, 0, 4)}</g>
+        <g class="eyes">{pixelRects(eyes(mood, face), { X: INK }, 0, 4)}</g>
         {a && a.front && <g class="acc">{pixelRects(a.rows, a.pal)}</g>}
         {mood === 'sad' && <rect class="drop" x="12" y="4" width="1" height="2" fill="#7FB2D9" />}
         {mood === 'shock' && <g class="bang">{pixelRects(['X', 'X', '.', 'X'], { X: '#D9483B' }, 13, 0)}</g>}

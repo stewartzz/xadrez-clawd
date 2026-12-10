@@ -15,6 +15,14 @@ import { finishGame, userScore, type Result } from '../chess/session';
 import { openingName } from '../data/openings';
 import { moveSound, sfx } from '../ui/sound';
 import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
+import { say as voice, persona } from '../tutor/persona';
+
+/** true enquanto a media query vale (ex.: tela larga de PC). */
+function useMedia(q: string) {
+  const [on, setOn] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q); const h = () => setOn(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h); }, [q]);
+  return on;
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const toPos = (r: SearchResult): PosEval => ({ cp: r.lines[0]?.cp ?? 0, mate: r.lines[0]?.mate ?? null, best: r.best, pv: r.lines[0]?.pv ?? [], second: r.lines[1] ? { cp: r.lines[1].cp, mate: r.lines[1].mate, pv: r.lines[1].pv } : null });
@@ -56,6 +64,11 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   const [view, setView] = useState<number | null>(null);
   const [orientation, setOrientation] = useState<'w' | 'b'>(me);
   const [msg, setMsg] = useState<TutorMsg | null>(null);
+  const [narrMsg, setNarrMsg] = useState<TutorMsg | null>(null);
+  // no PC, o narrador (de microfone) conta os lances do bot e o tutor fica só com as dicas e broncas
+  const wide = useMedia('(min-width: 900px)');
+  const split = wide && useStore().settings.splitNarrator !== false;
+  const splitRef = useRef(split); splitRef.current = split;
   const [arrows, setArrows] = useState<Arrow[]>([]);
   const [marks, setMarks] = useState<Record<string, string>>({});
   const [pulse, setPulse] = useState<string[]>([]);
@@ -75,11 +88,15 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   // o balão funciona como um terminal: cada fala entra embaixo da anterior (que fica apagada),
   // então a resposta do bot não apaga o comentário sobre o seu lance.
   const msgRef = useRef<TutorMsg | null>(null);
+  const narrRef = useRef<TutorMsg | null>(null);
   const readUntil = useRef(0); // o bot espera você ler o que o Clawd acabou de dizer
-  const say = (m: TutorMsg, opts: { reset?: boolean } = {}) => {
-    const next = opts.reset ? m : appendMsg(msgRef.current, m);
-    msgRef.current = next;
-    setMsg(next);
+  /** narr: fala do narrador (no celular, entra no mesmo balão do tutor) */
+  const say = (m: TutorMsg, opts: { reset?: boolean; narr?: boolean } = {}) => {
+    const toNarr = !!opts.narr && splitRef.current;
+    const ref = toNarr ? narrRef : msgRef;
+    const next = opts.reset ? m : appendMsg(ref.current, m);
+    ref.current = next;
+    (toNarr ? setNarrMsg : setMsg)(next);
     readUntil.current = Math.max(readUntil.current, performance.now() + Math.min(5000, readingTime(next, getState().settings.typeSpeed)));
   };
   const coach = cur.coach;
@@ -93,8 +110,15 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   useEffect(() => {
     if (moves.length === 0) {
       sfx.start();
-      say({ file: `${bot.id}.ts`, mood: 'happy', lines: [`> ${bot.name}: "${bot.hello}"`, coach ? '// modo treino: eu aviso antes de você errar feio.' : '// valendo Elo: sem dicas. boa sorte!', `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`] }, { reset: true });
-    } else say({ file: 'partida.ts', mood: 'idle', lines: ['> partida retomada.', `// sua vez? ${turn === me ? 'sim' : 'não, é do ' + bot.name}.`] }, { reset: true });
+      const tutorLines = [coach ? '// modo treino: eu aviso antes de você errar feio.' : '// valendo Elo: sem dicas. boa sorte!', `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`, voice('greet') ?? ''].filter(Boolean);
+      if (splitRef.current) {
+        say({ file: 'narrador.ts', mood: 'happy', lines: [`> ${bot.name} (${bot.elo}) contra ${getState().name || 'você'}!`, `> ${bot.name}: "${bot.hello}"`] }, { reset: true, narr: true });
+        say({ file: `${persona().id}.ts`, mood: 'happy', lines: tutorLines }, { reset: true });
+      } else say({ file: `${bot.id}.ts`, mood: 'happy', lines: [`> ${bot.name}: "${bot.hello}"`, ...tutorLines] }, { reset: true });
+    } else {
+      say({ file: 'partida.ts', mood: 'idle', lines: ['> partida retomada.', `// sua vez? ${turn === me ? 'sim' : 'não, é do ' + bot.name}.`] }, { reset: true });
+      if (splitRef.current) say({ file: 'narrador.ts', mood: 'idle', lines: ['> e a partida continua!'] }, { reset: true, narr: true });
+    }
     return () => { botEngine().cancel('bot'); tutorEngine().cancel(); };
   }, []);
 
@@ -121,9 +145,14 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     setOver({ result, reason, id: rec.id, before: rec.ratingBefore, after: rec.ratingAfter });
     setThinking(false);
     if (sc === 1) sfx.win(); else if (sc === 0) sfx.lose(); else sfx.draw();
+    const head = sc === 1 ? `+ Vitória por ${reason}! 🎉` : sc === 0 ? `! Derrota por ${reason}.` : `> Empate (${reason}).`;
+    const quote = `> ${bot.name}: "${sc === 1 ? bot.lose : sc === 0 ? bot.win : 'bom jogo!'}"`;
+    const end = voice(sc === 1 ? 'win' : sc === 0 ? 'lose' : 'draw') ?? '// bora analisar? é assim que se melhora.';
+    const mood = sc === 1 ? 'cheer' : sc === 0 ? 'sad' : 'idle';
+    if (splitRef.current) say({ file: 'narrador.ts', mood, lines: ['> FIM DE JOGO!', head, quote] }, { narr: true });
     say({
-      file: 'fim.ts', mood: sc === 1 ? 'cheer' : sc === 0 ? 'sad' : 'idle',
-      lines: [sc === 1 ? `+ Vitória por ${reason}! 🎉` : sc === 0 ? `! Derrota por ${reason}.` : `> Empate (${reason}).`, `> ${bot.name}: "${sc === 1 ? bot.lose : sc === 0 ? bot.win : 'bom jogo!'}"`, '// bora analisar? é assim que se melhora.'],
+      file: 'fim.ts', mood,
+      lines: splitRef.current ? [head, end] : [head, quote, end],
       actions: [{ label: 'analisar()', onClick: () => go('analise/' + rec.id) }],
     }, { reset: true });
   }
@@ -169,6 +198,8 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         const fenBefore = fen;
         const res = apply(bm.uci, 'bot');
         if (res && coach && !res.m.san.includes('#')) narrate(fenBefore, bm.uci, res.fenAfter);
+        // valendo Elo o tutor fica quieto, mas o narrador continua contando os lances
+        else if (res && !coach && splitRef.current) say({ file: 'narrador.ts', mood: 'idle', lines: [`> ${bot.name}: ${mv(fenBefore, bm.uci)}`], quiet: true }, { narr: true });
       })();
       return () => { cancelled = true; botEngine().cancel('bot'); setThinking(false); };
     } else {
@@ -181,8 +212,16 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     const lines = [...n.lines];
     const free = !n.danger && bot.elo <= 1300 ? freebieAvailable(fenAfter) : null;
     if (free && Math.random() < 0.6) lines.push('? hmm... será que ele deixou alguma coisa sem defesa?');
-    if (n.danger) say({ file: 'alerta.ts', mood: 'shock', lines });
-    else say({ file: 'narrador.ts', mood: free ? 'think' : 'idle', lines, quiet: lines.length === 1 });
+    if (n.danger && splitRef.current && lines.length > 1) {
+      // narrador conta o lance; o tutor dá o alerta
+      say({ file: 'narrador.ts', mood: 'shock', lines: lines.slice(0, 1), quiet: true }, { narr: true });
+      say({ file: 'alerta.ts', mood: 'shock', lines: [voice('threat') ?? '', ...lines.slice(1)].filter(Boolean) });
+    } else if (n.danger) say({ file: 'alerta.ts', mood: 'shock', lines }, { narr: lines.length === 1 && lines[0].includes('Xeque-mate') });
+    else if (free && splitRef.current) {
+      // a pergunta do "deixou algo sem defesa?" é coisa do tutor
+      say({ file: 'narrador.ts', mood: 'idle', lines: lines.slice(0, -1), quiet: true }, { narr: true });
+      say({ file: 'tutor.ts', mood: 'think', lines: lines.slice(-1) });
+    } else say({ file: 'narrador.ts', mood: free ? 'think' : 'idle', lines, quiet: lines.length === 1 }, { narr: true });
     setMarks(n.marks);
     // ameaça (lance nulo): o que ele faria se jogasse de novo?
     const nf = nullMoveFen(fenAfter);
@@ -193,7 +232,8 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     if (!l) return;
     const t = threatText(nf, l.pv, l.mate, lineScore(l));
     if (t && movesRef.current[movesRef.current.length - 1] === uci && !overRef.current) {
-      say({ file: 'alerta.ts', mood: 'shock', lines: [t] });
+      const v = voice('threat');
+      say({ file: 'alerta.ts', mood: 'shock', lines: v ? [v, t] : [t] });
       if (l.pv[0]) setArrows([{ from: l.pv[0].slice(0, 2), to: l.pv[0].slice(2, 4), color: 'red' }]);
     }
   }
@@ -226,10 +266,10 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         setMarks(ex.marks);
         say({
           file: 'cuidado.ts', mood: 'shock',
-          lines: [`! Opa! ${mv(fenBefore, uci)} é ${cl.cls === 'blunder' ? 'uma *capivarada*' : 'um *erro*'}.`, ...ex.lines.filter((l) => !l.startsWith('> melhor')), '? quer voltar e pensar de novo?'],
+          lines: [voice(cl.cls === 'blunder' ? 'blunder' : 'mistake', mv(fenBefore, uci))!, ...ex.lines.filter((l) => !l.startsWith('> melhor')), voice('ask')!],
           actions: [
-            { label: '↶ voltar lance', onClick: () => { takeback(1); setPending(false); say({ file: 'tutor.ts', mood: 'think', lines: ['> ok! olhe de novo com calma.', '// pergunte: o que meu lance deixa sem defesa?', '// e o que ele ameaça depois?'] }); } },
-            { label: 'jogar assim', kind: 'ghost', onClick: () => { setPending(false); setArrows([]); setMarks({}); say({ file: 'tutor.ts', mood: 'idle', lines: ['> beleza, vamos ver no que dá.'] }); } },
+            { label: '↶ voltar lance', onClick: () => { takeback(1); setPending(false); say({ file: 'tutor.ts', mood: 'think', lines: [voice('takeback')!, '// pergunte: o que meu lance deixa sem defesa?', '// e o que ele ameaça depois?'] }); } },
+            { label: 'jogar assim', kind: 'ghost', onClick: () => { setPending(false); setArrows([]); setMarks({}); say({ file: 'tutor.ts', mood: 'idle', lines: [voice('playon')!] }); } },
           ],
         }, { reset: true });
         keep = true;
@@ -239,8 +279,8 @@ function GameInner({ cur }: { cur: CurrentGame }) {
       const advice = openingAdvice(fenBefore, uci, movesRef.current.length - 1, movesRef.current.slice(0, -1));
       const p = praise(fenBefore, uci, cl.cls);
       const special = ['brilliant', 'great'].includes(cl.cls) || /Garfo|Ganhou|Cravou|Espeto|descoberto/.test(p.join(' '));
-      if (special) { sfx.good(); say({ file: 'tutor.ts', mood: cl.cls === 'brilliant' ? 'cheer' : 'happy', lines: p }); }
-      else if (cl.cls === 'inaccuracy') say({ file: 'tutor.ts', mood: 'think', lines: [`? ${mv(fenBefore, uci)} é jogável, mas havia melhor.`, before.best ? `// ideia: ${mv(fenBefore, before.best)}${bestHint(fenBefore, before.best)}` : ''].filter(Boolean) });
+      if (special) { sfx.good(); say({ file: 'tutor.ts', mood: cl.cls === 'brilliant' ? 'cheer' : 'happy', lines: [voice('praise') ?? '', ...p].filter(Boolean) }); }
+      else if (cl.cls === 'inaccuracy') say({ file: 'tutor.ts', mood: 'think', lines: [voice('inaccuracy', mv(fenBefore, uci))!, before.best ? `// ideia: ${mv(fenBefore, before.best)}${bestHint(fenBefore, before.best)}` : ''].filter(Boolean) });
       else if (advice) say({ file: 'dica.ts', mood: 'think', lines: [`> ${mv(fenBefore, uci)}`, advice] });
       else if (Math.random() < 0.25) say({ file: 'tutor.ts', mood: 'happy', lines: p });
     } finally {
@@ -277,7 +317,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     const from = pe.best.slice(0, 2);
     const piece = new Chess(fen).get(from as any);
     if (level === 1) {
-      const lines = ['> dica 1 de 2:'];
+      const lines = [voice('hint') ?? '', '> dica 1 de 2:'].filter(Boolean);
       if (hang.length && !(f?.captured)) lines.push(`! antes de tudo: ${yourPiece(hang[0].type)} em ${hang[0].sq} está atacad${hang[0].type === 'r' || hang[0].type === 'q' ? 'a' : 'o'}.`);
       if (piece) lines.push(`// olhe para ${piece.color === me ? (piece.type === 'k' ? 'o seu rei' : yourPiece(piece.type)) : the(piece.type)} em ${from}.`);
       if (f?.mate) lines.push('// existe *xeque-mate*!');
@@ -288,7 +328,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
       say({ file: 'dica.ts', mood: 'think', lines });
       setPulse([from]);
     } else {
-      say({ file: 'dica.ts', mood: 'happy', lines: [`> jogue ${mv(fen, pe.best)}${bestHint(fen, pe.best)}`, `// linha: ${pvText(fen, pe.pv, 5)}`] });
+      say({ file: 'dica.ts', mood: 'happy', lines: [voice('hint') ?? '', `> jogue ${mv(fen, pe.best)}${bestHint(fen, pe.best)}`, `// linha: ${pvText(fen, pe.pv, 5)}`].filter(Boolean) });
       setArrows([{ from, to: pe.best.slice(2, 4), color: 'sky' }]);
       setPulse([]);
     }
@@ -301,7 +341,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     const sc = lineScore(r.lines[0]);
     const botScore = turn === botColor ? sc : -sc;
     if (botScore < -150 || (botScore < 40 && moves.length >= 40)) finish('1/2-1/2', 'acordo');
-    else say({ file: 'chat.ts', mood: 'idle', lines: [`> ${bot.name}: "não, obrigado. vamos jogar!"`] });
+    else say({ file: 'chat.ts', mood: 'idle', lines: [`> ${bot.name}: "não, obrigado. vamos jogar!"`] }, { narr: true });
   }
 
   // ---- relógio ----
@@ -374,7 +414,8 @@ function GameInner({ cur }: { cur: CurrentGame }) {
       </div>
       <div class="side-col">
         {over && !resultOpen && <GameOver variant="strip" over={over} me={me} bot={bot} cur={cur} plies={moves.length} onToggle={() => setResultOpen(true)} />}
-        <Tutor msg={msg} onSkip={() => { readUntil.current = performance.now() + 250; }} />
+        {split && <Tutor msg={narrMsg} role="narrator" label="narrador" class="tutor-narrator" onSkip={() => { readUntil.current = performance.now() + 250; }} />}
+        <Tutor msg={msg} label={split ? `tutor · ${persona().name.toLowerCase()}` : undefined} onSkip={() => { readUntil.current = performance.now() + 250; }} />
         <div class="toolbar">
           {coach && <button class="btn sm" onClick={hint} disabled={turn !== me || !!over || pending}><Icon name="bulb" /> Dica{hintLevel > 0 ? ` (${hintLevel}/2)` : ''}</button>}
           {coach && <button class="btn sm" onClick={() => takeback()} disabled={moves.length === 0 || !!over}><Icon name="undo" /> Voltar</button>}
