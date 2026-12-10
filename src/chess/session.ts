@@ -1,5 +1,6 @@
 import { update, getState, glicko, bumpActivity, type CurrentGame, type GameRecord } from '../store';
-import { botById } from '../data/bots';
+import { botById, type Accessory } from '../data/bots';
+import { START_FEN } from './util';
 
 export type Result = '1-0' | '0-1' | '1/2-1/2';
 
@@ -34,4 +35,28 @@ export function finishGame(cur: CurrentGame, result: Result, reason: string): Ga
   });
   bumpActivity('games');
   return rec;
+}
+
+/** Quem foi o adversário de uma partida do histórico (bot ou pessoa, no modo online). */
+export function opponentOf(g: GameRecord): { name: string; color: string; acc: Accessory; elo: number; online: boolean } {
+  if (g.online) return { name: g.online.name, color: g.online.color, acc: g.online.acc, elo: g.online.rating, online: true };
+  const b = botById(g.botId);
+  return { name: b.name, color: b.color, acc: b.acc, elo: g.botElo, online: false };
+}
+
+/** Guarda uma partida online no histórico (uma vez por partida; não mexe no Elo dos bots). */
+export function recordOnlineGame(o: {
+  code: string; g: number; color: 'w' | 'b'; moves: string[]; result: Result; reason: string;
+  opp: { name: string; rating: number; look: { color: string; acc: Accessory } }; tc: { base: number; inc: number } | null;
+}): string {
+  const id = `on-${o.code}-${o.g}`;
+  if (getState().games.some((x) => x.id === id)) return id;
+  const rec: GameRecord = {
+    id, date: Date.now(), botId: 'online', botElo: o.opp.rating, color: o.color, startFen: START_FEN, moves: [...o.moves],
+    result: o.result, reason: o.reason, rated: false, clock: o.tc ? { base: o.tc.base, inc: o.tc.inc } : undefined,
+    online: { code: o.code, name: o.opp.name, rating: o.opp.rating, color: o.opp.look.color, acc: o.opp.look.acc },
+  };
+  update((s) => { s.games.unshift(rec); });
+  bumpActivity('games');
+  return id;
 }

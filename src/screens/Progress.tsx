@@ -5,7 +5,7 @@ import { CHAPTERS } from '../data/lessons';
 import { go, Seg, Icon, timeAgo, useWidth } from '../ui/common';
 import { Clawd } from '../ui/pixel';
 import { Tutor } from '../ui/Tutor';
-import { userScore } from '../chess/session';
+import { userScore, opponentOf } from '../chess/session';
 
 type Series = 'jogos' | 'puzzles';
 type Range = 30 | 90 | 0;
@@ -25,7 +25,7 @@ function seriesPoints(s: State, which: Series): Pt[] {
       const p = pts.find((x) => Math.abs(x.t - g.date) < 5000 && x.r === g.ratingAfter);
       if (p) {
         const sc = userScore(g.result as any, g.color);
-        p.note = `${sc === 1 ? 'vitória' : sc === 0 ? 'derrota' : 'empate'} vs ${botById(g.botId).name}`;
+        p.note = `${sc === 1 ? 'vitória' : sc === 0 ? 'derrota' : 'empate'} vs ${opponentOf(g).name}`;
         p.delta = g.ratingAfter - (g.ratingBefore ?? g.ratingAfter);
       }
     }
@@ -179,7 +179,7 @@ export function Progress() {
       {s.games.length === 0 ? <div class="empty">Suas partidas aparecem aqui, prontas para análise.</div> : (
         <div class="list">
           {(showAll ? s.games : s.games.slice(0, 15)).map((g) => {
-            const b = botById(g.botId);
+            const b = opponentOf(g);
             const sc = userScore(g.result as any, g.color);
             const d = g.ratingAfter != null && g.ratingBefore != null ? g.ratingAfter - g.ratingBefore : null;
             return (
@@ -187,7 +187,7 @@ export function Progress() {
                 <span class={`res ${sc === 1 ? 'w' : sc === 0 ? 'l' : 'd'}`}>{sc === 1 ? 'V' : sc === 0 ? 'D' : 'E'}</span>
                 <span style={{ width: 34, height: 34, flex: 'none' }}><Clawd color={b.color} acc={b.acc} /></span>
                 <div class="grow">
-                  <b>{b.name}</b> <span class="muted small">({b.elo}) · {g.color === 'w' ? 'brancas' : 'pretas'} · {g.reason}</span>
+                   <b>{b.name}</b> <span class="muted small">({b.elo}){b.online ? ' · online' : ''} · {g.color === 'w' ? 'brancas' : 'pretas'} · {g.reason}</span>
                   <div class="small muted">{timeAgo(g.date)} · {Math.ceil(g.moves.length / 2)} lances{g.accuracy != null ? ` · precisão ${g.accuracy.toFixed(0)}%` : ''}</div>
                 </div>
                 {d != null && <span class="mono small" style={{ color: d > 0 ? 'var(--olive)' : d < 0 ? 'var(--red)' : 'var(--muted)' }}>{d > 0 ? '+' : ''}{d}</span>}

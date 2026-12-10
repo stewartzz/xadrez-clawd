@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
 import { useStore, update, newId, type GameRecord } from '../store';
-import { botById } from '../data/bots';
+import { opponentOf } from '../chess/session';
 import { Board, type Arrow, type Badge } from '../ui/Board';
 import { Tutor, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
@@ -22,7 +22,7 @@ export function Review({ id }: { id?: string }) {
 }
 
 function ReviewInner({ rec }: { rec: GameRecord }) {
-  const bot = botById(rec.botId);
+  const bot = opponentOf(rec);
   const [rv, setRv] = useState<GameReview | null>(null);
   const [prog, setProg] = useState(0);
   const [sel, setSel] = useState(0);

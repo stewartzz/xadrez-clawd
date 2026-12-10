@@ -6,6 +6,7 @@ import { go, Seg, toast } from '../ui/common';
 import { START_FEN } from '../chess/util';
 import { useRoute } from '../ui/common';
 import { finishGame } from '../chess/session';
+import { PlayTabs } from './Online';
 
 const CLOCKS = [
   { v: 'none', label: 'Sem relógio', base: 0, inc: 0 },
@@ -49,7 +50,8 @@ export function PlaySetup() {
 
   return (
     <div>
-      <div class="kicker">jogar</div>
+      <PlayTabs active="bots" />
+      <div class="kicker" style={{ marginTop: 18 }}>jogar</div>
       <h1 style={{ margin: '6px 0 6px' }}>Escolha seu adversário</h1>
       <p class="muted" style={{ maxWidth: '60ch' }}>Os bots vão do Elo 250 ao 3100. Comece pelo seu nível e suba um degrau de cada vez: vencer um bot ~100 pontos acima de você é o treino ideal.</p>
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Notation } from './chess/util';
+import type { Accessory } from './data/bots';
 
 export type ThemeName = 'light' | 'dark' | 'auto';
 export type BoardTheme = 'claude' | 'kraft' | 'oliva' | 'ardosia' | 'papel';
@@ -34,6 +35,8 @@ export interface GameRecord {
   accuracy?: number; // sua precisão (após análise)
   review?: ReviewCache;
   clock?: { base: number; inc: number };
+  /** partida online: quem foi o adversário (botId fica "online") */
+  online?: { code: string; name: string; rating: number; color: string; acc: Accessory };
 }
 
 export interface ReviewCache {
@@ -52,6 +55,14 @@ export interface CurrentGame {
   clock?: { base: number; inc: number; w: number; b: number };
   hintsUsed: number;
   takebacks: number;
+}
+
+/** Perfil do modo online (o nome é o mesmo do app). */
+export interface OnlineProfile {
+  id: string; // identifica este aparelho nas salas
+  color: string; acc: Accessory; // o seu Clawd, como o adversário vê
+  room: string | null; // sala em que você está (para voltar depois)
+  tc: string; side: 'w' | 'b' | 'r'; listed: boolean; // últimas escolhas ao criar sala
 }
 
 export interface PuzzleAttempt { id: string; ok: boolean; rating: number; date: number; /** seu rating de puzzles depois da tentativa */ my?: number; hint?: boolean }
@@ -73,6 +84,7 @@ export interface State {
   mistakes: MistakeCard[]; // posições dos seus erros para treinar
   settings: Settings;
   rushBest: number;
+  online: OnlineProfile;
 }
 
 export interface MistakeCard { id: string; fen: string; best: string; played: string; gameId: string; ply: number; due: number; box: number; text?: string }
@@ -90,6 +102,7 @@ function fresh(): State {
     puzzleRating: 600, puzzleRd: 350, puzzleHistory: [], puzzleStreak: 0, puzzleBestStreak: 0,
     games: [], current: null, botStats: {}, lessons: {}, activity: {}, mistakes: [],
     settings: { ...DEFAULT_SETTINGS }, rushBest: 0,
+    online: { id: '', color: '#D97757', acc: 'none', room: null, tc: '10+5', side: 'r', listed: false },
   };
 }
 
@@ -99,7 +112,7 @@ function load(): State {
     if (!raw) return fresh();
     const s = JSON.parse(raw);
     const base = fresh();
-    return { ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) } };
+    return { ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) }, online: { ...base.online, ...(s.online || {}) } };
   } catch { return fresh(); }
 }
 
@@ -144,9 +157,10 @@ export function exportData(): string { return JSON.stringify(state); }
 export function importData(json: string) {
   const s = JSON.parse(json);
   if (!s || s.v !== 1) throw new Error('arquivo inválido');
-  update((st) => Object.assign(st, fresh(), s, { settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) } }));
+  // o id online é deste aparelho: não vem junto com o progresso importado
+  update((st) => Object.assign(st, fresh(), s, { settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) }, online: { ...fresh().online, ...(s.online || {}), id: st.online.id, room: null } }));
 }
-export function resetAll() { update((s) => Object.assign(s, fresh(), { onboarded: true, name: s.name })); }
+export function resetAll() { update((s) => Object.assign(s, fresh(), { onboarded: true, name: s.name, online: { ...fresh().online, id: s.online.id } })); }
 
 export const today = () => {
   const d = new Date();

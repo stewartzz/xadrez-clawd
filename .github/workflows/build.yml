@@ -67,8 +67,10 @@ jobs:
         with:
           path: dist
 
+  # o GitHub Pages grátis exige repositório público: no privado, este passo é pulado
   pages:
     needs: build
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -97,7 +99,26 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      # a chave que assina o APK: do Secret APK_KEYSTORE_B64 (repositório público) ou do arquivo
+      # android/xadrez.keystore (repositório privado). Sempre a mesma chave: o APK novo instala por cima.
+      - name: Chave de assinatura
+        env:
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$APK_KEYSTORE_B64" ]; then
+            printf '%s' "$APK_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "XADREZ_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "chave: Secret APK_KEYSTORE_B64"
+          elif [ -f android/xadrez.keystore ]; then
+            echo "chave: android/xadrez.keystore"
+          else
+            echo "::error::Falta a chave do APK. Crie o Secret APK_KEYSTORE_B64 em Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
       - name: Compilar o APK
+        env:
+          XADREZ_KEYSTORE_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
         run: gradle -p android :app:assembleRelease --no-daemon
 
       - name: Renomear

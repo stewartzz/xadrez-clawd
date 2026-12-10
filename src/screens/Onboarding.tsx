@@ -26,13 +26,16 @@ export function Onboarding() {
       s.onboarded = true;
       s.ratingHistory = [{ t: Date.now(), r: l.r }];
     });
-    go(l.start);
+    // veio por um convite (link de sala online): entra direto na sala
+    if (!/^#\/online\//.test(location.hash)) go(l.start);
   }
+  const invited = /^#\/online\/./.test(location.hash);
   return (
     <div style={{ maxWidth: 720, margin: '0 auto', padding: '6vh 16px 40px', position: 'relative' }}>
       <div style={{ position: 'absolute', top: 14, right: 16 }}><ThemeToggle /></div>
       <div class="kicker fade-in">xadrez · com o clawd</div>
       <h1 class="fade-in d1" style={{ margin: '8px 0 22px' }}>Vamos te transformar num <em style={{ color: 'var(--clay-d)' }}>bom jogador</em> de xadrez.</h1>
+      {invited && <div class="pixel-note small fade-in d1" style={{ marginBottom: 14 }}><span style={{ color: 'var(--gold)' }}>// convite:</span> alguém te chamou para uma partida online! Diga seu nome e seu nível: depois disso você entra direto na sala.</div>}
       <Tutor msg={msgs[step]} class="fade-in d2" />
       {step === 0 && (
         <div class="card fade-in d3" style={{ marginTop: 22 }}>

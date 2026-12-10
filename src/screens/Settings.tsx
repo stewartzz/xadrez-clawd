@@ -5,6 +5,7 @@ import { Seg, Switch, Modal, toast } from '../ui/common';
 import { Clawd } from '../ui/pixel';
 import { Bubble } from '../ui/Tutor';
 import { sfx } from '../ui/sound';
+import { saveFile } from '../native';
 import type { Notation } from '../chess/util';
 
 const BOARDS: { id: BoardTheme; name: string; l: string; d: string }[] = [
@@ -34,12 +35,8 @@ export function SettingsScreen() {
   const isApp = location.hostname === 'appassets.androidplatform.net' || matchMedia('(display-mode: standalone)').matches;
 
   function download() {
-    const blob = new Blob([exportData()], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `xadrez-tutor-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    // no APK abre o "Salvar como" do Android; no navegador, baixa o arquivo
+    saveFile(`xadrez-tutor-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', exportData());
   }
   function upload(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];

@@ -7,6 +7,7 @@ import { START_FEN, playUci, pvToSan, fmt, colorName } from '../chess/util';
 import { tutorEngine, lineScore, evalText, type PvLine } from '../engine/engine';
 import { classify, explainMistake, praise, bestHint, evalWords, mv, CLS_INFO, type PosEval, type Cls } from '../tutor/explain';
 import { openingName, bookDepth } from '../data/openings';
+import { copyText } from '../native';
 import { moveSound } from '../ui/sound';
 
 const TAG = 'analysis';
@@ -152,7 +153,7 @@ export function AnalysisBoard({ fen }: { fen?: string }) {
     return c.pgn();
   }
   async function copy(text: string, what: string) {
-    try { await navigator.clipboard.writeText(text); toast(`${what} copiado.`); } catch { prompt(`Copie o ${what}:`, text); }
+    if (await copyText(text)) toast(`${what} copiado.`); else prompt(`Copie o ${what}:`, text);
   }
 
   return (

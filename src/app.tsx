@@ -15,10 +15,12 @@ import { Progress } from './screens/Progress';
 import { SettingsScreen } from './screens/Settings';
 import { AnalysisBoard } from './screens/Analysis';
 import { Onboarding } from './screens/Onboarding';
+import { OnlineHome, OnlineRoomScreen } from './screens/Online';
 
 const NAV = [
   { path: '', label: 'Início', icon: 'home' },
   { path: 'jogar', label: 'Jogar', icon: 'play' },
+  { path: 'online', label: 'Online', icon: 'globe' },
   { path: 'aprender', label: 'Aprender', icon: 'learn' },
   { path: 'puzzles', label: 'Puzzles', icon: 'puzzle' },
   { path: 'tabuleiro', label: 'Análise', icon: 'search' },
@@ -54,6 +56,7 @@ export function App() {
   switch (r0) {
     case 'jogar': screen = <PlaySetup />; break;
     case 'partida': screen = <Game />; break;
+    case 'online': screen = r1 ? <OnlineRoomScreen code={r1} /> : <OnlineHome />; break;
     case 'analise': screen = <Review id={r1} />; break;
     case 'puzzles': screen = <Puzzles mode={r1} arg={route[2]} />; break;
     case 'aprender': screen = <Learn />; break;
@@ -64,6 +67,8 @@ export function App() {
     default: screen = <Home />;
   }
   const active = (p: string) => (p === '' ? r0 === '' : r0 === p || (p === 'jogar' && r0 === 'partida') || (p === 'aprender' && r0 === 'licao') || (p === 'progresso' && r0 === 'analise'));
+  // no celular não há aba "Online": ela fica dentro de "Jogar"
+  const activeTab = (p: string) => active(p) || (p === 'jogar' && r0 === 'online');
   const rank = rankFor(s.rating);
   return (
     <div class="shell">
@@ -87,7 +92,7 @@ export function App() {
       <main class="main" key={r0}>{screen}</main>
       <nav class="tabbar">
         {NAV.filter((n) => TABS.includes(n.path)).map((n) => (
-          <a key={n.path} href={'#/' + n.path} class={active(n.path) ? 'on' : ''}><Icon name={n.icon} />{n.label}</a>
+          <a key={n.path} href={'#/' + n.path} class={activeTab(n.path) ? 'on' : ''}><Icon name={n.icon} />{n.label}</a>
         ))}
       </nav>
       <ToastHost />

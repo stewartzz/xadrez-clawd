@@ -6,6 +6,8 @@ import { Tutor, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
 import { go, Icon, timeAgo, ThemeToggle } from '../ui/common';
 import { pieceSvg } from '../ui/pieces';
+import { opponentOf } from '../chess/session';
+import { OnlineBanner } from './Online';
 
 export function Home() {
   const s = useStore();
@@ -62,6 +64,8 @@ export function Home() {
         </div>
       </section>
 
+      <OnlineBanner />
+
       <div class="section-title"><h2>Treinar</h2></div>
       <div class="grid c4">
         <a class="card hover action-card feature fade-in d1" href="#/jogar">
@@ -111,13 +115,13 @@ export function Home() {
       ) : (
         <div class="list">
           {recent.map((g) => {
-            const bot = botById(g.botId);
+            const bot = opponentOf(g);
             const won = (g.result === '1-0' && g.color === 'w') || (g.result === '0-1' && g.color === 'b');
             const res = g.result === '1/2-1/2' ? 'd' : won ? 'w' : 'l';
             return (
               <div key={g.id} class="item" onClick={() => go('analise/' + g.id)}>
                 <span style={{ width: 34, height: 34 }}><Clawd color={bot.color} acc={bot.acc} /></span>
-                <span class="grow"><b>{bot.name}</b> <span class="muted small mono">{g.botElo}</span><br /><span class="muted small">{g.reason} · {Math.ceil(g.moves.length / 2)} lances · {timeAgo(g.date)}</span></span>
+                <span class="grow"><b>{bot.name}</b> <span class="muted small mono">{g.botElo}</span>{bot.online && <span class="chip sky mini-chip">online</span>}<br /><span class="muted small">{g.reason} · {Math.ceil(g.moves.length / 2)} lances · {timeAgo(g.date)}</span></span>
                 {g.accuracy != null && <span class="chip">{g.accuracy.toFixed(0)}%</span>}
                 <span class={`res ${res}`}>{res === 'w' ? 'Vitória' : res === 'l' ? 'Derrota' : 'Empate'}</span>
               </div>

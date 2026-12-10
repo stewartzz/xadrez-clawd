@@ -1,7 +1,7 @@
 # ♟️ Xadrez com o Clawd
 
 Um jogo completo para **aprender xadrez do zero até o nível de clube**, com o Clawd (o mascote do Claude) como tutor.
-Sem anúncios, sem conta, funciona offline. Roda no navegador do PC (GitHub Pages, instalável como app) e no Android (APK).
+Sem anúncios, sem conta, funciona offline, e tem **modo online** para jogar com os amigos. Roda no navegador do PC (GitHub Pages, instalável como app) e no Android (APK).
 
 ![Início](docs/inicio.png)
 
@@ -10,7 +10,8 @@ Sem anúncios, sem conta, funciona offline. Roda no navegador do PC (GitHub Page
 | | |
 |---|---|
 | **21 bots com Elo** | De Pipoca (250) a Ômega (3100), passando por Bispo, Torre, Dama… Cada um tem personalidade, estilo e uma dica de como vencê-lo. Os bots fracos erram como gente (lances ruins de verdade, não só “mais lentos”); acima de 2200 é o Stockfish limitado por Elo. |
-| **Tutor ao vivo** | No modo *Treino com tutor*, o Clawd avisa **antes** de você fazer uma capivarada (“esse lance perde o cavalo, quer voltar?”), narra os lances do bot, aponta ameaças, dá dicas em 2 níveis e comenta a abertura. |
+| **Modo online** | Crie uma sala e mande o link (ou o código de 6 letras): jogue contra amigos do APK, do PC ou do navegador do celular. Relógio com incremento, proposta de empate, desistência, revanche (com troca de cores), reações rápidas, lista de *Partidas abertas* e quem chega com a sala cheia assiste. Se o app fechar, a partida continua de onde parou. As partidas vão para o histórico, prontas para análise. |
+| **Tutor ao vivo** | No modo *Treino com tutor*, o Clawd avisa **antes** de você fazer uma capivarada (“esse lance perde o cavalo, quer voltar?”), narra os lances do bot (por extenso: “dama captura o peão em h6”), aponta ameaças, dá dicas em 2 níveis e comenta a abertura. As falas ficam num registro, então a resposta do bot não apaga o comentário sobre o seu lance. |
 | **Análise da partida** | Precisão (fórmula do Lichess), classificação de cada lance (Brilhante, Ótimo, Melhor… Imprecisão, Erro, Capivarada), gráfico da avaliação e explicação em português de **por que** o lance foi ruim (peça pendurada, garfo, cravada, mate permitido…). Dá para **tentar de novo** cada erro. |
 | **Puzzles** | Banco aberto do Lichess, com rating próprio (Glicko), treino por tema (garfo, cravada, mate em 2…), *Corrida* de 3 minutos e **Meus erros**: as posições onde você errou nas suas partidas voltam em repetição espaçada. |
 | **Trilha de 43 aulas** | Movimento das peças (com estrelas para coletar), como ler os lances (Cf3, Dxh6, O-O…), regras (roque, en passant, empates), mates básicos contra o motor, táticas, aberturas (Italiana, Londres, Siciliana, Caro-Kann…), finais (oposição, Lucena, Philidor) e estratégia. Todas as posições e soluções são validadas com o Stockfish. |
@@ -26,11 +27,16 @@ Sem anúncios, sem conta, funciona offline. Roda no navegador do PC (GitHub Page
 
 - **PC (navegador):** abra o site do GitHub Pages do repositório (Settings → Pages mostra o endereço, normalmente `https://stewartzz.github.io/xadrez-tutor/`). No Chrome/Edge, clique em *Instalar* na barra de endereço para ter o app numa janela própria, funcionando offline.
 - **Android:** baixe o `XadrezClawd.apk` em **Releases → apk** e instale (permita “instalar de fontes desconhecidas”). Versões novas instalam por cima sem perder o progresso.
+- **Online:** *Jogar → Online com amigos → Criar sala* e mande o convite. Quem recebe o link abre direto no navegador (não precisa instalar nada); no APK, é só digitar o código em *Entrar numa sala*.
 
 ### Ativar o GitHub Pages (uma vez)
 
 Em **Settings → Pages → Build and deployment → Source**, escolha **GitHub Actions**. Depois disso, cada push na `main` publica o site e o APK.
-Observação: Pages em repositório **privado** exige GitHub Pro (ou Team/Enterprise). Sem isso, o job “pages” falha, mas o APK continua sendo gerado normalmente.
+Observação: o Pages grátis só funciona em repositório **público**; enquanto o repositório for privado, o workflow pula o job “pages” e continua gerando o APK.
+
+### A chave do APK
+
+O APK é assinado sempre com a mesma chave, para cada versão nova instalar por cima da anterior. O workflow usa o Secret `APK_KEYSTORE_B64` (o arquivo `.keystore` em base64; senha opcional em `APK_KEYSTORE_PASS`) e, se ele não existir, o arquivo `android/xadrez.keystore`.
 
 ## Desenvolvimento
 
@@ -47,7 +53,12 @@ Puzzles do Lichess localmente (opcional; o arquivo é grande):
 
 APK local (precisa do Android SDK): `npm run build && gradle -p android :app:assembleRelease`.
 
-**Tecnologia:** Vite + Preact + TypeScript, chess.js para as regras, Stockfish 18 (WebAssembly, num Web Worker) para os bots, a análise e o tutor. O APK é uma WebView que serve o mesmo build de dentro do aplicativo (sem internet).
+**Tecnologia:** Vite + Preact + TypeScript, chess.js para as regras, Stockfish 18 (WebAssembly, num Web Worker) para os bots, a análise e o tutor. O APK é uma WebView que serve o mesmo build de dentro do aplicativo (só o modo online usa a internet).
+
+### Como o modo online funciona (sem servidor próprio)
+
+O site é estático, então as salas passam por brokers **MQTT públicos e gratuitos** (HiveMQ, EMQX e Mosquitto, via WebSocket seguro); a primeira letra do código diz em qual deles a sala está. Cada jogador publica o próprio estado como mensagem *retida* (`xadrezclawd/v1/r/<código>/s/<id>`: lances, tempo restante, propostas) e a partida é a junção dos dois estados, validada lance a lance com o chess.js. Por isso dá para fechar o app e voltar: o broker guarda tudo. O relógio de cada lado é contado no aparelho de quem joga; se alguém some com o relógio correndo, o outro reivindica a vitória no tempo. O cliente MQTT 3.1.1 é próprio e pequeno (`src/online/mqtt.ts`), e a lógica da sala está em `src/online/room.ts` (com testes em `tests/online.test.ts`).
+Como os brokers são públicos, não mande nada sensível pelas reações: elas são frases fixas justamente por isso.
 
 ## Créditos e licenças
 

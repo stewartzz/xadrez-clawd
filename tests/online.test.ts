@@ -1,0 +1,69 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { deriveGame, colorOf, canMate, parseCode, showCode, parseState, parseMeta, type Meta, type PState } from '../src/online/room';
+
+const look = { color: '#D97757', acc: 'none' as const };
+const meta: Meta = {
+  v: 1, code: 'K7QX2M', host: { id: 'hostA', name: 'Ana', rating: 640, look }, guest: { id: 'guestB', name: 'Bia', rating: 700, look },
+  tc: null, hostColor: 'w', colorChoice: 'w', listed: false, created: 0,
+};
+const st = (id: string, moves: string[], extra: Partial<PState> = {}): PState => ({ v: 1, id, g: 0, moves, left: null, mt: 0, claim: null, offer: null, t: 1, ...extra });
+
+test('online: junta os lances dos dois jogadores', () => {
+  const g = deriveGame(meta, [st('hostA', ['e2e4']), st('guestB', ['e2e4', 'e7e5'])]);
+  assert.deepEqual(g.moves, ['e2e4', 'e7e5']);
+  assert.equal(g.turn, 'w');
+  assert.equal(g.result, null);
+  assert.deepEqual(g.sans, ['e4', 'e5']);
+  // um lance ilegal no meio é descartado (e tudo depois dele)
+  const bad = deriveGame(meta, [st('hostA', ['e2e4', 'e7e5', 'e1e3'])]);
+  assert.deepEqual(bad.moves, ['e2e4', 'e7e5']);
+});
+
+test('online: na divergência vale a versão de quem tinha a vez', () => {
+  const g = deriveGame(meta, [st('hostA', ['e2e4', 'e7e5', 'g1f3']), st('guestB', ['e2e4', 'c7c5'])]);
+  assert.deepEqual(g.moves, ['e2e4', 'c7c5']); // no lance 2 a vez era das pretas (Bia)
+});
+
+test('online: mate, desistência e tempo', () => {
+  const fool = ['f2f3', 'e7e5', 'g2g4', 'd8h4'];
+  const m = deriveGame(meta, [st('hostA', fool.slice(0, 3)), st('guestB', fool)]);
+  assert.equal(m.result?.r, '0-1');
+  assert.equal(m.result?.why, 'xeque-mate');
+
+  const resign = deriveGame(meta, [st('hostA', ['e2e4']), st('guestB', ['e2e4'], { claim: { kind: 'resign', r: '1-0', why: 'abandono', n: 1, by: 'guestB' } })]);
+  assert.equal(resign.result?.r, '1-0');
+  assert.equal(resign.result?.kind, 'resign');
+
+  // desistência que chegou depois de um lance do outro: o lance não vale
+  const late = deriveGame(meta, [st('hostA', ['e2e4', 'e7e5', 'g1f3']), st('guestB', ['e2e4', 'e7e5'], { claim: { kind: 'resign', r: '1-0', why: 'abandono', n: 2, by: 'guestB' } })]);
+  assert.deepEqual(late.moves, ['e2e4', 'e7e5']);
+  assert.equal(late.result?.r, '1-0');
+
+  // vitória no tempo reivindicada contra quem estava sem conexão...
+  const flag = st('hostA', ['e2e4', 'e7e5', 'g1f3'], { claim: { kind: 'flag', r: '1-0', why: 'tempo', n: 3, by: 'hostA' } });
+  assert.equal(deriveGame(meta, [flag, st('guestB', ['e2e4', 'e7e5'])]).result?.r, '1-0');
+  // ...não vale se o lance dele chegou (ele jogou a tempo)
+  const moved = deriveGame(meta, [flag, st('guestB', ['e2e4', 'e7e5', 'g1f3', 'b8c6'])]);
+  assert.equal(moved.result, null);
+  assert.equal(moved.moves.length, 4);
+});
+
+test('online: cores trocam na revanche, códigos e validação', () => {
+  assert.equal(colorOf(meta, 'hostA', 0), 'w');
+  assert.equal(colorOf(meta, 'guestB', 0), 'b');
+  assert.equal(colorOf(meta, 'hostA', 1), 'b');
+  assert.equal(colorOf(meta, 'someone', 1), null);
+  assert.equal(canMate('4k3/8/8/8/8/8/8/4K3 w - - 0 1', 'w'), false);
+  assert.equal(canMate('4k3/8/8/8/8/8/8/2N1K3 w - - 0 1', 'w'), false);
+  assert.equal(canMate('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', 'w'), true);
+  assert.equal(parseCode('k7q-x2m'), 'K7QX2M');
+  assert.equal(parseCode('https://stewartzz.github.io/xadrez-tutor/#/online/K7QX2M'), 'K7QX2M');
+  assert.equal(parseCode('O0O0O0'), null);
+  assert.equal(parseCode('ABC'), null);
+  assert.equal(showCode('K7QX2M'), 'K7Q-X2M');
+  assert.equal(parseState('{"v":1,"id":"x","g":0,"moves":["e2e4","<b>"],"left":null,"t":1}'), null);
+  assert.equal(parseState('{"v":1,"id":"x","g":0,"moves":["e2e4"],"left":null,"t":1}')?.moves.length, 1);
+  assert.equal(parseMeta(JSON.stringify({ ...meta, host: { ...meta.host, look: { color: 'red;x', acc: 'none' } } })), null);
+  assert.equal(parseMeta(JSON.stringify(meta))?.code, 'K7QX2M');
+});

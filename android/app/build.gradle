@@ -25,17 +25,19 @@ android {
         applicationId 'com.stewartzz.xadreztutor'
         minSdk 26
         targetSdk 35
-        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
-        versionName '1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+        // sempre crescente (minutos desde 1º/jan/2026), para cada APK novo instalar por cima do anterior
+        versionCode((int) (System.currentTimeMillis().intdiv(60000L) - 29453760L + 1000L))
+        versionName new java.text.SimpleDateFormat('yyyy.MM.dd').with { setTimeZone(TimeZone.getTimeZone('UTC')); format(new Date()) } + '.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
     }
 
-    // chave fixa (só para instalar fora da Play Store): o APK novo atualiza o antigo sem desinstalar
+    // chave fixa (só para instalar fora da Play Store): o APK novo atualiza o antigo sem desinstalar.
+    // No GitHub Actions a chave pode vir de um Secret (APK_KEYSTORE_B64 → arquivo em XADREZ_KEYSTORE).
     signingConfigs {
         xadrez {
-            storeFile file('../xadrez.keystore')
-            storePassword 'xadreztutor'
-            keyAlias 'xadrez'
-            keyPassword 'xadreztutor'
+            storeFile file(System.getenv('XADREZ_KEYSTORE') ?: '../xadrez.keystore')
+            storePassword System.getenv('XADREZ_KEYSTORE_PASS') ?: 'xadreztutor'
+            keyAlias System.getenv('XADREZ_KEY_ALIAS') ?: 'xadrez'
+            keyPassword System.getenv('XADREZ_KEY_PASS') ?: (System.getenv('XADREZ_KEYSTORE_PASS') ?: 'xadreztutor')
         }
     }
 
