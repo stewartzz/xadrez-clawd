@@ -25,7 +25,7 @@ Sem anúncios, sem conta, funciona offline, e tem **modo online** para jogar com
 
 ## Como jogar
 
-- **PC (navegador):** abra o site do GitHub Pages do repositório (Settings → Pages mostra o endereço, normalmente `https://stewartzz.github.io/xadrez-tutor/`). No Chrome/Edge, clique em *Instalar* na barra de endereço para ter o app numa janela própria, funcionando offline.
+- **PC (navegador):** abra o site do GitHub Pages do repositório (Settings → Pages mostra o endereço, normalmente `https://stewartzz.github.io/xadrez-clawd/`). No Chrome/Edge, clique em *Instalar* na barra de endereço para ter o app numa janela própria, funcionando offline.
 - **Android:** baixe o `XadrezClawd.apk` em **Releases → apk** e instale (permita “instalar de fontes desconhecidas”). Versões novas instalam por cima sem perder o progresso.
 - **Online:** *Jogar → Online com amigos → Criar sala* e mande o convite. Quem recebe o link abre direto no navegador (não precisa instalar nada); no APK, é só digitar o código em *Entrar numa sala*.
 

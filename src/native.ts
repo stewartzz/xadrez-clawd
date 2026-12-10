@@ -6,7 +6,7 @@ const app = (): any => (window as any).XadrezApp;
 export const isApk = () => !!app();
 
 /** Endereço público do jogo (os links de convite apontam para cá). */
-export const SITE = 'https://stewartzz.github.io/xadrez-tutor/';
+export const SITE = 'https://stewartzz.github.io/xadrez-clawd/';
 
 /** Link que abre o jogo numa rota: no navegador usa o próprio endereço; no APK, o site público. */
 export function siteLink(route: string) {

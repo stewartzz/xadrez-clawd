@@ -54,7 +54,7 @@ self.addEventListener('fetch', (e) => {
 });
 `;
 
-// base relativa: funciona no GitHub Pages (/xadrez-tutor/), no APK e abrindo local
+// base relativa: funciona no GitHub Pages (/xadrez-clawd/), no APK e abrindo local
 export default defineConfig({
   base: './',
   plugins: [preact(), serviceWorker()],

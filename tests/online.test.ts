@@ -58,7 +58,7 @@ test('online: cores trocam na revanche, códigos e validação', () => {
   assert.equal(canMate('4k3/8/8/8/8/8/8/2N1K3 w - - 0 1', 'w'), false);
   assert.equal(canMate('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', 'w'), true);
   assert.equal(parseCode('k7q-x2m'), 'K7QX2M');
-  assert.equal(parseCode('https://stewartzz.github.io/xadrez-tutor/#/online/K7QX2M'), 'K7QX2M');
+  assert.equal(parseCode('https://stewartzz.github.io/xadrez-clawd/#/online/K7QX2M'), 'K7QX2M');
   assert.equal(parseCode('O0O0O0'), null);
   assert.equal(parseCode('ABC'), null);
   assert.equal(showCode('K7QX2M'), 'K7Q-X2M');

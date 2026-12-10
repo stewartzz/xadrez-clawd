@@ -36,7 +36,7 @@ export function SettingsScreen() {
 
   function download() {
     // no APK abre o "Salvar como" do Android; no navegador, baixa o arquivo
-    saveFile(`xadrez-tutor-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', exportData());
+    saveFile(`xadrez-clawd-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', exportData());
   }
   function upload(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
