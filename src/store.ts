@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Notation } from './chess/util';
 import type { Accessory } from './data/bots';
-import type { PersonaId, Skin } from './tutor/persona';
+import type { PersonaId, SavedSkin } from './tutor/persona';
 
 export type ThemeName = 'light' | 'dark' | 'auto';
 export type BoardTheme = 'claude' | 'kraft' | 'oliva' | 'ardosia' | 'papel';
@@ -20,10 +20,10 @@ export interface Settings {
   moveWords: boolean;
   /** personalidade do Clawd tutor */
   persona: PersonaId;
-  /** acessório do Clawd ('auto' = o da personalidade) */
-  skin: Skin;
-  /** cor do Clawd ('' = a da personalidade) */
-  skinColor: string;
+  /** skin salva para cada personalidade (sem entrada = a de fábrica) */
+  skins: Partial<Record<PersonaId, SavedSkin>>;
+  /** o Bravo pode falar palavrão */
+  swears: boolean;
   /** no PC, narrador (com microfone) separado do tutor */
   splitNarrator: boolean;
 }
@@ -102,7 +102,7 @@ const KEY = 'xadrez-tutor:v1';
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto', board: 'claude', sound: true, notation: 'pt', showLegal: true, coords: true, autoQueen: false, anim: 180, typeSpeed: 14, moveWords: true,
-  persona: 'gentil', skin: 'auto', skinColor: '', splitNarrator: true,
+  persona: 'gentil', skins: {}, swears: true, splitNarrator: true,
 };
 
 function fresh(): State {

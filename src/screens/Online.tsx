@@ -19,7 +19,7 @@ import { shareText, copyText, siteLink } from '../native';
 // ---------------------------------------------------------------- perfil e opções
 
 export const LOOK_COLORS = ['#D97757', '#E8B04B', '#788C5D', '#6A9BCC', '#9B7EC8', '#D46A8A', '#4FA3A0', '#8C8A80'];
-export const LOOK_ACCS: Accessory[] = ['none', 'sprout', 'bow', 'cap', 'glasses', 'headband', 'beret', 'hat', 'tophat', 'crown', 'mustache', 'gentleman'];
+export const LOOK_ACCS: Accessory[] = ['none', 'sprout', 'bow', 'cap', 'glasses', 'headband', 'beret', 'hat', 'tophat', 'crown', 'mustache', 'gentleman', 'sunglasses', 'bowtie', 'santa', 'wizard', 'grad', 'headphones', 'pirate', 'viking', 'chef'];
 
 const TCS: { v: string; label: string; tc: TC | null }[] = [
   { v: 'none', label: 'Sem relógio', tc: null },

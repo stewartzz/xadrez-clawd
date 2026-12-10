@@ -8,14 +8,16 @@ import { getState } from '../store';
 export type PersonaId = 'gentil' | 'bravo' | 'lorde' | 'animado' | 'zen' | 'sarcastico';
 export type Face = 'normal' | 'angry' | 'calm' | 'smug' | 'sparkle';
 
-interface Lines {
+/** Momentos em que o tutor fala. "huge" = lance catastrófico (perde muito ou leva mate). */
+export interface Lines {
   greet: string[];
-  blunder: string[]; // {m} = o lance
+  inaccuracy: string[]; // {m} = o lance
   mistake: string[];
+  blunder: string[];
+  huge: string[];
   ask: string[];
   takeback: string[];
   playon: string[];
-  inaccuracy: string[];
   praise: string[];
   win: string[];
   lose: string[];
@@ -33,6 +35,8 @@ export interface Persona {
   desc: string;
   sample: string; // exemplo mostrado nos Ajustes
   lines: Lines;
+  /** versão com palavrão (só o Bravo; desligável nos Ajustes) */
+  swear?: Partial<Lines>;
 }
 
 export const PERSONAS: Persona[] = [
@@ -41,39 +45,49 @@ export const PERSONAS: Persona[] = [
     desc: 'Paciente e carinhoso. Nunca dá bronca.',
     sample: '! opa, esse lance deixa a dama sem defesa. quer tentar de novo?',
     lines: {
-      greet: ['// estou aqui pra te ajudar. sem pressa.', '// qualquer coisa, é só pedir uma dica.'],
-      blunder: ['! Opa! {m} é uma *capivarada*.', '! Eita! {m} é uma *capivarada*.'],
-      mistake: ['! Opa! {m} é um *erro*.', '! Hmm, {m} é um *erro*.'],
-      ask: ['? quer voltar e pensar de novo?', '? quer tentar outro lance?'],
-      takeback: ['> ok! olhe de novo com calma.'],
-      playon: ['> beleza, vamos ver no que dá.', '> tudo bem, faz parte aprender.'],
-      inaccuracy: ['? {m} é jogável, mas havia melhor.'],
-      praise: ['+ que lance bonito!', '+ isso aí!'],
-      win: ['// bora analisar? é assim que se melhora.'],
-      lose: ['// perder faz parte. bora analisar juntos?'],
-      draw: ['// bora analisar? é assim que se melhora.'],
+      greet: ['// estou aqui pra te ajudar. sem pressa.', '// qualquer coisa, é só pedir uma dica.', '// vamos aprender juntos nessa partida.', '// jogue com calma, eu cuido do resto.', '// lembra: errar faz parte do caminho.'],
+      inaccuracy: ['? {m} é jogável, mas havia melhor.', '? {m} tá ok! só tinha uma opção um pouquinho melhor.', '? {m} funciona, mas dava pra apertar mais.'],
+      mistake: ['! Opa! {m} é um *erro*.', '! Hmm, {m} é um *erro*.', '! Ih, {m} é um *erro*. acontece!', '! Calma: {m} é um *erro*, mas dá pra entender por quê.'],
+      blunder: ['! Opa! {m} é uma *capivarada*.', '! Eita! {m} é uma *capivarada*.', '! Ai, ai... {m} é uma *capivarada*.', '! Cuidado! {m} é uma *capivarada*.'],
+      huge: ['! Ihh, {m} é uma *capivarada* das grandes.', '! Ops! {m} entrega muita coisa. *capivarada*.'],
+      ask: ['? quer voltar e pensar de novo?', '? quer tentar outro lance?', '? que tal voltar e olhar com calma?', '? bora tentar de novo?'],
+      takeback: ['> ok! olhe de novo com calma.', '> boa decisão! respira e olha o tabuleiro.', '> isso aí. segunda tentativa!'],
+      playon: ['> beleza, vamos ver no que dá.', '> tudo bem, faz parte aprender.', '> combinado! vamos seguir.', '> ok! às vezes a gente aprende jogando.'],
+      praise: ['+ que lance bonito!', '+ isso aí!', '+ mandou bem demais!', '+ adorei esse lance!', '+ tá ficando bom nisso, hein?', '+ caprichou!'],
+      win: ['// bora analisar? é assim que se melhora.', '// parabéns! vamos ver os melhores momentos?', '// que orgulho! bora rever a partida?'],
+      lose: ['// perder faz parte. bora analisar juntos?', '// tudo bem! cada derrota ensina algo. vamos ver?', '// foi uma boa luta. vamos achar onde melhorar?'],
+      draw: ['// bora analisar? é assim que se melhora.', '// empate justo! vamos rever?'],
       hint: [],
-      threat: [],
+      threat: ['// atenção a isto:'],
     },
   },
   {
     id: 'bravo', name: 'Bravo', color: '#D9483B', face: 'angry', acc: 'none',
-    desc: 'Dá bronca e xinga (de brincadeira). Para quem aguenta pressão.',
-    sample: '! QUE LANCE É ESSE, SUA ANTA?! a dama ficou de graça!',
+    desc: 'Dá bronca e xinga. Quanto pior o lance, pior o xingamento.',
+    sample: '! QUE LANCE É ESSE, SUA ANTA DE CHAPÉU?! a dama ficou de graça!',
     lines: {
-      greet: ['// e não me venha com capivarada hoje, hein!', '// presta atenção, criatura. vou estar olhando.'],
-      blunder: ['! QUE LANCE É ESSE, SUA ANTA?! {m} é uma *capivarada*!', '! PELO AMOR DE CAÍSSA! {m}?! *capivarada* das grandes!', '! {m}?! até o Pipoca jogaria melhor, seu pangaré!'],
-      mistake: ['! {m}?! sério mesmo? isso é um *erro*, seu cabeça de bagre.', '! aaargh! {m} é um *erro*, criatura!'],
-      ask: ['? volta esse lance AGORA. vai, pensa direito!', '? vai voltar ou vai insistir na burrada?'],
-      takeback: ['> isso. agora olha DE VERDADE pro tabuleiro, jumento.'],
-      playon: ['> teimoso... depois não chora.', '> ok, cabeça-dura. aguenta as consequências.'],
-      inaccuracy: ['? {m}... meia-boca. dava pra fazer melhor, preguiçoso.'],
-      praise: ['+ ...tá, essa foi boa. não se acostume.', '+ hmpf. até que enfim um lance decente.'],
-      win: ['// ganhou, mas com cada lance... bora analisar, pangaré.'],
-      lose: ['// PERDEU! agora senta e analisa essa vergonha.'],
-      draw: ['// empate? podia ter ganhado, molenga. bora analisar.'],
-      hint: ['// de novo pedindo dica? tá bom, toma:'],
-      threat: ['// abre o olho, cabeça de vento!'],
+      greet: ['// e não me venha com capivarada hoje, hein!', '// presta atenção, criatura. vou estar olhando.', '// se entregar a dama de novo eu desligo o tabuleiro.', '// senta direito e joga sério, ô projeto de enxadrista.', '// hoje eu quero ver neurônio trabalhando.'],
+      inaccuracy: ['? {m}... meia-boca. dava pra fazer melhor, preguiçoso.', '? {m}? morno igual café de rodoviária.', '? {m}. não é crime, mas também não é lance de gente.', '? {m}... jogando no modo economia de cérebro?'],
+      mistake: ['! {m}?! sério? isso é um *erro*, seu cabeça de bagre.', '! aaargh! {m} é um *erro*, criatura!', '! {m}?! quem te ensinou isso, um pombo?', '! {m}. *erro*. teu bispo tem mais visão que você.', '! {m}?! você joga de olho fechado, minhoca de tabuleiro?'],
+      blunder: ['! QUE LANCE É ESSE, SUA ANTA DE CHAPÉU?! {m} é uma *capivarada*!', '! PELO AMOR DE CAÍSSA! {m}?! *capivarada* das grandes!', '! {m}?! até o Pipoca jogaria melhor, seu pangaré!', '! {m}?! cérebro de ameba com Wi-Fi fraco! *capivarada*!', '! {m}?! você tem o QI de um peão dobrado! *capivarada*!', '! MAS QUE ASNEIRA! {m} é uma *capivarada*, sua mula manca!'],
+      huge: ['! NÃO ACREDITO! {m}?! isso foi um CRIME contra o xadrez, sua lesma!', '! {m}?! eu vou chamar a polícia do xadrez, seu vândalo!', '! {m}?! você não joga xadrez, você joga DOMINÓ com as peças!'],
+      ask: ['? volta esse lance AGORA. vai, pensa direito!', '? vai voltar ou vai insistir na burrada?', '? volta logo antes que eu tenha um troço.', '? quer voltar ou quer passar vergonha?'],
+      takeback: ['> isso. agora olha DE VERDADE pro tabuleiro, jumento.', '> vai, liga o cérebro dessa vez.', '> segunda chance. não desperdiça, capivara.'],
+      playon: ['> teimoso... depois não chora.', '> ok, cabeça-dura. aguenta as consequências.', '> tá bom, sabichão. quero ver.', '> vai fundo no abismo, então.'],
+      praise: ['+ ...tá, essa foi boa. não se acostume.', '+ hmpf. até que enfim um lance decente.', '+ olha só, o neurônio acordou.', '+ ok... dessa vez eu não vou xingar.', '+ isso! viu como não dói pensar?'],
+      win: ['// ganhou, mas com cada lance... bora analisar, pangaré.', '// venceu. por sorte, mas venceu. vai analisar.', '// ok, ganhou. não vai ficar se achando.'],
+      lose: ['// PERDEU! agora senta e analisa essa vergonha.', '// derrota merecida. bora ver onde você se enrolou, anta.', '// perdeu pra um robô de Elo baixo. reflita.'],
+      draw: ['// empate? podia ter ganhado, molenga. bora analisar.', '// empatou. que emoção... de lesma.'],
+      hint: ['// de novo pedindo dica? tá bom, toma:', '// tá perdido, né? olha aqui:', '// vou soletrar pra você:'],
+      threat: ['// abre o olho, cabeça de vento!', '// tá vendo isso aqui, ô distraído?', '// ACORDA!'],
+    },
+    swear: {
+      mistake: ['! {m}?! porra, isso é um *erro*, cabeça de bagre!', '! caramba, {m}?! que merda de lance. *erro*.', '! {m}?! puta merda, você enxerga o tabuleiro ou só sente?'],
+      blunder: ['! PUTA QUE PARIU! {m}?! *capivarada*, sua anta de chapéu!', '! CARALHO, {m}?! que lance de merda! *capivarada*!', '! {m}?! PORRA! até um pombo jogaria melhor! *capivarada*!', '! {m}?! cacete, cérebro de ameba! *capivarada* braba!', '! MERDA! {m}?! você tem o QI de um peão dobrado!'],
+      huge: ['! PUTA QUE PARIU, CARALHO! {m}?! isso foi um ASSASSINATO do xadrez!', '! {m}?! PQP! vai jogar dominó, que xadrez não é pra você, seu filho de uma peça perdida!', '! CACETE! {m}?! eu desisto de você, sua capivara com diploma falso!', '! {m}?! MAS QUE PORRA FOI ESSA?! nem o Pipoca faz uma merda dessas!'],
+      ask: ['? volta essa porra AGORA!', '? vai voltar ou vai continuar fazendo merda?', '? volta logo, caralho!'],
+      lose: ['// PERDEU, PORRA! agora analisa essa merda.', '// tomou uma surra, hein? puta vergonha. bora analisar.', '// perdeu de novo, caralho. senta e estuda.'],
+      playon: ['> foda-se, então. depois não chora.', '> teimoso pra caralho. vai fundo.'],
     },
   },
   {
@@ -81,19 +95,20 @@ export const PERSONAS: Persona[] = [
     desc: 'De monóculo e bigode. Fala como um velho mestre do século XIX.',
     sample: '! Ora, ora, caro aprendiz... esse lance é deveras lamentável.',
     lines: {
-      greet: ['// que comece o duelo, caro aprendiz.', '// lembre-se: o xadrez é um esporte de cavalheiros.'],
-      blunder: ['! Ora, ora... {m} é uma *capivarada* deveras lamentável.', '! Minha nossa! {m}? Uma *capivarada*, meu caro.'],
-      mistake: ['! Com o devido respeito, {m} é um *erro*.', '! Hmm-hmm. {m} é um *erro*, meu jovem.'],
-      ask: ['? permite-me sugerir que reconsidere o lance?', '? deseja, por gentileza, refazer a jogada?'],
-      takeback: ['> excelente decisão. observe o tabuleiro com fleuma.'],
-      playon: ['> como desejar. que a sorte o acompanhe.', '> uma escolha... ousada. prossigamos.'],
-      inaccuracy: ['? {m} é aceitável, porém havia lance mais elegante.'],
-      praise: ['+ esplêndido! digno dos grandes salões.', '+ bravo, bravíssimo!'],
-      win: ['// vitória honrosa! analisemos com um bom chá.'],
-      lose: ['// derrota com dignidade. analisemos os detalhes.'],
+      greet: ['// que comece o duelo, caro aprendiz.', '// lembre-se: o xadrez é um esporte de cavalheiros.', '// ajeite a postura. vamos ao embate.', '// sirva-se de um chá e pense antes de mover.'],
+      inaccuracy: ['? {m} é aceitável, porém havia lance mais elegante.', '? {m}? passável. um mestre faria melhor.', '? {m}... carece de refinamento, meu caro.'],
+      mistake: ['! Com o devido respeito, {m} é um *erro*.', '! Hmm-hmm. {m} é um *erro*, meu jovem.', '! {m}? Isto é um *erro* que nem meu mordomo cometeria.', '! Céus! {m} é um *erro*.'],
+      blunder: ['! Ora, ora... {m} é uma *capivarada* deveras lamentável.', '! Minha nossa! {m}? Uma *capivarada*, meu caro.', '! {m}?! Meu monóculo quase caiu. *capivarada*.', '! Pelas barbas de Philidor! {m} é uma *capivarada*!'],
+      huge: ['! {m}?! Isto é um ultraje! Uma *capivarada* digna de escândalo nos salões!', '! Desmaiei. {m} é a *capivarada* mais vergonhosa do século.'],
+      ask: ['? permite-me sugerir que reconsidere o lance?', '? deseja, por gentileza, refazer a jogada?', '? não seria prudente retroceder, meu caro?'],
+      takeback: ['> excelente decisão. observe o tabuleiro com fleuma.', '> sábio. um cavalheiro reconhece o próprio equívoco.'],
+      playon: ['> como desejar. que a sorte o acompanhe.', '> uma escolha... ousada. prossigamos.', '> muito bem. que fique registrado nos anais.'],
+      praise: ['+ esplêndido! digno dos grandes salões.', '+ bravo, bravíssimo!', '+ magnífico! Morphy aplaudiria.', '+ que requinte, meu caro!', '+ formidável. aceite meus cumprimentos.'],
+      win: ['// vitória honrosa! analisemos com um bom chá.', '// triunfo merecido. revisemos os pormenores.'],
+      lose: ['// derrota com dignidade. analisemos os detalhes.', '// até os grandes mestres perdem. estudemos.'],
       draw: ['// um empate cavalheiresco. analisemos?'],
-      hint: ['// pois não, uma sugestão:'],
-      threat: ['// atenção, caro aprendiz:'],
+      hint: ['// pois não, uma sugestão:', '// permita-me uma observação:'],
+      threat: ['// atenção, caro aprendiz:', '// cuidado, há perigo à espreita:'],
     },
   },
   {
@@ -101,19 +116,20 @@ export const PERSONAS: Persona[] = [
     desc: 'Comemora tudo e fala em CAIXA ALTA. Muita energia.',
     sample: '! NÃÃÃO! A DAMA FICOU SOLTA! VOLTA, VOLTA!',
     lines: {
-      greet: ['// BORAAA! HOJE VAI SER ÉPICO!', '// VAMOS QUE VAMOS!!'],
-      blunder: ['! NÃÃÃO! {m} É UMA *CAPIVARADA*!', '! SOCORRO! {m}?! *CAPIVARADA*!'],
-      mistake: ['! AI AI AI! {m} É UM *ERRO*!'],
-      ask: ['? VOLTA, VOLTA! DÁ PRA SALVAR!', '? BORA TENTAR DE NOVO?!'],
-      takeback: ['> ISSO! SEGUNDA CHANCE! OLHA COM CALMA!'],
-      playon: ['> CORAJOSO! VAMOS VER NO QUE DÁ!'],
-      inaccuracy: ['? {m} TÁ OK, MAS TINHA MELHOR!'],
-      praise: ['+ QUE LANCE!! SENSACIONAL!', '+ UAU UAU UAU!'],
-      win: ['// VITÓRIAAA! BORA VER O REPLAY!'],
-      lose: ['// NA PRÓXIMA A GENTE PEGA! BORA ANALISAR!'],
+      greet: ['// BORAAA! HOJE VAI SER ÉPICO!', '// VAMOS QUE VAMOS!!', '// PARTIDAAA! TÔ PILHADO!', '// SEGURA QUE LÁ VEM XADREZ!'],
+      inaccuracy: ['? {m} TÁ OK, MAS TINHA MELHOR!', '? {m}! QUASE! TINHA UM LANCE MAIS TOP!'],
+      mistake: ['! AI AI AI! {m} É UM *ERRO*!', '! EITAAA! {m} É UM *ERRO*!', '! OPA OPA OPA! {m}?! *ERRO*!'],
+      blunder: ['! NÃÃÃO! {m} É UMA *CAPIVARADA*!', '! SOCORRO! {m}?! *CAPIVARADA*!', '! MEU DEUS DO CÉU! {m}?! *CAPIVARADA*!'],
+      huge: ['! AAAAAAAAH! {m}?! *CAPIVARADA* NÍVEL LENDÁRIO!', '! ALERTA VERMELHO! {m} É UMA *CAPIVARADA* GIGANTE!'],
+      ask: ['? VOLTA, VOLTA! DÁ PRA SALVAR!', '? BORA TENTAR DE NOVO?!', '? REPLAY! BORA?!'],
+      takeback: ['> ISSO! SEGUNDA CHANCE! OLHA COM CALMA!', '> VOLTOU! AGORA VAI!'],
+      playon: ['> CORAJOSO! VAMOS VER NO QUE DÁ!', '> SEM MEDO! BORA!'],
+      praise: ['+ QUE LANCE!! SENSACIONAL!', '+ UAU UAU UAU!', '+ GOLAÇO DE XADREZ!', '+ TÁ PEGANDO FOGO!', '+ LANCE DE CAMPEÃO!'],
+      win: ['// VITÓRIAAA! BORA VER O REPLAY!', '// CAMPEÃÃÃO! BORA ANALISAR!'],
+      lose: ['// NA PRÓXIMA A GENTE PEGA! BORA ANALISAR!', '// FOI QUASE! REVANCHE JÁ JÁ!'],
       draw: ['// EMPATE! BORA ANALISAR!'],
-      hint: ['// DICA CHEGANDO!'],
-      threat: ['// ALERTA! ALERTA!'],
+      hint: ['// DICA CHEGANDO!', '// SEGURA ESSA DICA!'],
+      threat: ['// ALERTA! ALERTA!', '// PERIGO À VISTA!'],
     },
   },
   {
@@ -121,19 +137,20 @@ export const PERSONAS: Persona[] = [
     desc: 'Calmo, fala em metáforas. Para ele, erro é só aprendizado.',
     sample: '! o rio desviou do caminho... respire e olhe de novo.',
     lines: {
-      greet: ['// respire. uma jogada de cada vez.', '// o tabuleiro é um lago calmo.'],
-      blunder: ['! o rio desviou do caminho... {m} é uma *capivarada*.', '! a pressa nubla a mente. {m} é uma *capivarada*.'],
-      mistake: ['! {m} é um *erro*. tudo bem, é só uma folha que caiu.'],
-      ask: ['? respire fundo. quer voltar?', '? o caminho ainda está aberto. quer voltar?'],
-      takeback: ['> inspire... expire... agora olhe de novo.'],
-      playon: ['> aceitar também é aprender.'],
-      inaccuracy: ['? {m} serve, mas havia um caminho mais leve.'],
-      praise: ['+ harmonia pura.', '+ fluiu como água.'],
+      greet: ['// respire. uma jogada de cada vez.', '// o tabuleiro é um lago calmo.', '// mente vazia, olhos atentos.', '// que cada lance seja uma folha ao vento.'],
+      inaccuracy: ['? {m} serve, mas havia um caminho mais leve.', '? {m}... o bambu podia ter dobrado mais.'],
+      mistake: ['! {m} é um *erro*. tudo bem, é só uma folha que caiu.', '! a nuvem cobriu o sol: {m} é um *erro*.', '! {m}... a pedra afundou no lago. *erro*.'],
+      blunder: ['! o rio desviou do caminho... {m} é uma *capivarada*.', '! a pressa nubla a mente. {m} é uma *capivarada*.', '! a tempestade passou por aqui: {m} é uma *capivarada*.'],
+      huge: ['! o vulcão despertou. {m} é uma *capivarada* profunda.', '! até o monge mais calmo suspirou: {m}.'],
+      ask: ['? respire fundo. quer voltar?', '? o caminho ainda está aberto. quer voltar?', '? o rio pode voltar ao leito. deseja?'],
+      takeback: ['> inspire... expire... agora olhe de novo.', '> o vento mudou. observe.'],
+      playon: ['> aceitar também é aprender.', '> que seja. o caminho ensina.'],
+      praise: ['+ harmonia pura.', '+ fluiu como água.', '+ como a garça que pega o peixe.', '+ a flor de lótus se abriu.'],
       win: ['// vitória serena. vamos contemplar a partida?'],
-      lose: ['// toda derrota é semente. vamos analisar?'],
+      lose: ['// toda derrota é semente. vamos analisar?', '// a árvore cresce com a chuva. analisemos.'],
       draw: ['// equilíbrio perfeito. vamos analisar?'],
-      hint: ['// um sussurro:'],
-      threat: ['// sinto uma tempestade chegando:'],
+      hint: ['// um sussurro:', '// ouça o tabuleiro:'],
+      threat: ['// sinto uma tempestade chegando:', '// há uma sombra no jardim:'],
     },
   },
   {
@@ -141,42 +158,66 @@ export const PERSONAS: Persona[] = [
     desc: 'Ironiza seus lances, mas ensina direitinho.',
     sample: '! uau, que generosidade: dar a dama assim de presente.',
     lines: {
-      greet: ['// vamos ver quanto tempo sua dama sobrevive.', '// prometo não rir. muito.'],
-      blunder: ['! uau. {m}. que generosidade, presentear o adversário. *capivarada*.', '! {m}? genial. pena que é uma *capivarada*.'],
-      mistake: ['! {m}. interessante. errado, mas interessante. *erro*.'],
-      ask: ['? quer voltar ou prefere continuar o show?', '? quer fingir que isso não aconteceu?'],
-      takeback: ['> sábia decisão. a primeira do dia.'],
-      playon: ['> claro, por que não. vou pegar a pipoca.'],
-      inaccuracy: ['? {m}... ok. não é o fim do mundo. quase.'],
-      praise: ['+ olha só, sabe jogar!', '+ não acredito. foi bom mesmo.'],
-      win: ['// ganhou! vou anotar no calendário. bora analisar?'],
-      lose: ['// surpreendente... só que não. bora analisar?'],
+      greet: ['// vamos ver quanto tempo sua dama sobrevive.', '// prometo não rir. muito.', '// preparei a pipoca. pode começar.', '// que comece o espetáculo de comédia.'],
+      inaccuracy: ['? {m}... ok. não é o fim do mundo. quase.', '? {m}. criativo. no mau sentido.'],
+      mistake: ['! {m}. interessante. errado, mas interessante. *erro*.', '! {m}? ousado. ousadamente errado. *erro*.', '! parabéns, {m} é um *erro* de manual.'],
+      blunder: ['! uau. {m}. que generosidade, presentear o adversário. *capivarada*.', '! {m}? genial. pena que é uma *capivarada*.', '! {m}. vou guardar pra mostrar nos meus stories. *capivarada*.', '! aplausos lentos para {m}. *capivarada*.'],
+      huge: ['! {m}?! isso merece um troféu. de pior lance do ano.', '! {m}. nem se tentasse perder conseguiria tão bem.'],
+      ask: ['? quer voltar ou prefere continuar o show?', '? quer fingir que isso não aconteceu?', '? vou fingir que não vi. volta?'],
+      takeback: ['> sábia decisão. a primeira do dia.', '> uau, humildade. não esperava.'],
+      playon: ['> claro, por que não. vou pegar a pipoca.', '> corajoso. ou distraído. veremos.'],
+      praise: ['+ olha só, sabe jogar!', '+ não acredito. foi bom mesmo.', '+ quem é você e o que fez com o jogador de antes?', '+ anotei: o dia em que você acertou.'],
+      win: ['// ganhou! vou anotar no calendário. bora analisar?', '// vitória! o bot deve estar de folga.'],
+      lose: ['// surpreendente... só que não. bora analisar?', '// derrota. que plot twist inesperado.'],
       draw: ['// empate. emocionante como ver tinta secar.'],
-      hint: ['// tá, eu ajudo. de novo.'],
-      threat: ['// spoiler do que vem aí:'],
+      hint: ['// tá, eu ajudo. de novo.', '// dica grátis, porque sou bonzinho:'],
+      threat: ['// spoiler do que vem aí:', '// só um detalhezinho:'],
     },
   },
 ];
 
-export type Skin = Accessory | 'auto';
+export interface SavedSkin { acc: Accessory; color: string }
 
 export function persona(id?: PersonaId): Persona {
   const want = id ?? getState().settings.persona;
   return PERSONAS.find((p) => p.id === want) ?? PERSONAS[0];
 }
 
-/** Aparência do Clawd tutor: cor e rosto da personalidade + skin escolhida (ou a da personalidade). */
-export function tutorLook(id?: PersonaId): { color: string; face: Face; acc: Accessory } {
+/** Skin salva para a personalidade (ou a de fábrica). */
+export function savedSkin(id?: PersonaId): SavedSkin {
   const p = persona(id);
-  const s = getState().settings;
-  const acc = !s.skin || s.skin === 'auto' ? p.acc : s.skin;
-  return { color: s.skinColor || p.color, face: p.face, acc };
+  const s = getState().settings.skins?.[p.id];
+  return { acc: s?.acc ?? p.acc, color: s?.color || p.color };
 }
 
-const pick = <T,>(a: T[]): T | undefined => a[Math.floor(Math.random() * a.length)];
+/** Aparência do Clawd tutor: rosto da personalidade + a skin salva para ela. */
+export function tutorLook(id?: PersonaId): { color: string; face: Face; acc: Accessory } {
+  const p = persona(id);
+  const s = savedSkin(p.id);
+  return { color: s.color, face: p.face, acc: s.acc };
+}
+
+const last = new Map<string, string>();
+function pick(key: string, a: string[]): string | undefined {
+  if (!a.length) return undefined;
+  // evita repetir a mesma frase duas vezes seguidas
+  let l = a[Math.floor(Math.random() * a.length)];
+  if (a.length > 1 && last.get(key) === l) l = a[(a.indexOf(l) + 1) % a.length];
+  last.set(key, l);
+  return l;
+}
 
 /** Uma fala da personalidade ({m} vira o lance). Sem fala para esse momento: undefined. */
 export function say(k: keyof Lines, m = '', id?: PersonaId): string | undefined {
-  const l = pick(persona(id).lines[k]);
-  return l?.replace('{m}', m);
+  const p = persona(id);
+  const swear = p.swear && getState().settings.swears !== false ? p.swear[k] : undefined;
+  // com palavrão liberado, metade das vezes (e sempre no lance catastrófico) sai a versão sem filtro
+  const pool = swear?.length && (k === 'huge' || Math.random() < 0.6) ? swear : p.lines[k];
+  return pick(p.id + k, pool)?.replace('{m}', m);
+}
+
+/** Bronca proporcional ao tamanho do erro. */
+export function mistakeLine(cls: 'blunder' | 'mistake', drop: number, matedSoon: boolean, m: string): string {
+  const k: keyof Lines = cls === 'mistake' ? 'mistake' : drop >= 60 || matedSoon ? 'huge' : 'blunder';
+  return say(k, m) ?? say('blunder', m)!;
 }

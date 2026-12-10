@@ -80,13 +80,32 @@ function eyes(mood: Mood, face: Face = 'normal'): string[] {
 const E = '..............';
 // Monóculo e bigode em meia resolução (grade 28 de largura): mais detalhe que o resto do Clawd.
 function hiRows(parts: { x: number; y: number; rows: string[] }[]): string[] {
-  const g = Array.from({ length: 24 }, () => Array(28).fill('.'));
+  const g = Array.from({ length: 26 }, () => Array(36).fill('.'));
   for (const p of parts) p.rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') g[p.y + j][p.x + i] = ch; }));
   return g.map((r) => r.join(''));
 }
 const RING = { x: 15, y: 8, rows: ['..gGGG..', '.g....G.', 'g......G', 'G......d', 'G......d', 'G......d', '.G....d.', '..dddd..'] };
 const CHAIN = { x: 23, y: 11, rows: ['GGG', '..G', '..d', '..G', '..d', '..G', '..d', '..G', '..d', '..G', '..d', '..G'] };
 const STACHE = { x: 3, y: 15, rows: ['.KK................KK.', 'K..K...KkK..KkK...K..K', 'K.....KkkKKKKkkK.....K', 'KK..KKKKKKKKKKKKKK..KK', '.KKKKKKKKKKKKKKKKKKKK.', '..KKKKKKKK..KKKKKKKK..', '....KKKKK....KKKKK....'] };
+const MIC = { x: 17, y: 4, rows: [
+  '......KKKK..',
+  '.....KLlLlK.',
+  '....KlLlLlLK',
+  '....KLlLlLlK',
+  '...KgKlLlLK.',
+  '..KDgDKKKK..',
+  '.KDDgDK.....',
+  '.KDdDK......',
+  'KDdDK.......',
+  'KddK........',
+  'KKK.........',
+  'K...........',
+  'K...........',
+  '.K..........',
+  '.K..........',
+  '..K.........',
+  '..K.........',
+] };
 const GOLD = { G: '#E7B33C', g: '#FFE27A', d: '#B98A1E' };
 const INKS = { K: '#1B1A19', k: '#45423E' };
 
@@ -94,6 +113,17 @@ const ACC: Record<Exclude<Accessory, 'none'>, { rows: string[]; pal: Record<stri
   monocle: { rows: hiRows([RING, CHAIN]), pal: GOLD, front: true, hi: true },
   mustache: { rows: hiRows([STACHE]), pal: INKS, front: true, hi: true },
   gentleman: { rows: hiRows([STACHE, RING, CHAIN]), pal: { ...GOLD, ...INKS }, front: true, hi: true },
+  // microfone do narrador: na mão direita, inclinado, com o fio pendurado
+  mic: { rows: hiRows([MIC]), pal: { K: '#141413', L: '#C9CDD2', l: '#8F959C', g: '#B5BABF', D: '#5E6267', d: '#44474B' }, front: true, hi: true },
+  sunglasses: { rows: [E, E, E, E, E, '..SsSSSSSsSS..', '...SSS..SSS...'], pal: { S: '#141413', s: '#5F7486' }, front: true },
+  bowtie: { rows: [E, E, E, E, E, E, E, E, '....BB..BB....', '....BBkkBB....', '....BB..BB....'], pal: { B: '#C0392B', k: '#8E2A20' }, front: true },
+  santa: { rows: ['.........WW...', '.......RRWW...', '.....RRRRR....', '...RRRRRRRR...', '..WWWWWWWWWW..'], pal: { R: '#C8362E', W: '#F4F1EA' }, front: true },
+  wizard: { rows: ['......PP......', '.....PPYP.....', '....PPPPPP....', '..PPPPPPPPPP..'], pal: { P: '#5B4B9A', Y: '#F2C94C' } },
+  grad: { rows: [E, '..KKKKKKKKKK..', '....KKKKKK.Y..', '....KKKKKK.Y..', '...........Y..'], pal: { K: '#1F1E1D', Y: '#E7B33C' }, front: true },
+  headphones: { rows: [E, E, '....HHHHHH....', '..HH......HH..', '..H........H..', '.CC........CC.', '.CC........CC.'], pal: { H: '#2B2A28', C: '#3B6EA8' }, front: true },
+  pirate: { rows: [E, E, '...RRRRRRRR...', '..RRRRRRRRRR..', '..RRRRRRRRRRrr', '........KKK..r', '........KKK...'], pal: { R: '#C0392B', r: '#8E2A20', K: '#141413' }, front: true },
+  viking: { rows: [E, '.W..........W.', '.WW..GGGG..WW.', '..WGGGGGGGGW..'], pal: { W: '#EDE6D6', G: '#8C8A80' } },
+  chef: { rows: ['....WWWWWW....', '...WWWWWWWW...', '....WWWWWW....', '....wwwwww....'], pal: { W: '#FFFFFF', w: '#DCD6CC' } },
   sprout: { rows: ['.....GG.......', '......GgG.....', '.......G......', '.......G......'], pal: { G: '#6E9E4E', g: '#9CCB6B' } },
   bow: { rows: [E, '........PP.PP.', '........PPpPP.', '........P...P.'], pal: { P: '#E0607E', p: '#F7A1B5' } },
   cap: { rows: [E, E, '...CCCCCCCC...', '..CCCCCCCCCCcc'], pal: { C: '#3B6EA8', c: '#2C5585' } },
@@ -104,8 +134,6 @@ const ACC: Record<Exclude<Accessory, 'none'>, { rows: string[]; pal: Record<stri
   tophat: { rows: ['....TTTTTT....', '....TTTTTT....', '....cccccc....', '...TTTTTTTT...'], pal: { T: '#1F1E1D', c: '#D97757' } },
   crown: { rows: [E, '...Y..YY..Y...', '...YY.YY.YY...', '...YYYrrYYY...'], pal: { Y: '#E7B33C', r: '#C0392B' } },
   halo: { rows: ['.....YYYY.....', '....Y....Y....', '.....YYYY.....', E], pal: { Y: '#F2C94C' } },
-  // microfone do narrador: na mão direita, fora do corpo
-  mic: { rows: [E, E, '............mM', '............Mm', '............mM', '............h.', '............h.'], pal: { m: '#D5D9DE', M: '#7D848C', h: '#2B2A28' }, front: true },
   visor: { rows: [E, E, E, E, E, '..VVVVVVVVVV..', '..VvvVVVVvvV..'], pal: { V: '#1F1E1D', v: '#E8957A' }, front: true },
 };
 
@@ -116,7 +144,7 @@ export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = '
   const a = acc !== 'none' ? ACC[acc] : null;
   const armsUp = mood === 'cheer';
   return (
-    <svg viewBox="0 -1 14 14" shape-rendering="crispEdges" class={`clawd mood-${mood}${talking ? ' talking' : ''} ${cls}`} role="img" aria-label={title ?? 'Clawd'}>
+    <svg viewBox="0 -1 14 14" overflow="visible" shape-rendering="crispEdges" class={`clawd mood-${mood}${talking ? ' talking' : ''} ${cls}`} role="img" aria-label={title ?? 'Clawd'}>
       <g class="clawd-body">
         {a && !a.front && <g class="acc">{pixelRects(a.rows, a.pal)}</g>}
         {pixelRects(BODY, { X: color }, 0, 4)}

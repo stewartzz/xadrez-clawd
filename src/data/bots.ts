@@ -1,7 +1,8 @@
 // Escada de bots: cada um com Elo aproximado, personalidade e uma dica de como vencê-lo.
 // Os nomes e personalidades são originais. A força vem do Stockfish enfraquecido (ver engine/botplay.ts).
 
-export type Accessory = 'none' | 'sprout' | 'bow' | 'cap' | 'glasses' | 'headband' | 'beret' | 'hat' | 'monocle' | 'tophat' | 'crown' | 'halo' | 'visor' | 'mustache' | 'gentleman' | 'mic';
+export type Accessory = 'none' | 'sprout' | 'bow' | 'cap' | 'glasses' | 'headband' | 'beret' | 'hat' | 'monocle' | 'tophat' | 'crown' | 'halo' | 'visor' | 'mustache' | 'gentleman' | 'mic'
+  | 'sunglasses' | 'bowtie' | 'santa' | 'wizard' | 'grad' | 'headphones' | 'pirate' | 'viking' | 'chef';
 export type Style = 'random' | 'checks' | 'aggressive' | 'solid' | 'tactical' | 'positional' | 'normal';
 
 export interface Bot {

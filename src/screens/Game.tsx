@@ -15,7 +15,7 @@ import { finishGame, userScore, type Result } from '../chess/session';
 import { openingName } from '../data/openings';
 import { moveSound, sfx } from '../ui/sound';
 import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
-import { say as voice, persona } from '../tutor/persona';
+import { say as voice, persona, mistakeLine } from '../tutor/persona';
 
 /** true enquanto a media query vale (ex.: tela larga de PC). */
 function useMedia(q: string) {
@@ -266,7 +266,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         setMarks(ex.marks);
         say({
           file: 'cuidado.ts', mood: 'shock',
-          lines: [voice(cl.cls === 'blunder' ? 'blunder' : 'mistake', mv(fenBefore, uci))!, ...ex.lines.filter((l) => !l.startsWith('> melhor')), voice('ask')!],
+          lines: [mistakeLine(cl.cls, cl.drop, after.mate != null && after.mate > 0, mv(fenBefore, uci)), ...ex.lines.filter((l) => !l.startsWith('> melhor')), voice('ask')!],
           actions: [
             { label: '↶ voltar lance', onClick: () => { takeback(1); setPending(false); say({ file: 'tutor.ts', mood: 'think', lines: [voice('takeback')!, '// pergunte: o que meu lance deixa sem defesa?', '// e o que ele ameaça depois?'] }); } },
             { label: 'jogar assim', kind: 'ghost', onClick: () => { setPending(false); setArrows([]); setMarks({}); say({ file: 'tutor.ts', mood: 'idle', lines: [voice('playon')!] }); } },

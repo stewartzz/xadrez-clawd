@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStore, update, exportData, importData, resetAll, type BoardTheme, type ThemeName } from '../store';
 import { Board } from '../ui/Board';
 import { Seg, Switch, Modal, toast } from '../ui/common';
@@ -7,11 +7,21 @@ import { Bubble } from '../ui/Tutor';
 import { sfx } from '../ui/sound';
 import { saveFile } from '../native';
 import type { Notation } from '../chess/util';
-import { PERSONAS, persona, tutorLook, type Skin } from '../tutor/persona';
+import { PERSONAS, persona, tutorLook, savedSkin } from '../tutor/persona';
+import type { Accessory } from '../data/bots';
 import { mv } from '../tutor/explain';
 import { LOOK_COLORS } from './Online';
 
-const SKINS: Skin[] = ['auto', 'none', 'gentleman', 'mustache', 'monocle', 'glasses', 'tophat', 'hat', 'cap', 'beret', 'crown', 'halo', 'headband', 'bow', 'sprout', 'visor'];
+const SKINS: { a: Accessory; n: string }[] = [
+  { a: 'none', n: 'sem acessório' }, { a: 'gentleman', n: 'monóculo e bigode' }, { a: 'mustache', n: 'bigode' }, { a: 'monocle', n: 'monóculo' },
+  { a: 'sunglasses', n: 'óculos escuros' }, { a: 'glasses', n: 'óculos' }, { a: 'bowtie', n: 'gravata-borboleta' }, { a: 'grad', n: 'capelo de formatura' },
+  { a: 'tophat', n: 'cartola' }, { a: 'hat', n: 'chapéu de palha' }, { a: 'wizard', n: 'mago' }, { a: 'santa', n: 'gorro de Natal' },
+  { a: 'chef', n: 'chef' }, { a: 'viking', n: 'viking' }, { a: 'pirate', n: 'pirata' }, { a: 'headphones', n: 'fones' },
+  { a: 'cap', n: 'boné' }, { a: 'beret', n: 'boina' }, { a: 'crown', n: 'coroa' }, { a: 'halo', n: 'auréola' },
+  { a: 'headband', n: 'faixa' }, { a: 'bow', n: 'laço' }, { a: 'sprout', n: 'brotinho' }, { a: 'visor', n: 'visor' },
+];
+// posição antes do lance da dama: o preview anima Dd1-h5 quando a velocidade muda
+const PREVIEW_BEFORE = 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 4 4';
 
 const BOARDS: { id: BoardTheme; name: string; l: string; d: string }[] = [
   { id: 'claude', name: 'Claude', l: '#F3E9DC', d: '#CF8468' },
@@ -31,6 +41,24 @@ export function SettingsScreen() {
   const set = <K extends keyof typeof st>(k: K, v: (typeof st)[K]) => update((x) => { x.settings[k] = v; });
   const [confirm, setConfirm] = useState(false);
   const [promoInfo, setPromoInfo] = useState(false);
+  const [boardFen, setBoardFen] = useState(PREVIEW);
+  const [boardKey, setBoardKey] = useState(0);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    // mostra a animação nova: volta a dama para d1 e joga de novo
+    // remonta o tabuleiro com a dama em d1 (sem animar) e depois joga Dh5 na velocidade nova
+    setBoardKey((k) => k + 1);
+    setBoardFen(PREVIEW_BEFORE);
+    const t = setTimeout(() => setBoardFen(PREVIEW), 350);
+    return () => clearTimeout(t);
+  }, [st.anim]);
+  // oficina de skin: rascunho até apertar "Salvar"
+  const saved = savedSkin();
+  const [draft, setDraft] = useState(saved);
+  useEffect(() => setDraft(savedSkin()), [st.persona, JSON.stringify(st.skins?.[st.persona] ?? null)]);
+  const dirty = draft.acc !== saved.acc || draft.color !== saved.color;
+  const custom = !!st.skins?.[st.persona];
   const look = tutorLook();
   const p = persona();
   // o preview segue os ajustes: lances por extenso ou em notação, e o jeito de falar da personalidade
@@ -104,7 +132,7 @@ export function SettingsScreen() {
 
         <div class="card" style={{ display: 'grid', gap: 14 }}>
           <div style={{ maxWidth: 340, width: '100%', margin: '0 auto' }}>
-            <Board fen={PREVIEW} lastMove="d1h5" arrows={[{ from: 'h5', to: 'f7', color: 'red' }]} marks={{ f7: 'mark-target' }} />
+            <Board key={boardKey} fen={boardFen} lastMove={boardFen === PREVIEW ? 'd1h5' : null} arrows={boardFen === PREVIEW ? [{ from: 'h5', to: 'f7', color: 'red' }] : []} marks={boardFen === PREVIEW ? { f7: 'mark-target' } : {}} />
           </div>
           <div class="row" style={{ alignItems: 'flex-start', gap: 10 }}>
             <span style={{ width: 54, height: 54, flex: 'none' }}><Clawd mood="think" color={look.color} acc={look.acc} face={look.face} /></span>
@@ -118,29 +146,47 @@ export function SettingsScreen() {
         <p class="small muted" style={{ margin: '4px 0 12px' }}>A personalidade muda o jeito de falar (bronca, elogio, piadas). As explicações dos lances continuam as mesmas.</p>
         <div class="persona-grid">
           {PERSONAS.map((x) => (
-            <button key={x.id} class={`persona-card${st.persona === x.id ? ' on' : ''}`} style={{ '--who': x.color }} onClick={() => update((s2) => { s2.settings.persona = x.id; s2.settings.skin = 'auto'; s2.settings.skinColor = ''; })}>
-              <span class="pc-sprite"><Clawd mood="idle" color={x.color} acc={x.acc} face={x.face} /></span>
+            <button key={x.id} class={`persona-card${st.persona === x.id ? ' on' : ''}`} style={{ '--who': savedSkin(x.id).color }} onClick={() => set('persona', x.id)}>
+              <span class="pc-sprite"><Clawd mood="idle" color={savedSkin(x.id).color} acc={savedSkin(x.id).acc} face={x.face} /></span>
               <b><span class="dot" />{x.name}</b>
               <small>{x.desc}</small>
             </button>
           ))}
         </div>
         <div class="pixel-note small" style={{ marginTop: 12 }}><span style={{ color: p.color }}>// {p.name.toLowerCase()}:</span> {p.sample}</div>
-        <div class="settings-row">
-          <div class="lbl"><b>Skin</b><small>acessório do Clawd · "padrão" usa o da personalidade</small></div>
-        </div>
-        <div class="skin-row">
-          {SKINS.map((k) => (
-            <button key={k} class={`acc-btn${k === 'auto' ? ' auto' : ''}${(st.skin || 'auto') === k ? ' on' : ''}`} title={k} onClick={() => set('skin', k)}>
-              {k === 'auto' ? 'padrão' : <Clawd mood="idle" color={look.color} acc={k} face={look.face} />}
-            </button>
-          ))}
-        </div>
-        <div class="settings-row">
-          <div class="lbl"><b>Cor</b><small>"padrão" usa a cor da personalidade</small></div>
-          <div class="swatches">
-            <button class={`acc-btn auto${!st.skinColor ? ' on' : ''}`} style={{ height: 28, padding: '0 8px', fontSize: 12 }} onClick={() => set('skinColor', '')}>padrão</button>
-            {LOOK_COLORS.map((c) => <button key={c} class={`swatch${st.skinColor === c ? ' on' : ''}`} style={{ background: c }} aria-label={c} onClick={() => set('skinColor', c)} />)}
+        {p.swear && (
+          <div class="settings-row">
+            <div class="lbl"><b>Palavrões do Bravo</b><small>desligado, ele continua bravo, mas sem palavrão</small></div>
+            <Switch on={st.swears !== false} onChange={(v) => set('swears', v)} />
+          </div>
+        )}
+
+        <div class="skin-shop" style={{ '--who': draft.color }}>
+          <div class="skin-stage">
+            <span class="skin-big"><Clawd mood="happy" color={draft.color} acc={draft.acc} face={p.face} /></span>
+            <b>{p.name}</b>
+            <small>{SKINS.find((k) => k.a === draft.acc)?.n ?? ''}</small>
+            <div class="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button class="btn primary sm" disabled={!dirty} onClick={() => { update((x) => { x.settings.skins = { ...(x.settings.skins || {}), [p.id]: { acc: draft.acc, color: draft.color } }; }); toast(`Skin do ${p.name} salva!`); }}>Salvar skin</button>
+              <button class="btn sm" disabled={!custom && !dirty} onClick={() => { update((x) => { const k = { ...(x.settings.skins || {}) }; delete k[p.id]; x.settings.skins = k; }); setDraft({ acc: p.acc, color: p.color }); }}>Padrão</button>
+            </div>
+            {dirty && <small class="skin-unsaved">não salvo</small>}
+          </div>
+          <div class="grow" style={{ minWidth: 0 }}>
+            <div class="lbl" style={{ marginBottom: 8 }}><b>Skin do {p.name}</b><small> · cada personalidade guarda a sua</small></div>
+            <div class="skin-row">
+              {SKINS.map((k) => (
+                <button key={k.a} class={`acc-btn${draft.acc === k.a ? ' on' : ''}`} title={k.n} aria-label={k.n} onClick={() => setDraft({ ...draft, acc: k.a })}>
+                  <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} />
+                </button>
+              ))}
+            </div>
+            <div class="lbl" style={{ margin: '14px 0 8px' }}><b>Cor</b></div>
+            <div class="swatches">
+              {[p.color, ...LOOK_COLORS.filter((c) => c.toLowerCase() !== p.color.toLowerCase()), '#D9483B', '#A07A4E', '#E7B33C', '#3D3D3A'].filter((c, i, a) => a.indexOf(c) === i).map((c) => (
+                <button key={c} class={`swatch${draft.color === c ? ' on' : ''}`} style={{ background: c }} aria-label={c === p.color ? 'cor da personalidade' : c} onClick={() => setDraft({ ...draft, color: c })} />
+              ))}
+            </div>
           </div>
         </div>
         <div class="settings-row">

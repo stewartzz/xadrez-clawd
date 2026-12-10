@@ -244,7 +244,8 @@ export function Board(props: BoardProps) {
       <div class="squares">{squares}</div>
       {stars?.map((s) => { const [x, y] = toXY(s); return <div key={'star' + s} class="star" style={{ transform: `translate(${x * 100}%, ${y * 100}%)` }}><PixelStar /></div>; })}
       <div class="pieces">
-        {pieces.map((p) => {
+        {/* ordem fixa (por id): se o DOM reordenar as peças, o navegador reinsere o elemento e a animação some */}
+        {[...pieces].sort((a, b) => a.id - b.id).map((p) => {
           const [x, y] = toXY(p.sq);
           return <div key={p.id} data-id={p.id} class={`piece ${p.color}${p.sq === selected ? ' lifted' : ''}${fallen && p.sq === fallen && p.type === 'k' ? ' fallen' : ''}`} style={{ transform: `translate(${x * 100}%, ${y * 100}%)` }} dangerouslySetInnerHTML={{ __html: pieceSvg(p.color, p.type) }} />;
         })}
