@@ -4,7 +4,7 @@ import { BOTS, botById, RANKS, rankFor } from '../data/bots';
 import { ALL_LESSONS, nextLesson } from '../data/lessons';
 import { Tutor, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
-import { go, Icon, timeAgo } from '../ui/common';
+import { go, Icon, timeAgo, ThemeToggle } from '../ui/common';
 import { pieceSvg } from '../ui/pieces';
 
 export function Home() {
@@ -38,7 +38,10 @@ export function Home() {
     <div>
       <section class="hero">
         <div class="fade-in">
-          <div class="kicker">nível {rank.name.toLowerCase()} · {s.rating} elo</div>
+          <div class="row" style={{ justifyContent: 'space-between' }}>
+            <div class="kicker">nível {rank.name.toLowerCase()} · {s.rating} elo</div>
+            <span class="only-mobile"><ThemeToggle /></span>
+          </div>
           <h1 style={{ marginTop: 8 }}>Cada partida é uma <em>aula</em>.<br />Cada erro, um degrau.</h1>
           <p class="lead">Jogue contra bots do seu nível, resolva puzzles e deixe o Clawd analisar suas partidas.</p>
           <div class="hero-stats">
@@ -90,7 +93,7 @@ export function Home() {
             const reached = s.rating >= r.min;
             const cur = r.name === rank.name;
             return (
-              <div key={r.name} class="grow" style={{ minWidth: 92, padding: '10px 8px', borderRadius: 12, textAlign: 'center', background: cur ? 'color-mix(in oklab, var(--clay) 14%, transparent)' : 'transparent', border: cur ? '1.5px solid var(--clay)' : '1.5px dashed var(--line2)', opacity: reached ? 1 : 0.55 }}>
+              <div key={r.name} class={`rank-step${cur ? ' cur' : ''}${reached ? '' : ' locked'}`}>
                 <div style={{ width: 38, height: 38, margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: pieceSvg(reached ? 'w' : 'b', r.piece) }} class="pc" />
                 <b style={{ display: 'block', fontSize: 14 }}>{r.name}</b>
                 <span class="mono small muted">{r.min}+</span>

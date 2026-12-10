@@ -3,6 +3,7 @@ package com.stewartzz.xadreztutor;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -48,10 +49,12 @@ public class MainActivity extends Activity {
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
 
+        // fundo inicial na cor do tema do celular (o app ajusta depois, conforme a escolha em Ajustes)
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         root = new FrameLayout(this);
-        root.setBackgroundColor(LIGHT);
+        root.setBackgroundColor(night ? DARK : LIGHT);
         web = new WebView(this);
-        web.setBackgroundColor(LIGHT);
+        web.setBackgroundColor(night ? DARK : LIGHT);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);

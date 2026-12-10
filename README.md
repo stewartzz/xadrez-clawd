@@ -16,6 +16,7 @@ Sem anúncios, sem conta, funciona offline. Roda no navegador do PC (GitHub Page
 | **Trilha de 42 aulas** | Movimento das peças (com estrelas para coletar), regras (roque, en passant, empates), mates básicos contra o motor, táticas, aberturas (Italiana, Londres, Siciliana, Caro-Kann…), finais (oposição, Lucena, Philidor) e estratégia. Todas as posições e soluções são validadas com o Stockfish. |
 | **Tabuleiro de análise** | Mova as peças livremente com o Stockfish 18 mostrando as 3 melhores linhas; cole FEN ou PGN (de qualquer site) e o Clawd comenta cada lance. |
 | **Progresso** | Elo com gráfico, atividade por dia, resultado contra cada bot, trajetória Peão → Cavalo → Bispo → Torre → Dama → Rei. Exporte/importe o progresso para levar do PC ao celular. |
+| **Modo escuro** | Botão 🌙/☀️ na barra lateral (no celular, no topo da tela inicial). Em **Ajustes → Tema** há também *Auto*, que segue o tema do sistema, inclusive no APK. |
 
 | Partida com tutor | Análise |
 |---|---|

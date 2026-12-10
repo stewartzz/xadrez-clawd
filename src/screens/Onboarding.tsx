@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { update } from '../store';
 import { Tutor, type TutorMsg } from '../ui/Tutor';
-import { go } from '../ui/common';
+import { go, ThemeToggle } from '../ui/common';
 
 const LEVELS = [
   { r: 250, label: 'Nunca joguei', desc: 'Vamos começar do zero: como as peças andam.', start: 'licao/tabuleiro' },
@@ -29,7 +29,8 @@ export function Onboarding() {
     go(l.start);
   }
   return (
-    <div style={{ maxWidth: 720, margin: '0 auto', padding: '6vh 16px 40px' }}>
+    <div style={{ maxWidth: 720, margin: '0 auto', padding: '6vh 16px 40px', position: 'relative' }}>
+      <div style={{ position: 'absolute', top: 14, right: 16 }}><ThemeToggle /></div>
       <div class="kicker fade-in">xadrez · com o clawd</div>
       <h1 class="fade-in d1" style={{ margin: '8px 0 22px' }}>Vamos te transformar num <em style={{ color: 'var(--clay-d)' }}>bom jogador</em> de xadrez.</h1>
       <Tutor msg={msgs[step]} class="fade-in d2" />

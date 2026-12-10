@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import { useStore } from './store';
-import { useRoute, Icon, ToastHost } from './ui/common';
+import { useRoute, Icon, ToastHost, ThemeToggle } from './ui/common';
 import { Clawd } from './ui/pixel';
 import { setNotation } from './chess/util';
 import { rankFor } from './data/bots';
@@ -77,6 +77,7 @@ export function App() {
           </a>
         ))}
         <div class="spacer" />
+        <ThemeToggle variant="nav" />
         <div class="me">
           <div class="muted small">{s.name || 'Você'} · {rank.name}</div>
           <b>{s.rating}</b> <span class="muted small">Elo{s.rd > 150 ? ' (provisório)' : ''}</span>

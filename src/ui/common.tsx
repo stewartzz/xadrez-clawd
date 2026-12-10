@@ -5,6 +5,7 @@ import { pieceSvg } from './pieces';
 import { fmt } from '../chess/util';
 import type { Bot } from '../data/bots';
 import { CLS_INFO, type Cls } from '../tutor/explain';
+import { useStore, update } from '../store';
 
 // ---------- roteamento por hash ----------
 export function useRoute(): string[] {
@@ -55,9 +56,38 @@ const ICONS: Record<string, string[]> = {
   book: ['XXXXXXX.', 'X.....XX', 'X.XXX.XX', 'X.....XX', 'X.XXX.XX', 'X.....XX', 'XXXXXXXX', '.XXXXXXX'],
   trophy: ['XXXXXXXXX', 'X.XXXXX.X', 'X.XXXXX.X', '.XXXXXXX.', '..XXXXX..', '...XXX...', '....X....', '..XXXXX..'],
   target: ['..XXXXX..', '.X.....X.', 'X..XXX..X', 'X.X...X.X', 'X.X.X.X.X', 'X.X...X.X', 'X..XXX..X', '.X.....X.', '..XXXXX..'],
+  sun: ['....X....', '.X.....X.', '...XXX...', '..XXXXX..', 'X.XXXXX.X', '..XXXXX..', '...XXX...', '.X.....X.', '....X....'],
+  moon: ['...XXX...', '.XXXX..X.', '.XXX..XXX', 'XXXX...X.', 'XXXX.....', 'XXXXX...X', '.XXXXXXXX', '.XXXXXXX.', '...XXX...'],
 };
 export function Icon({ name, class: cls }: { name: keyof typeof ICONS | string; class?: string }) {
   return <Pixels rows={ICONS[name] ?? ICONS.home} palette={{ X: 'currentColor' }} class={cls ?? 'icon'} />;
+}
+
+// ---------- modo claro / escuro ----------
+const DARK_Q = '(prefers-color-scheme: dark)';
+/** true quando o sistema está no modo escuro (acompanha as mudanças). */
+export function useSystemDark() {
+  const [dark, setDark] = useState(() => matchMedia(DARK_Q).matches);
+  useEffect(() => {
+    const mq = matchMedia(DARK_Q);
+    const f = () => setDark(mq.matches);
+    mq.addEventListener?.('change', f);
+    return () => mq.removeEventListener?.('change', f);
+  }, []);
+  return dark;
+}
+
+/** Troca rápida entre claro e escuro (a opção "Auto", que segue o sistema, fica em Ajustes). */
+export function ThemeToggle({ variant = 'icon' }: { variant?: 'icon' | 'nav' }) {
+  const theme = useStore().settings.theme;
+  const sys = useSystemDark();
+  const dark = theme === 'dark' || (theme === 'auto' && sys);
+  const label = dark ? 'Modo claro' : 'Modo escuro';
+  const toggle = () => update((s) => { s.settings.theme = dark ? 'light' : 'dark'; });
+  if (variant === 'nav') {
+    return <button type="button" class="nav-item" onClick={toggle} aria-label={label}><span class="ni"><Icon name={dark ? 'sun' : 'moon'} /></span>{label}</button>;
+  }
+  return <button type="button" class="btn icon theme-toggle" onClick={toggle} title={label} aria-label={label}><Icon name={dark ? 'sun' : 'moon'} /></button>;
 }
 
 // ---------- modal ----------
