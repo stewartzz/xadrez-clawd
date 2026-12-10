@@ -1,0 +1,30 @@
+{
+  "name": "xadrez-tutor",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "engine": "node scripts/copy-engine.mjs",
+    "dev": "npm run engine && vite",
+    "build": "npm run engine && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node scripts/run-tests.mjs",
+    "validate": "node scripts/validate-content.mjs",
+    "icons": "node scripts/make-icons.cjs"
+  },
+  "dependencies": {
+    "@fontsource/hanken-grotesk": "5.3.1",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/pixelify-sans": "5.3.1",
+    "@fontsource/silkscreen": "5.3.1",
+    "@fontsource/source-serif-4": "5.3.2",
+    "chess.js": "1.4.0",
+    "preact": "^10.29.8",
+    "stockfish": "18.0.7"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "2.10.6",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

@@ -1,0 +1,110 @@
+import type { Accessory } from '../data/bots';
+
+/** Desenha pixel art a partir de linhas de texto. Cada caractere é uma cor da paleta ('.' = vazio). */
+export function pixelRects(rows: string[], palette: Record<string, string>, ox = 0, oy = 0) {
+  const out: preact.JSX.Element[] = [];
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      const ch = row[x];
+      if (ch === '.' || ch === ' ' || !palette[ch]) { x++; continue; }
+      let w = 1;
+      while (row[x + w] === ch) w++;
+      out.push(<rect key={`${x},${y}`} x={x + ox} y={y + oy} width={w} height={1} fill={palette[ch]} />);
+      x += w;
+    }
+  });
+  return out;
+}
+
+export function Pixels({ rows, palette, class: cls, title }: { rows: string[]; palette: Record<string, string>; class?: string; title?: string }) {
+  const w = Math.max(...rows.map((r) => r.length));
+  return (
+    <svg viewBox={`0 0 ${w} ${rows.length}`} shape-rendering="crispEdges" class={cls} role={title ? 'img' : undefined} aria-label={title}>
+      {pixelRects(rows, palette)}
+    </svg>
+  );
+}
+
+const STAR = ['....X....', '....X....', '...XXX...', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..', '..XX.XX..', '.XX...XX.', '.X.....X.'];
+export function PixelStar({ filled = true }: { filled?: boolean }) {
+  return <Pixels rows={STAR} palette={{ X: filled ? 'var(--gold)' : 'var(--line)' }} class="pixel-star" />;
+}
+
+// ---------------- Clawd, o tutor ----------------
+export type Mood = 'idle' | 'happy' | 'think' | 'shock' | 'sad' | 'cheer' | 'sleep';
+
+const INK = '#141413';
+// corpo: 14 colunas; acessórios usam 4 linhas acima (o corpo começa em y=4)
+const BODY = [
+  '..XXXXXXXXXX..',
+  '..XXXXXXXXXX..',
+  '..XXXXXXXXXX..',
+  '..XXXXXXXXXX..',
+  '..XXXXXXXXXX..',
+  '..XXXXXXXXXX..',
+  '..XXXXXXXXXX..',
+];
+const ARM_L = ['XX', 'XX'];
+
+function eyes(mood: Mood): string[] {
+  switch (mood) {
+    case 'happy':
+    case 'cheer':
+      return ['..............', '....X....X....', '...X.X..X.X...', '..............'];
+    case 'shock':
+      return ['..............', '...XX....XX...', '...XX....XX...', '..............'];
+    case 'sad':
+      return ['..............', '..............', '...XX....XX...', '..............'];
+    case 'think':
+      return ['.....X....X...', '.....X....X...', '..............', '..............'];
+    case 'sleep':
+      return ['..............', '..............', '...XX....XX...', '..............'];
+    default:
+      return ['..............', '....X....X....', '....X....X....', '..............'];
+  }
+}
+
+const E = '..............';
+const ACC: Record<Exclude<Accessory, 'none'>, { rows: string[]; pal: Record<string, string>; front?: boolean }> = {
+  sprout: { rows: ['.....GG.......', '......GgG.....', '.......G......', '.......G......'], pal: { G: '#6E9E4E', g: '#9CCB6B' } },
+  bow: { rows: [E, '........PP.PP.', '........PPpPP.', '........P...P.'], pal: { P: '#E0607E', p: '#F7A1B5' } },
+  cap: { rows: [E, E, '...CCCCCCCC...', '..CCCCCCCCCCcc'], pal: { C: '#3B6EA8', c: '#2C5585' } },
+  glasses: { rows: [E, E, E, E, '...FFF..FFF...', '...F.FFFF.F...', '...F.F..F.F...', '...FFF..FFF...'], pal: { F: INK }, front: true },
+  headband: { rows: [E, E, E, E, '..RRRRRRRRRRRr', '............r.'], pal: { R: '#D9483B', r: '#B23A2F' }, front: true },
+  beret: { rows: [E, '.......B......', '...BBBBBBB....', '..BBBBBBBBBB..'], pal: { B: '#7B3F61' } },
+  hat: { rows: [E, '....HHHHHH....', '....hhhhhh....', '.HHHHHHHHHHHH.'], pal: { H: '#D8B66A', h: '#A0522D' } },
+  monocle: { rows: [E, E, E, E, '........MMM...', '........M.M...', '........M.M...', '........MMM...', '..........M...', '...........M..'], pal: { M: '#C9A227' }, front: true },
+  tophat: { rows: ['....TTTTTT....', '....TTTTTT....', '....cccccc....', '...TTTTTTTT...'], pal: { T: '#1F1E1D', c: '#D97757' } },
+  crown: { rows: [E, '...Y..YY..Y...', '...YY.YY.YY...', '...YYYrrYYY...'], pal: { Y: '#E7B33C', r: '#C0392B' } },
+  halo: { rows: ['.....YYYY.....', '....Y....Y....', '.....YYYY.....', E], pal: { Y: '#F2C94C' } },
+  visor: { rows: [E, E, E, E, E, '..VVVVVVVVVV..', '..VvvVVVVvvV..'], pal: { V: '#1F1E1D', v: '#E8957A' }, front: true },
+};
+
+export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', talking = false, class: cls = '', title }: {
+  mood?: Mood; color?: string; acc?: Accessory; talking?: boolean; class?: string; title?: string;
+}) {
+  const shade = 'rgba(0,0,0,.14)';
+  const a = acc !== 'none' ? ACC[acc] : null;
+  const armsUp = mood === 'cheer';
+  return (
+    <svg viewBox="0 -1 14 14" shape-rendering="crispEdges" class={`clawd mood-${mood}${talking ? ' talking' : ''} ${cls}`} role="img" aria-label={title ?? 'Clawd'}>
+      <g class="clawd-body">
+        {a && !a.front && <g class="acc">{pixelRects(a.rows, a.pal)}</g>}
+        {pixelRects(BODY, { X: color }, 0, 4)}
+        <rect x="2" y="10" width="10" height="1" fill={shade} />
+        <g class={`arm l${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 0, armsUp ? 5 : 7)}</g>
+        <g class={`arm r${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 12, armsUp ? 5 : 7)}</g>
+        <g class="eyes">{pixelRects(eyes(mood), { X: INK }, 0, 4)}</g>
+        {a && a.front && <g class="acc">{pixelRects(a.rows, a.pal)}</g>}
+        {mood === 'sad' && <rect class="drop" x="12" y="4" width="1" height="2" fill="#7FB2D9" />}
+        {mood === 'shock' && <g class="bang">{pixelRects(['X', 'X', '.', 'X'], { X: '#D9483B' }, 13, 0)}</g>}
+        {mood === 'sleep' && <g class="zzz">{pixelRects(['XXX', '.X.', 'XXX'], { X: 'var(--muted)' }, 11, 0)}</g>}
+      </g>
+      <g class="legs">
+        <g class="leg-a">{pixelRects(['..X......X....', '..X......X....'], { X: color }, 0, 11)}</g>
+        <g class="leg-b">{pixelRects(['....X......X..', '....X......X..'], { X: color }, 0, 11)}</g>
+      </g>
+    </svg>
+  );
+}

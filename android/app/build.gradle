@@ -1,0 +1,71 @@
+plugins {
+    id 'com.android.application'
+}
+
+// o app é o build web (pasta dist/, gerada por "npm run build"), copiado para dentro do APK
+def webDir = layout.buildDirectory.dir('web').get().asFile
+def distDir = new File(rootProject.projectDir.parentFile, 'dist')
+tasks.register('copyWeb', Copy) {
+    doFirst {
+        if (!new File(distDir, 'index.html').exists()) {
+            throw new GradleException('Rode "npm run build" antes: a pasta dist/ não existe.')
+        }
+    }
+    from(distDir) {
+        exclude 'sw.js', '**/*.woff'
+    }
+    into webDir
+}
+
+android {
+    namespace 'com.stewartzz.xadreztutor'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.stewartzz.xadreztutor'
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName '1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    // chave fixa (só para instalar fora da Play Store): o APK novo atualiza o antigo sem desinstalar
+    signingConfigs {
+        xadrez {
+            storeFile file('../xadrez.keystore')
+            storePassword 'xadreztutor'
+            keyAlias 'xadrez'
+            keyPassword 'xadreztutor'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.xadrez
+        }
+        debug {
+            signingConfig signingConfigs.xadrez
+        }
+    }
+
+    sourceSets {
+        main { assets.srcDir webDir }
+    }
+
+    // o motor (WebAssembly) é grande e já vem comprimido de forma eficiente
+    androidResources {
+        noCompress 'wasm'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
+
+tasks.named('preBuild') { dependsOn 'copyWeb' }

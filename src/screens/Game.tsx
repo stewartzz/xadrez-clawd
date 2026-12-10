@@ -1,0 +1,419 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Chess } from 'chess.js';
+import { useStore, update, getState, type CurrentGame } from '../store';
+import { botById, type Bot } from '../data/bots';
+import { Board, type Arrow } from '../ui/Board';
+import { Tutor, type TutorMsg } from '../ui/Tutor';
+import { Clawd } from '../ui/pixel';
+import { Captured, EvalBar, Icon, Modal, MoveList, go, fmtClock, useInterval, toast } from '../ui/common';
+import { capturedPieces, gameResultText, playUci, the, yourPiece } from '../chess/util';
+import { chooseBotMove } from '../engine/botplay';
+import { botEngine, tutorEngine, lineScore, type SearchResult } from '../engine/engine';
+import { classify, explainMistake, narrateOpponent, praise, openingAdvice, freebieAvailable, mv, pvText, bestHint, threatText, type PosEval } from '../tutor/explain';
+import { hangingPieces, moveFacts, nullMoveFen } from '../tutor/tactics';
+import { finishGame, userScore, type Result } from '../chess/session';
+import { openingName } from '../data/openings';
+import { moveSound, sfx } from '../ui/sound';
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const toPos = (r: SearchResult): PosEval => ({ cp: r.lines[0]?.cp ?? 0, mate: r.lines[0]?.mate ?? null, best: r.best, pv: r.lines[0]?.pv ?? [], second: r.lines[1] ? { cp: r.lines[1].cp, mate: r.lines[1].mate, pv: r.lines[1].pv } : null });
+
+function replay(start: string, moves: string[]) {
+  const c = new Chess(start);
+  const fens = [c.fen()]; const sans: string[] = [];
+  for (const u of moves) { const m = playUci(c, u); if (!m) break; fens.push(c.fen()); sans.push(m.san); }
+  return { c, fens, sans };
+}
+
+export function Game() {
+  const s = useStore();
+  const cur = s.current;
+  if (!cur) {
+    return (
+      <div class="empty" style={{ marginTop: 40 }}>
+        <span style={{ display: 'inline-block', width: 72, height: 72 }}><Clawd mood="sleep" /></span>
+        <p style={{ margin: '10px 0 14px' }}>Nenhuma partida em andamento.</p>
+        <button class="btn primary" onClick={() => go('jogar')}>Escolher um bot</button>
+      </div>
+    );
+  }
+  return <GameInner key={cur.id} cur={cur} />;
+}
+
+function GameInner({ cur }: { cur: CurrentGame }) {
+  const bot = botById(cur.botId);
+  const me = cur.color;
+  const botColor = me === 'w' ? 'b' : 'w';
+  const [moves, setMoves] = useState<string[]>(cur.moves);
+  const g = useMemo(() => replay(cur.startFen, moves), [moves]);
+  const fen = g.fens[g.fens.length - 1];
+  const turn = fen.split(' ')[1] as 'w' | 'b';
+  const [view, setView] = useState<number | null>(null);
+  const [orientation, setOrientation] = useState<'w' | 'b'>(me);
+  const [msg, setMsg] = useState<TutorMsg | null>(null);
+  const [arrows, setArrows] = useState<Arrow[]>([]);
+  const [marks, setMarks] = useState<Record<string, string>>({});
+  const [pulse, setPulse] = useState<string[]>([]);
+  const [thinking, setThinking] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [over, setOver] = useState<{ result: Result; reason: string; id: string; before?: number; after?: number } | null>(null);
+  const [hintLevel, setHintLevel] = useState(0);
+  const [showEval, setShowEval] = useState(false);
+  const [evalW, setEvalW] = useState<{ cp: number | null; mate: number | null }>({ cp: 0, mate: null });
+  const [clock, setClock] = useState(cur.clock ? { w: cur.clock.w, b: cur.clock.b } : null);
+  const [confirmResign, setConfirmResign] = useState(false);
+  const pre = useRef<{ fen: string; p: Promise<PosEval> } | null>(null);
+  const lastTick = useRef(performance.now());
+  const movesRef = useRef(moves); movesRef.current = moves;
+  const overRef = useRef(over); overRef.current = over;
+  const say = (m: TutorMsg) => setMsg(m);
+  const coach = cur.coach;
+
+  // ---- persistência ----
+  useEffect(() => {
+    update((st) => { if (st.current && st.current.id === cur.id) { st.current.moves = moves; if (st.current.clock && clock) { st.current.clock.w = clock.w; st.current.clock.b = clock.b; } } });
+  }, [moves]);
+
+  // ---- saudação ----
+  useEffect(() => {
+    if (moves.length === 0) {
+      sfx.start();
+      say({ file: `${bot.id}.ts`, mood: 'happy', lines: [`> ${bot.name}: "${bot.hello}"`, coach ? '// modo treino: eu aviso antes de você errar feio.' : '// valendo Elo: sem dicas. boa sorte!', `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`] });
+    } else say({ file: 'partida.ts', mood: 'idle', lines: ['> partida retomada.', `// sua vez? ${turn === me ? 'sim' : 'não, é do ' + bot.name}.`] });
+    return () => { botEngine().cancel('bot'); tutorEngine().cancel(); };
+  }, []);
+
+  // ---- análise prévia (para o tutor e a barra de avaliação) ----
+  function getPre(f: string): Promise<PosEval> {
+    if (pre.current?.fen === f) return pre.current.p;
+    const p = tutorEngine().search(f, { depth: 12, multipv: 2 }, 'pre').then(toPos);
+    pre.current = { fen: f, p };
+    p.then((e) => {
+      if (pre.current?.fen !== f) return;
+      const t = f.split(' ')[1];
+      setEvalW({ cp: e.cp == null ? null : t === 'w' ? e.cp : -e.cp, mate: e.mate == null ? null : t === 'w' ? e.mate : -e.mate });
+    });
+    return p;
+  }
+
+  // ---- fim de jogo ----
+  function finish(result: Result, reason: string) {
+    if (overRef.current) return;
+    const curNow = getState().current;
+    const base = curNow && curNow.id === cur.id ? { ...curNow, moves: movesRef.current } : { ...cur, moves: movesRef.current };
+    const rec = finishGame(base, result, reason);
+    const sc = userScore(result, me);
+    setOver({ result, reason, id: rec.id, before: rec.ratingBefore, after: rec.ratingAfter });
+    setThinking(false);
+    if (sc === 1) sfx.win(); else if (sc === 0) sfx.lose(); else sfx.draw();
+    say({
+      file: 'fim.ts', mood: sc === 1 ? 'cheer' : sc === 0 ? 'sad' : 'idle',
+      lines: [sc === 1 ? `+ Vitória por ${reason}! 🎉` : sc === 0 ? `! Derrota por ${reason}.` : `> Empate (${reason}).`, `> ${bot.name}: "${sc === 1 ? bot.lose : sc === 0 ? bot.win : 'bom jogo!'}"`, '// bora analisar? é assim que se melhora.'],
+      actions: [{ label: 'analisar()', onClick: () => go('analise/' + rec.id) }],
+    });
+  }
+
+  // ---- aplica um lance ----
+  function apply(uci: string, by: 'me' | 'bot') {
+    const c = new Chess(fen);
+    const m = playUci(c, uci);
+    if (!m) return null;
+    moveSound(m.san);
+    if (clock && cur.clock) {
+      setClock((ck) => (ck ? { ...ck, [m.color]: ck[m.color] + cur.clock!.inc } : ck));
+    }
+    lastTick.current = performance.now();
+    const next = [...movesRef.current, uci];
+    movesRef.current = next;
+    setMoves(next);
+    setView(null); setArrows([]); setMarks({}); setPulse([]); setHintLevel(0);
+    if (c.isGameOver()) {
+      const r = gameResultText(c);
+      setTimeout(() => finish(r.result as Result, r.reason), 250);
+    }
+    return { m, fenAfter: c.fen() };
+  }
+
+  // ---- vez do bot / vez do jogador ----
+  useEffect(() => {
+    if (over || pending) return;
+    if (g.c.isGameOver()) return;
+    if (turn === botColor) {
+      let cancelled = false;
+      setThinking(true);
+      const t0 = performance.now();
+      (async () => {
+        const bm = await chooseBotMove(fen, bot, moves.length, clock ? clock[botColor] : undefined);
+        if (cancelled || !bm) return;
+        const minDelay = bot.elo < 1200 ? 500 + Math.random() * 700 : 350 + Math.random() * 500;
+        const wait = Math.max(0, minDelay - (performance.now() - t0));
+        if (wait) await sleep(wait);
+        if (cancelled || overRef.current) return;
+        setThinking(false);
+        const fenBefore = fen;
+        const res = apply(bm.uci, 'bot');
+        if (res && coach && !res.m.san.includes('#')) narrate(fenBefore, bm.uci, res.fenAfter);
+      })();
+      return () => { cancelled = true; botEngine().cancel('bot'); setThinking(false); };
+    } else {
+      getPre(fen);
+    }
+  }, [moves, pending, over]);
+
+  async function narrate(fenBefore: string, uci: string, fenAfter: string) {
+    const n = narrateOpponent(fenBefore, uci, bot.name);
+    const lines = [...n.lines];
+    const free = !n.danger && bot.elo <= 1300 ? freebieAvailable(fenAfter) : null;
+    if (free && Math.random() < 0.6) lines.push('? hmm... será que ele deixou alguma coisa sem defesa?');
+    if (n.danger) say({ file: 'alerta.ts', mood: 'shock', lines });
+    else if (lines.length > 1 || Math.random() < 0.35) say({ file: 'narrador.ts', mood: free ? 'think' : 'idle', lines });
+    setMarks(n.marks);
+    // ameaça (lance nulo): o que ele faria se jogasse de novo?
+    const nf = nullMoveFen(fenAfter);
+    if (!nf) return;
+    const r = await tutorEngine().search(nf, { depth: 9 }, 'threat');
+    if (r.cancelled || movesRef.current.length === 0) return;
+    const l = r.lines[0];
+    if (!l) return;
+    const t = threatText(nf, l.pv, l.mate, lineScore(l));
+    if (t && movesRef.current[movesRef.current.length - 1] === uci && !overRef.current) {
+      say({ file: 'alerta.ts', mood: 'shock', lines: [...lines.filter((x) => !x.startsWith('?')), t] });
+      if (l.pv[0]) setArrows([{ from: l.pv[0].slice(0, 2), to: l.pv[0].slice(2, 4), color: 'red' }]);
+    }
+  }
+
+  // ---- lance do jogador ----
+  async function onUserMove(uci: string) {
+    if (over || thinking || pending || turn !== me || view != null) return;
+    const fenBefore = fen;
+    const legal = new Chess(fenBefore).moves({ verbose: true }).some((m) => m.lan === uci || m.lan === uci + 'q');
+    if (!legal) return;
+    if (!coach) { apply(uci, 'me'); return; }
+    setPending(true);
+    const res = apply(uci, 'me');
+    if (!res) { setPending(false); return; }
+    if (res.m.san.includes('#')) { setPending(false); return; }
+    let keep = false; // mantém o bot esperando a decisão do jogador
+    try {
+      const before = await Promise.race([getPre(fenBefore), sleep(2500).then(() => null)]);
+      const afterR = await tutorEngine().search(res.fenAfter, { depth: 11 }, 'coach');
+      if (afterR.cancelled || !before) { setPending(false); return; }
+      const after = toPos(afterR);
+      const legalCount = new Chess(fenBefore).moves().length;
+      const cl = classify(fenBefore, uci, before, after, { legal: legalCount });
+      const t = res.fenAfter.split(' ')[1];
+      setEvalW({ cp: after.cp == null ? null : t === 'w' ? after.cp : -after.cp, mate: after.mate == null ? null : t === 'w' ? after.mate : -after.mate });
+      if (cl.cls === 'blunder' || cl.cls === 'mistake') {
+        const ex = explainMistake(fenBefore, uci, before, after);
+        sfx.bad();
+        setArrows(ex.arrows.filter((a) => a.color === 'red'));
+        setMarks(ex.marks);
+        say({
+          file: 'cuidado.ts', mood: 'shock',
+          lines: [`! Opa! ${mv(fenBefore, uci)} é ${cl.cls === 'blunder' ? 'uma *capivarada*' : 'um *erro*'}.`, ...ex.lines.filter((l) => !l.startsWith('> melhor')), '? quer voltar e pensar de novo?'],
+          actions: [
+            { label: '↶ voltar lance', onClick: () => { takeback(1); setPending(false); say({ file: 'tutor.ts', mood: 'think', lines: ['> ok! olhe de novo com calma.', '// pergunte: o que meu lance deixa sem defesa?', '// e o que ele ameaça depois?'] }); } },
+            { label: 'jogar assim', kind: 'ghost', onClick: () => { setPending(false); setArrows([]); setMarks({}); say({ file: 'tutor.ts', mood: 'idle', lines: ['> beleza, vamos ver no que dá.'] }); } },
+          ],
+        });
+        keep = true;
+        return;
+      }
+      // lance bom: às vezes comenta
+      const advice = openingAdvice(fenBefore, uci, movesRef.current.length - 1, movesRef.current.slice(0, -1));
+      const p = praise(fenBefore, uci, cl.cls);
+      const special = ['brilliant', 'great'].includes(cl.cls) || /Garfo|Ganhou|Cravou|Espeto|descoberto/.test(p.join(' '));
+      if (special) { sfx.good(); say({ file: 'tutor.ts', mood: cl.cls === 'brilliant' ? 'cheer' : 'happy', lines: p }); }
+      else if (cl.cls === 'inaccuracy') say({ file: 'tutor.ts', mood: 'think', lines: [`? ${mv(fenBefore, uci)} é jogável, mas havia melhor.`, before.best ? `// ideia: ${mv(fenBefore, before.best)}${bestHint(fenBefore, before.best)}` : ''].filter(Boolean) });
+      else if (advice) say({ file: 'dica.ts', mood: 'think', lines: [`> ${mv(fenBefore, uci)}`, advice] });
+      else if (Math.random() < 0.25) say({ file: 'tutor.ts', mood: 'happy', lines: p });
+    } finally {
+      if (!keep) setPending(false);
+    }
+  }
+
+  // ---- voltar lance ----
+  function takeback(plies?: number) {
+    botEngine().cancel('bot');
+    tutorEngine().cancel('coach');
+    const cur2 = movesRef.current;
+    // sem argumento: volta até ser a sua vez de novo (seu lance + o do bot)
+    let n = plies ?? (replay(cur.startFen, cur2).fens.at(-1)!.split(' ')[1] === me ? 2 : 1);
+    n = Math.min(n, cur2.length);
+    if (n <= 0) return;
+    const next = cur2.slice(0, cur2.length - n);
+    movesRef.current = next;
+    setMoves(next);
+    setView(null); setArrows([]); setMarks({}); setPulse([]); setHintLevel(0); setThinking(false);
+    update((st) => { if (st.current) st.current.takebacks++; });
+  }
+
+  // ---- dica ----
+  async function hint() {
+    if (!coach || turn !== me || over || pending) return;
+    const level = hintLevel + 1;
+    setHintLevel(level);
+    update((st) => { if (st.current) st.current.hintsUsed++; });
+    const hang = hangingPieces(fen, me);
+    const pe = await getPre(fen);
+    if (!pe.best) return;
+    const f = moveFacts(fen, pe.best);
+    const from = pe.best.slice(0, 2);
+    const piece = new Chess(fen).get(from as any);
+    if (level === 1) {
+      const lines = ['> dica 1 de 2:'];
+      if (hang.length && !(f?.captured)) lines.push(`! antes de tudo: ${yourPiece(hang[0].type)} em ${hang[0].sq} está atacad${hang[0].type === 'r' || hang[0].type === 'q' ? 'a' : 'o'}.`);
+      if (piece) lines.push(`// olhe para ${piece.color === me ? (piece.type === 'k' ? 'o seu rei' : yourPiece(piece.type)) : the(piece.type)} em ${from}.`);
+      if (f?.mate) lines.push('// existe *xeque-mate*!');
+      else if (f?.fork.length) lines.push('// procure um ataque duplo...');
+      else if (f?.captured && f.capturedFree) lines.push('// tem material de graça no tabuleiro.');
+      else if (f?.castle) lines.push('// seu rei precisa de segurança.');
+      else if (f?.check) lines.push('// um xeque pode ajudar.');
+      say({ file: 'dica.ts', mood: 'think', lines });
+      setPulse([from]);
+    } else {
+      say({ file: 'dica.ts', mood: 'happy', lines: [`> jogue ${mv(fen, pe.best)}${bestHint(fen, pe.best)}`, `// linha: ${pvText(fen, pe.pv, 5)}`] });
+      setArrows([{ from, to: pe.best.slice(2, 4), color: 'sky' }]);
+      setPulse([]);
+    }
+  }
+
+  // ---- empate / abandono ----
+  async function offerDraw() {
+    if (over || moves.length < 10) { toast('Muito cedo para empate.'); return; }
+    const r = await tutorEngine().search(fen, { depth: 10 }, 'draw');
+    const sc = lineScore(r.lines[0]);
+    const botScore = turn === botColor ? sc : -sc;
+    if (botScore < -150 || (botScore < 40 && moves.length >= 40)) finish('1/2-1/2', 'acordo');
+    else say({ file: 'chat.ts', mood: 'idle', lines: [`> ${bot.name}: "não, obrigado. vamos jogar!"`] });
+  }
+
+  // ---- relógio ----
+  useInterval(() => {
+    // o relógio só começa depois do primeiro lance e para enquanto o tutor espera sua decisão
+    if (!clock || over || g.c.isGameOver() || moves.length === 0 || pending) { lastTick.current = performance.now(); return; }
+    const now = performance.now();
+    const dt = now - lastTick.current;
+    lastTick.current = now;
+    setClock((ck) => {
+      if (!ck) return ck;
+      const left = ck[turn] - dt;
+      if (left <= 0) {
+        const opp = turn === 'w' ? 'b' : 'w';
+        const oppHasMat = g.c.board().flat().some((p) => p && p.color === opp && p.type !== 'k');
+        setTimeout(() => finish(oppHasMat ? (turn === 'w' ? '0-1' : '1-0') : '1/2-1/2', oppHasMat ? 'tempo' : 'tempo (sem material para mate)'), 0);
+        return { ...ck, [turn]: 0 };
+      }
+      return { ...ck, [turn]: left };
+    });
+  }, clock && !over ? 100 : null);
+
+  // ---- teclado ----
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      if (e.key === 'ArrowLeft') setView((v) => Math.max(0, (v ?? g.fens.length - 1) - 1));
+      else if (e.key === 'ArrowRight') setView((v) => (v == null || v + 1 >= g.fens.length - 1 ? null : v + 1));
+      else if (e.key === 'f') setOrientation((o) => (o === 'w' ? 'b' : 'w'));
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [g.fens.length]);
+
+  const shownFen = view == null ? fen : g.fens[view];
+  const shownLast = view == null ? moves[moves.length - 1] : view > 0 ? moves[view - 1] : null;
+  const cap = capturedPieces(shownFen);
+  const opening = openingName(g.sans);
+  const movable = view == null && !over && !thinking && !pending && turn === me ? me : 'none';
+
+  const PlayerBar = ({ who }: { who: 'bot' | 'me' }) => {
+    const color = who === 'bot' ? botColor : me;
+    const pcs = color === 'w' ? cap.byWhite : cap.byBlack;
+    const adv = color === 'w' ? cap.diff : -cap.diff;
+    const t = clock ? clock[color] : null;
+    const st = getState();
+    return (
+      <div class="player-bar">
+        <div class="avatar">{who === 'bot' ? <Clawd color={bot.color} acc={bot.acc} mood={thinking ? 'think' : 'idle'} /> : <Clawd color="#D97757" mood="idle" />}</div>
+        <div class="grow">
+          <div class="pname">{who === 'bot' ? bot.name : st.name || 'Você'}<small>{who === 'bot' ? bot.elo : st.rating}</small>{who === 'bot' && thinking && <span class="thinking"><i /><i /><i /></span>}</div>
+          <Captured pieces={pcs} color={color === 'w' ? 'b' : 'w'} adv={adv} />
+        </div>
+        {t != null && <div class={`clock${turn === color && !over ? ' run' : ''}${t < 20000 ? ' low' : ''}`}>{fmtClock(t)}</div>}
+      </div>
+    );
+  };
+
+  return (
+    <div class="game-layout">
+      <div class="board-col">
+        <PlayerBar who={orientation === me ? 'bot' : 'me'} />
+        <div class="board-with-eval">
+          {showEval && <EvalBar cp={evalW.cp} mate={evalW.mate} orientation={orientation} />}
+          <Board fen={shownFen} orientation={orientation} movable={movable} onMove={onUserMove} lastMove={shownLast} arrows={view == null ? arrows : []} marks={view == null ? marks : {}} pulse={view == null ? pulse : []} />
+        </div>
+        <PlayerBar who={orientation === me ? 'me' : 'bot'} />
+        <div class="opening-name">{opening ?? ''}{view != null && <span> · vendo o lance {view} — <a href="#" onClick={(e) => { e.preventDefault(); setView(null); }}>voltar ao jogo</a></span>}</div>
+      </div>
+      <div class="side-col">
+        <Tutor msg={msg} />
+        <div class="toolbar">
+          {coach && <button class="btn sm" onClick={hint} disabled={turn !== me || !!over || pending}><Icon name="bulb" /> Dica{hintLevel > 0 ? ` (${hintLevel}/2)` : ''}</button>}
+          {coach && <button class="btn sm" onClick={() => takeback()} disabled={moves.length === 0 || !!over}><Icon name="undo" /> Voltar</button>}
+          {coach && <button class={`btn sm${showEval ? ' dark' : ''}`} onClick={() => { setShowEval(!showEval); getPre(fen); }}><Icon name="eye" /> Avaliação</button>}
+          <button class="btn sm" onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}><Icon name="flip" /> Virar</button>
+          {!over && <button class="btn sm" onClick={offerDraw}>½ Empate</button>}
+          {!over && <button class="btn sm" onClick={() => setConfirmResign(true)}><Icon name="flag" /> Desistir</button>}
+        </div>
+        <MoveList sans={g.sans} cur={view == null ? g.sans.length - 1 : view - 1} onPick={(p) => setView(p + 1 >= g.fens.length - 1 ? null : p + 1)} />
+        <div class="row" style={{ justifyContent: 'space-between' }}>
+          <span class="small muted">{cur.rated ? '🏆 Valendo Elo' : '🎓 Treino'}{cur.clock ? ` · ${cur.clock.base / 60000}+${cur.clock.inc / 1000}` : ''}</span>
+          <span class="small muted"><kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>f</kbd> virar</span>
+        </div>
+      </div>
+
+      {confirmResign && (
+        <Modal onClose={() => setConfirmResign(false)}>
+          <h3>Desistir da partida?</h3>
+          <p class="muted" style={{ margin: '8px 0 16px' }}>{cur.rated ? 'Conta como derrota e muda seu Elo.' : 'Conta como derrota nas estatísticas do bot.'}</p>
+          <div class="row" style={{ justifyContent: 'flex-end' }}>
+            <button class="btn ghost" onClick={() => setConfirmResign(false)}>Continuar jogando</button>
+            <button class="btn primary" onClick={() => { setConfirmResign(false); finish(me === 'w' ? '0-1' : '1-0', 'abandono'); }}>Desistir</button>
+          </div>
+        </Modal>
+      )}
+
+      {over && <GameOver over={over} me={me} bot={bot} cur={cur} />}
+    </div>
+  );
+}
+
+function GameOver({ over, me, bot, cur }: { over: { result: Result; reason: string; id: string; before?: number; after?: number }; me: 'w' | 'b'; bot: Bot; cur: CurrentGame }) {
+  const [open, setOpen] = useState(true);
+  const sc = userScore(over.result, me);
+  if (!open) return null;
+  const delta = over.before != null && over.after != null ? over.after - over.before : null;
+  function rematch() {
+    update((st) => {
+      st.current = { ...cur, id: Date.now().toString(36), moves: [], color: me === 'w' ? 'b' : 'w', hintsUsed: 0, takebacks: 0, clock: cur.clock ? { ...cur.clock, w: cur.clock.base, b: cur.clock.base } : undefined };
+    });
+  }
+  return (
+    <Modal onClose={() => setOpen(false)}>
+      <div class="center">
+        <div style={{ width: 96, height: 96, margin: '0 auto 6px' }}><Clawd mood={sc === 1 ? 'cheer' : sc === 0 ? 'sad' : 'idle'} /></div>
+        <h2>{sc === 1 ? 'Vitória!' : sc === 0 ? 'Derrota' : 'Empate'}</h2>
+        <p class="muted">por {over.reason} · contra {bot.name} ({bot.elo})</p>
+        {delta != null && <p class="mono" style={{ fontSize: 22, margin: '10px 0', color: delta >= 0 ? 'var(--olive)' : 'var(--red)' }}>{over.after} ({delta >= 0 ? '+' : ''}{delta})</p>}
+        {!cur.rated && <p class="small muted" style={{ marginTop: 6 }}>Partida de treino: não muda seu Elo.</p>}
+      </div>
+      <div class="grid" style={{ marginTop: 18 }}>
+        <button class="btn primary lg" onClick={() => go('analise/' + over.id)}>🔍 Analisar com o Clawd</button>
+        <div class="grid c2">
+          <button class="btn" onClick={rematch}>Revanche</button>
+          <button class="btn" onClick={() => go('jogar')}>Outro bot</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

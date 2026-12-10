@@ -1,0 +1,94 @@
+import { useEffect } from 'preact/hooks';
+import { useStore } from './store';
+import { useRoute, Icon, ToastHost } from './ui/common';
+import { Clawd } from './ui/pixel';
+import { setNotation } from './chess/util';
+import { rankFor } from './data/bots';
+import { Home } from './screens/Home';
+import { PlaySetup } from './screens/PlaySetup';
+import { Game } from './screens/Game';
+import { Review } from './screens/Review';
+import { Puzzles } from './screens/Puzzles';
+import { Learn } from './screens/Learn';
+import { LessonPlayer } from './screens/Lesson';
+import { Progress } from './screens/Progress';
+import { SettingsScreen } from './screens/Settings';
+import { AnalysisBoard } from './screens/Analysis';
+import { Onboarding } from './screens/Onboarding';
+
+const NAV = [
+  { path: '', label: 'Início', icon: 'home' },
+  { path: 'jogar', label: 'Jogar', icon: 'play' },
+  { path: 'aprender', label: 'Aprender', icon: 'learn' },
+  { path: 'puzzles', label: 'Puzzles', icon: 'puzzle' },
+  { path: 'tabuleiro', label: 'Análise', icon: 'search' },
+  { path: 'progresso', label: 'Progresso', icon: 'chart' },
+  { path: 'ajustes', label: 'Ajustes', icon: 'gear' },
+];
+const TABS = ['', 'jogar', 'aprender', 'puzzles', 'progresso', 'ajustes'];
+
+export function App() {
+  const s = useStore();
+  const route = useRoute();
+  setNotation(s.settings.notation);
+
+  useEffect(() => {
+    const apply = () => {
+      const t = s.settings.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : s.settings.theme;
+      document.documentElement.dataset.theme = t;
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'dark' ? '#262624' : '#F5F0E8');
+      // no APK: pinta as barras do sistema com a cor do tema
+      (window as any).XadrezApp?.setTheme?.(t === 'dark');
+    };
+    apply();
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener?.('change', apply);
+    return () => mq.removeEventListener?.('change', apply);
+  }, [s.settings.theme]);
+
+  if (!s.onboarded) return <><Onboarding /><ToastHost /></>;
+
+  const [r0 = '', r1] = route;
+  let screen;
+  switch (r0) {
+    case 'jogar': screen = <PlaySetup />; break;
+    case 'partida': screen = <Game />; break;
+    case 'analise': screen = <Review id={r1} />; break;
+    case 'puzzles': screen = <Puzzles mode={r1} arg={route[2]} />; break;
+    case 'aprender': screen = <Learn />; break;
+    case 'licao': screen = <LessonPlayer id={r1} />; break;
+    case 'progresso': screen = <Progress />; break;
+    case 'ajustes': screen = <SettingsScreen />; break;
+    case 'tabuleiro': screen = <AnalysisBoard fen={r1} />; break;
+    default: screen = <Home />;
+  }
+  const active = (p: string) => (p === '' ? r0 === '' : r0 === p || (p === 'jogar' && r0 === 'partida') || (p === 'aprender' && r0 === 'licao') || (p === 'progresso' && r0 === 'analise'));
+  const rank = rankFor(s.rating);
+  return (
+    <div class="shell">
+      <nav class="nav">
+        <a class="brand" href="#/" style={{ background: 'none', boxShadow: 'none' }}>
+          <Clawd mood="idle" />
+          <span><b>Xadrez</b><small>COM O CLAWD</small></span>
+        </a>
+        {NAV.map((n) => (
+          <a key={n.path} href={'#/' + n.path} class={active(n.path) ? 'on' : ''}>
+            <span class="ni"><Icon name={n.icon} /></span>{n.label}
+          </a>
+        ))}
+        <div class="spacer" />
+        <div class="me">
+          <div class="muted small">{s.name || 'Você'} · {rank.name}</div>
+          <b>{s.rating}</b> <span class="muted small">Elo{s.rd > 150 ? ' (provisório)' : ''}</span>
+        </div>
+      </nav>
+      <main class="main" key={r0}>{screen}</main>
+      <nav class="tabbar">
+        {NAV.filter((n) => TABS.includes(n.path)).map((n) => (
+          <a key={n.path} href={'#/' + n.path} class={active(n.path) ? 'on' : ''}><Icon name={n.icon} />{n.label}</a>
+        ))}
+      </nav>
+      <ToastHost />
+    </div>
+  );
+}

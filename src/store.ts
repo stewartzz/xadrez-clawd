@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { Notation } from './chess/util';
+
+export type ThemeName = 'light' | 'dark' | 'auto';
+export type BoardTheme = 'claude' | 'kraft' | 'oliva' | 'ardosia' | 'papel';
+
+export interface Settings {
+  theme: ThemeName;
+  board: BoardTheme;
+  sound: boolean;
+  notation: Notation;
+  showLegal: boolean;
+  coords: boolean;
+  autoQueen: boolean;
+  anim: number; // ms
+  typeSpeed: number; // velocidade do texto do tutor (ms por caractere)
+}
+
+export interface GameRecord {
+  id: string;
+  date: number;
+  botId: string;
+  botElo: number;
+  color: 'w' | 'b';
+  startFen: string;
+  moves: string[]; // UCI
+  result: '1-0' | '0-1' | '1/2-1/2' | '*';
+  reason: string;
+  rated: boolean;
+  ratingBefore?: number;
+  ratingAfter?: number;
+  accuracy?: number; // sua precisão (após análise)
+  review?: ReviewCache;
+  clock?: { base: number; inc: number };
+}
+
+export interface ReviewCache {
+  evals: { cp: number | null; mate: number | null; best: string | null; pv: string[] }[]; // por posição (ponto de vista das brancas)
+  depth: number;
+}
+
+export interface CurrentGame {
+  id: string;
+  botId: string;
+  color: 'w' | 'b';
+  startFen: string;
+  moves: string[];
+  rated: boolean;
+  coach: boolean;
+  clock?: { base: number; inc: number; w: number; b: number };
+  hintsUsed: number;
+  takebacks: number;
+}
+
+export interface PuzzleAttempt { id: string; ok: boolean; rating: number; date: number; /** seu rating de puzzles depois da tentativa */ my?: number; hint?: boolean }
+
+export interface State {
+  v: 1;
+  name: string;
+  onboarded: boolean;
+  rating: number; rd: number;
+  ratingHistory: { t: number; r: number }[];
+  puzzleRating: number; puzzleRd: number;
+  puzzleHistory: PuzzleAttempt[];
+  puzzleStreak: number; puzzleBestStreak: number;
+  games: GameRecord[];
+  current: CurrentGame | null;
+  botStats: Record<string, { w: number; d: number; l: number }>;
+  lessons: Record<string, number>; // id → estrelas (1..3)
+  activity: Record<string, { puzzles: number; games: number; lessons: number }>; // por dia (AAAA-MM-DD)
+  mistakes: MistakeCard[]; // posições dos seus erros para treinar
+  settings: Settings;
+  rushBest: number;
+}
+
+export interface MistakeCard { id: string; fen: string; best: string; played: string; gameId: string; ply: number; due: number; box: number; text?: string }
+
+const KEY = 'xadrez-tutor:v1';
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'auto', board: 'claude', sound: true, notation: 'pt', showLegal: true, coords: true, autoQueen: false, anim: 180, typeSpeed: 14,
+};
+
+function fresh(): State {
+  return {
+    v: 1, name: '', onboarded: false,
+    rating: 400, rd: 350, ratingHistory: [],
+    puzzleRating: 600, puzzleRd: 350, puzzleHistory: [], puzzleStreak: 0, puzzleBestStreak: 0,
+    games: [], current: null, botStats: {}, lessons: {}, activity: {}, mistakes: [],
+    settings: { ...DEFAULT_SETTINGS }, rushBest: 0,
+  };
+}
+
+function load(): State {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return fresh();
+    const s = JSON.parse(raw);
+    const base = fresh();
+    return { ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) } };
+  } catch { return fresh(); }
+}
+
+let state: State = load();
+const subs = new Set<() => void>();
+let saveTimer = 0;
+
+export const getState = () => state;
+
+export function update(fn: (s: State) => void) {
+  fn(state);
+  state = { ...state };
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(save, 150);
+  subs.forEach((f) => f());
+}
+
+export function save() {
+  try {
+    // não deixa o armazenamento crescer sem limite
+    if (state.games.length > 300) state.games = state.games.slice(0, 300);
+    if (state.puzzleHistory.length > 3000) state.puzzleHistory = state.puzzleHistory.slice(-3000);
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch (e) {
+    // cota cheia: descarta análises antigas e tenta de novo
+    state.games.slice(30).forEach((g) => delete g.review);
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* */ }
+  }
+}
+
+export function useStore(): State {
+  const [, set] = useState(0);
+  useEffect(() => {
+    const f = () => set((x) => x + 1);
+    subs.add(f);
+    return () => { subs.delete(f); };
+  }, []);
+  return state;
+}
+
+export function exportData(): string { return JSON.stringify(state); }
+export function importData(json: string) {
+  const s = JSON.parse(json);
+  if (!s || s.v !== 1) throw new Error('arquivo inválido');
+  update((st) => Object.assign(st, fresh(), s, { settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) } }));
+}
+export function resetAll() { update((s) => Object.assign(s, fresh(), { onboarded: true, name: s.name })); }
+
+export const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+export function bumpActivity(kind: 'puzzles' | 'games' | 'lessons', n = 1) {
+  update((s) => {
+    const k = today();
+    const a = (s.activity[k] ??= { puzzles: 0, games: 0, lessons: 0 });
+    a[kind] += n;
+  });
+}
+/** Dias seguidos com alguma atividade (inclui hoje ou ontem). */
+export function streakDays(s: State): number {
+  let n = 0;
+  const d = new Date();
+  const key = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  if (!s.activity[key(d)]) d.setDate(d.getDate() - 1);
+  while (s.activity[key(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+// ---------- Glicko-1 ----------
+const Q = Math.LN10 / 400;
+const g = (rd: number) => 1 / Math.sqrt(1 + (3 * Q * Q * rd * rd) / (Math.PI * Math.PI));
+export function expected(r: number, rOpp: number, rdOpp = 60) {
+  return 1 / (1 + Math.pow(10, (-g(rdOpp) * (r - rOpp)) / 400));
+}
+/** score: 1 vitória, 0.5 empate, 0 derrota */
+export function glicko(r: number, rd: number, rOpp: number, rdOpp: number, score: number, minRd = 60) {
+  const gg = g(rdOpp);
+  const E = expected(r, rOpp, rdOpp);
+  const d2 = 1 / (Q * Q * gg * gg * E * (1 - E));
+  const denom = 1 / (rd * rd) + 1 / d2;
+  const r2 = r + (Q / denom) * gg * (score - E);
+  const rd2 = Math.max(minRd, Math.sqrt(1 / denom));
+  return { r: Math.round(r2), rd: Math.round(rd2) };
+}
+
+export function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }

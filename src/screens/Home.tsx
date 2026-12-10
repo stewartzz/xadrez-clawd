@@ -1,0 +1,127 @@
+import { useMemo } from 'preact/hooks';
+import { useStore, streakDays, today } from '../store';
+import { BOTS, botById, RANKS, rankFor } from '../data/bots';
+import { ALL_LESSONS, nextLesson } from '../data/lessons';
+import { Tutor, type TutorMsg } from '../ui/Tutor';
+import { Clawd } from '../ui/pixel';
+import { go, Icon, timeAgo } from '../ui/common';
+import { pieceSvg } from '../ui/pieces';
+
+export function Home() {
+  const s = useStore();
+  const rank = rankFor(s.rating);
+  const nextRank = RANKS.find((r) => r.min > s.rating);
+  const lesson = nextLesson(s.lessons);
+  const todayAct = s.activity[today()] ?? { puzzles: 0, games: 0, lessons: 0 };
+  const challenge = useMemo(() => BOTS.find((b) => b.elo >= s.rating - 120 && !(s.botStats[b.id]?.w > 0)) ?? BOTS[BOTS.length - 1], [s.rating, s.botStats]);
+  const due = s.mistakes.filter((m) => m.due <= Date.now()).length;
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? 'bom dia' : hour < 18 ? 'boa tarde' : 'boa noite';
+
+  const msg: TutorMsg = useMemo(() => {
+    const lines: string[] = [`> ${hello}${s.name ? ', ' + s.name : ''}!`, '// plano de treino de hoje:'];
+    const steps: string[] = [];
+    if (s.current) steps.push(`continuar a partida contra *${botById(s.current.botId).name}*`);
+    if (lesson && ALL_LESSONS.indexOf(lesson) < ALL_LESSONS.length) steps.push(`aula: *${lesson.title}*`);
+    if (due > 0) steps.push(`revisar *${due}* ${due === 1 ? 'erro seu' : 'erros seus'}`);
+    steps.push(todayAct.puzzles >= 10 ? 'puzzles: meta de 10 feita ✓' : `resolver *${10 - todayAct.puzzles}* puzzles`);
+    steps.push(`partida: vencer *${challenge.name}* (${challenge.elo})`);
+    steps.slice(0, 4).forEach((t, i) => lines.push(`${i + 1}. ${t}`));
+    return { file: 'plano.ts', mood: 'happy', lines };
+  }, [s.current, lesson?.id, due, todayAct.puzzles, challenge.id]);
+
+  const recent = s.games.slice(0, 4);
+  const streak = streakDays(s);
+  const pct = nextRank ? Math.round(((s.rating - rank.min) / (nextRank.min - rank.min)) * 100) : 100;
+
+  return (
+    <div>
+      <section class="hero">
+        <div class="fade-in">
+          <div class="kicker">nível {rank.name.toLowerCase()} · {s.rating} elo</div>
+          <h1 style={{ marginTop: 8 }}>Cada partida é uma <em>aula</em>.<br />Cada erro, um degrau.</h1>
+          <p class="lead">Jogue contra bots do seu nível, resolva puzzles e deixe o Clawd analisar suas partidas.</p>
+          <div class="hero-stats">
+            <div class="stat"><b>{s.rating}</b><span>Elo{s.rd > 150 ? ' (provisório)' : ''}</span></div>
+            <div class="stat"><b>{s.puzzleRating}</b><span>Puzzles</span></div>
+            <div class="stat"><b>{streak}🔥</b><span>dias seguidos</span></div>
+            <div class="stat"><b>{s.games.length}</b><span>partidas</span></div>
+          </div>
+        </div>
+        <div class="fade-in d2">
+          <Tutor msg={msg} />
+          <div class="row wrap" style={{ marginTop: 14, gap: 8, paddingLeft: 90 }}>
+            {s.current ? <button class="btn primary" onClick={() => go('partida')}>▶ Continuar partida</button>
+              : <button class="btn primary" onClick={() => go(`jogar/${challenge.id}`)}>Jogar contra {challenge.name}</button>}
+            {lesson && <button class="btn" onClick={() => go('licao/' + lesson.id)}>Aula: {lesson.title}</button>}
+            {due > 0 && <button class="btn" onClick={() => go('puzzles/erros')}>Revisar erros</button>}
+          </div>
+        </div>
+      </section>
+
+      <div class="section-title"><h2>Treinar</h2></div>
+      <div class="grid c4">
+        <a class="card hover action-card feature fade-in d1" href="#/jogar">
+          <div class="ic pc" dangerouslySetInnerHTML={{ __html: pieceSvg('w', 'n') }} />
+          <h3>Jogar contra bots</h3>
+          <span class="muted small">21 bots, do Elo 250 ao 3100. Com tutor ou valendo rating.</span>
+        </a>
+        <a class="card hover action-card fade-in d2" href="#/puzzles">
+          <div class="ic" style={{ color: 'var(--clay)' }}><Icon name="puzzle" /></div>
+          <h3>Puzzles</h3>
+          <span class="muted small">Táticas do seu nível · rating {s.puzzleRating}</span>
+        </a>
+        <a class="card hover action-card fade-in d3" href="#/aprender">
+          <div class="ic" style={{ color: 'var(--olive)' }}><Icon name="learn" /></div>
+          <h3>Aprender</h3>
+          <span class="muted small">{Object.keys(s.lessons).length}/{ALL_LESSONS.length} aulas · regras, táticas, aberturas e finais</span>
+        </a>
+        <a class="card hover action-card fade-in d4" href="#/tabuleiro">
+          <div class="ic" style={{ color: 'var(--sky)' }}><Icon name="search" /></div>
+          <h3>Tabuleiro de análise</h3>
+          <span class="muted small">Monte posições e veja o que o motor pensa.</span>
+        </a>
+      </div>
+
+      <div class="section-title"><h2>Sua trajetória</h2><span class="muted small">{nextRank ? `${nextRank.min - s.rating} pontos até ${nextRank.name}` : 'topo da trilha!'}</span></div>
+      <div class="card">
+        <div class="row" style={{ gap: 6, alignItems: 'stretch', flexWrap: 'wrap' }}>
+          {RANKS.map((r) => {
+            const reached = s.rating >= r.min;
+            const cur = r.name === rank.name;
+            return (
+              <div key={r.name} class="grow" style={{ minWidth: 92, padding: '10px 8px', borderRadius: 12, textAlign: 'center', background: cur ? 'color-mix(in oklab, var(--clay) 14%, transparent)' : 'transparent', border: cur ? '1.5px solid var(--clay)' : '1.5px dashed var(--line2)', opacity: reached ? 1 : 0.55 }}>
+                <div style={{ width: 38, height: 38, margin: '0 auto' }} dangerouslySetInnerHTML={{ __html: pieceSvg(reached ? 'w' : 'b', r.piece) }} class="pc" />
+                <b style={{ display: 'block', fontSize: 14 }}>{r.name}</b>
+                <span class="mono small muted">{r.min}+</span>
+              </div>
+            );
+          })}
+        </div>
+        <div class="progress" style={{ marginTop: 14 }}><i style={{ width: `${pct}%` }} /></div>
+        <p class="muted small" style={{ marginTop: 8 }}>{rank.desc}</p>
+      </div>
+
+      <div class="section-title"><h2>Partidas recentes</h2>{s.games.length > 0 && <a href="#/progresso" class="small">ver todas</a>}</div>
+      {recent.length === 0 ? (
+        <div class="empty"><span style={{ display: 'inline-block', width: 64, height: 64 }}><Clawd mood="sleep" /></span><p style={{ marginTop: 8 }}>Nenhuma partida ainda. Que tal começar contra a {BOTS[2].name}?</p></div>
+      ) : (
+        <div class="list">
+          {recent.map((g) => {
+            const bot = botById(g.botId);
+            const won = (g.result === '1-0' && g.color === 'w') || (g.result === '0-1' && g.color === 'b');
+            const res = g.result === '1/2-1/2' ? 'd' : won ? 'w' : 'l';
+            return (
+              <div key={g.id} class="item" onClick={() => go('analise/' + g.id)}>
+                <span style={{ width: 34, height: 34 }}><Clawd color={bot.color} acc={bot.acc} /></span>
+                <span class="grow"><b>{bot.name}</b> <span class="muted small mono">{g.botElo}</span><br /><span class="muted small">{g.reason} · {Math.ceil(g.moves.length / 2)} lances · {timeAgo(g.date)}</span></span>
+                {g.accuracy != null && <span class="chip">{g.accuracy.toFixed(0)}%</span>}
+                <span class={`res ${res}`}>{res === 'w' ? 'Vitória' : res === 'l' ? 'Derrota' : 'Empate'}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

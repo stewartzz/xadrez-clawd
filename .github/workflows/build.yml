@@ -1,0 +1,120 @@
+name: Build · Pages · APK
+
+# A cada push na main: gera o site (GitHub Pages, jogável no PC e instalável como app)
+# e o APK Android, publicado em Releases → tag "apk" (sempre o mais novo).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Testes do tutor
+        run: npm test
+
+      - name: Validar aulas e aberturas (com o Stockfish)
+        run: npm run validate
+
+      - name: Mês atual (para o cache dos puzzles)
+        id: month
+        run: echo "m=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache dos puzzles do Lichess
+        id: pz
+        uses: actions/cache@v4
+        with:
+          path: public/puzzles.json
+          key: lichess-puzzles-${{ steps.month.outputs.m }}-${{ hashFiles('scripts/lichess-puzzles.mjs') }}
+
+      # banco aberto de puzzles do Lichess (CC0): escolhe ~6 mil por faixa de rating e tema
+      - name: Baixar e selecionar puzzles do Lichess
+        if: steps.pz.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          command -v zstdcat >/dev/null || sudo apt-get install -y zstd
+          curl -sSfL --retry 3 https://database.lichess.org/lichess_db_puzzle.csv.zst | zstdcat | node scripts/lichess-puzzles.mjs public/puzzles.json
+
+      - name: Build
+        run: npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  apk:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Compilar o APK
+        run: gradle -p android :app:assembleRelease --no-daemon
+
+      - name: Renomear
+        run: cp android/app/build/outputs/apk/release/app-release.apk XadrezClawd.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XadrezClawd-apk
+          path: XadrezClawd.apk
+
+      - name: Publicar em Releases (tag "apk")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk --cleanup-tag -y || true
+          gh release create apk XadrezClawd.apk \
+            --target "$GITHUB_SHA" \
+            --title "📱 Xadrez com o Clawd — APK (build ${GITHUB_RUN_NUMBER})" \
+            --notes "APK gerado automaticamente do commit ${GITHUB_SHA::7}. Baixe o XadrezClawd.apk no celular e instale (permita instalar de fontes desconhecidas). Atualizações instalam por cima, sem perder o progresso." \
+            --latest
