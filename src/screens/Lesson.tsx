@@ -214,8 +214,8 @@ function PuzzleStep({ step, onDone, onError }: { step: Extract<Step, { t: 'puzzl
       sfx.bad(); onError();
       const c = new Chess(before); playUci(c, uci);
       const why = step.accept === 'mate' ? (c.isStalemate() ? '! isso é *afogamento*: empate!' : c.inCheck() ? '! é xeque, mas o rei ainda escapa.' : '! não é mate.') : step.accept === 'check' ? '! esse lance não dá xeque.' : `! ${mv(before, uci)} não é o lance certo.`;
-      setMsg({ file: 'exercicio.ts', mood: 'sad', lines: [why, '// tente de novo!'] });
-      setTimeout(() => P.retry(), 900);
+      setMsg({ file: 'exercicio.ts', mood: 'sad', lines: [why, '// a peça volta sozinha: tente de novo!'] });
+      setTimeout(() => P.retry(), 1200);
     }
   }
   return (
@@ -224,6 +224,7 @@ function PuzzleStep({ step, onDone, onError }: { step: Extract<Step, { t: 'puzzl
         marks={P.status === 'wrong' && P.last ? { [P.last.slice(2, 4)]: 'mark-bad' } : {}} />}
       below={
         <div class="row" style={{ gap: 8 }}>
+          {P.status === 'wrong' && <button class="btn" onClick={() => P.retry()}><Icon name="retry" /> Tentar de novo</button>}
           {P.status !== 'solved' && <button class="btn" onClick={() => { if (P.expectedNow) { setArrows([{ from: P.expectedNow.slice(0, 2), to: P.expectedNow.slice(2, 4), color: 'sky' }]); onError(); } }}><Icon name="bulb" /> Dica</button>}
           {P.status === 'solved' && <button class="btn primary lg grow" onClick={onDone}>Continuar →</button>}
         </div>

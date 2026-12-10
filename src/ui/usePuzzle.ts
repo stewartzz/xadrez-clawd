@@ -17,7 +17,12 @@ export function usePuzzle(spec: PuzzleSpec | null, key: string) {
   const [idx, setIdx] = useState(0);
   const [status, setStatus] = useState<PzStatus>('intro');
   const [last, setLast] = useState<string | null>(null);
-  const [wrong, setWrong] = useState<{ uci: string; fenBefore: string } | null>(null);
+  const [wrong, setWrongState] = useState<{ uci: string; fenBefore: string } | null>(null);
+  // refs: retry() pode ser chamado de um setTimeout criado antes do lance errado (closure antiga)
+  const wrongRef = useRef<{ uci: string; fenBefore: string } | null>(null);
+  const setWrong = (w: { uci: string; fenBefore: string } | null) => { wrongRef.current = w; setWrongState(w); };
+  const idxRef = useRef(0);
+  idxRef.current = idx;
   const timers = useRef<number[]>([]);
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
@@ -86,9 +91,11 @@ export function usePuzzle(spec: PuzzleSpec | null, key: string) {
 
   /** Volta para antes do lance errado. */
   function retry() {
-    if (!wrong) return;
-    setFen(wrong.fenBefore); setWrong(null); setStatus('play');
-    setLast(idx > 0 ? spec!.moves[idx - 1] : null);
+    const w = wrongRef.current;
+    if (!w) return;
+    setFen(w.fenBefore); setWrong(null); setStatus('play');
+    const i = idxRef.current;
+    setLast(i > 0 ? spec!.moves[i - 1] : null);
   }
 
   /** Mostra a solução lance a lance. */
