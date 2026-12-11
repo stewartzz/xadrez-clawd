@@ -211,6 +211,13 @@ export function SettingsScreen() {
             <Switch on={st.sound} onChange={(v) => { set('sound', v); if (v) setTimeout(() => sfx.move(), 50); }} />
           </div>
           {st.sound && (
+            <div class="settings-row">
+              <div class="lbl"><b>Volume</b><small>{Math.round((st.volume ?? 1) * 100)}%</small></div>
+              <input type="range" class="vol" min={0} max={100} step={5} value={Math.round((st.volume ?? 1) * 100)} aria-label="volume dos sons"
+                onInput={(e) => set('volume', +(e.target as HTMLInputElement).value / 100)} onChange={() => sfx.move()} />
+            </div>
+          )}
+          {st.sound && (
             <div class="sound-test">
               {([['seu lance', sfx.move], ['adversário', sfx.moveOpp], ['captura', sfx.capture], ['roque', sfx.castle], ['xeque', sfx.check], ['promoção', sfx.promote],
                 ['ilegal', sfx.illegal], ['notificação', sfx.notify], ['início', sfx.start], ['fim', sfx.end], ['vitória', sfx.win], ['derrota', sfx.lose], ['pouco tempo', sfx.lowTime]] as [string, () => void][])

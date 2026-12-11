@@ -281,6 +281,7 @@ export class Room {
   private memo: { key: string; game: GameView } | null = null;
   private onChange: (s: RoomSnap) => void;
   private onEvent?: (e: RoomEvent) => void;
+  private rtcSubs = new Set<(from: string, d: any) => void>();
 
   private constructor(code: string, me: Player, mq: Mqtt | null, onChange: (s: RoomSnap) => void, onEvent?: (e: RoomEvent) => void, meta?: Meta) {
     this.code = code;
@@ -387,6 +388,16 @@ export class Room {
         this.theirs.set(st.id, st);
         if (!retained) this.seen.set(st.id, Date.now());
       }
+    } else if (k === 'v') {
+      // sinalização do chat de voz (WebRTC): só entre os dois jogadores, endereçada a você
+      if (retained || payload.length > 20000) return;
+      try {
+        const v = JSON.parse(payload);
+        if (!v || !isStr(v.from, 40) || v.from === this.me.id || v.to !== this.me.id || !this.isPlayer(v.from)) return;
+        this.seen.set(v.from, Date.now());
+        for (const f of this.rtcSubs) f(v.from, v.d);
+      } catch { /* */ }
+      return;
     } else if (k === 'e') {
       try {
         const e = JSON.parse(payload);
@@ -718,6 +729,20 @@ export class Room {
     this.pushChat(this.me.id, t);
     this.emit();
     return true;
+  }
+
+  // ------------------------------------------------ chat de voz (sinalização)
+
+  /** Quem é você e quem é o adversário (só para jogadores). */
+  voicePeers(): { me: string; opp: string } | null {
+    const opp = this.oppId();
+    return this.isPlayer(this.me.id) && opp ? { me: this.me.id, opp } : null;
+  }
+  onRtc(f: (from: string, d: any) => void): () => void { this.rtcSubs.add(f); return () => { this.rtcSubs.delete(f); }; }
+  sendRtc(d: unknown) {
+    const p = this.voicePeers();
+    if (!p || this.disposed) return;
+    this.mq.publish(this.topic('v'), JSON.stringify({ from: p.me, to: p.opp, d }), { qos: 1 });
   }
 
   say(i: number) {

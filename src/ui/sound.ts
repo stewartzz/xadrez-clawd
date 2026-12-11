@@ -102,8 +102,11 @@ function play(name: string) {
     buf.getChannelData(0).set(d);
     cache.set(name, buf);
   }
+  const vol = getState().settings.volume ?? 1;
+  if (vol <= 0) return;
   const src = a.createBufferSource(); src.buffer = buf;
-  src.connect(a.destination); src.start();
+  const g = a.createGain(); g.gain.value = vol * vol; // curva quadrática: o meio do controle soa como "metade"
+  src.connect(g).connect(a.destination); src.start();
 }
 
 export const sfx = {

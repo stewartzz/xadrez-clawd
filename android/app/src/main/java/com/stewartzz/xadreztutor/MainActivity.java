@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -35,7 +36,7 @@ import java.nio.charset.StandardCharsets;
  * Xadrez com o Clawd: abre o app web (pasta dist/ copiada para dentro do APK) numa WebView.
  * Os arquivos são servidos em https://appassets.androidplatform.net/assets/ para que o motor
  * (Stockfish em WebAssembly, num Web Worker), o fetch dos puzzles e o localStorage funcionem.
- * Tudo roda offline (só o modo online usa a internet); o progresso fica salvo no aparelho.
+ * Tudo roda offline (só o modo online, a conta e o tutor com IA usam a internet); o progresso fica salvo no aparelho.
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -44,6 +45,8 @@ public class MainActivity extends Activity {
     private static final int DARK = Color.parseColor("#262624");
     private static final int REQ_SAVE = 41;
     private static final int REQ_OPEN = 42;
+    private static final int REQ_MIC = 43;
+    private PermissionRequest pendingMic; // chat de voz esperando a permissão do microfone
     private WebView web;
     private FrameLayout root;
     private long lastBack;
@@ -98,7 +101,24 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
-                request.deny(); // o app não usa câmera nem microfone
+                // só o microfone (chat de voz da partida online), e só da página do próprio app
+                boolean onlyMic = true;
+                for (String r : request.getResources()) if (!PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) onlyMic = false;
+                if (!onlyMic || !HOST.equals(request.getOrigin().getHost())) { request.deny(); return; }
+                runOnUiThread(() -> {
+                    if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    } else {
+                        if (pendingMic != null) pendingMic.deny();
+                        pendingMic = request;
+                        requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+                    }
+                });
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingMic == request) pendingMic = null;
             }
 
             // "Importar progresso": abre o seletor de arquivos do Android
@@ -207,6 +227,16 @@ public class MainActivity extends Activity {
             Uri u = resultCode == RESULT_OK && data != null ? data.getData() : null;
             cb.onReceiveValue(u != null ? new Uri[]{u} : null);
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != REQ_MIC || pendingMic == null) return;
+        PermissionRequest r = pendingMic;
+        pendingMic = null;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        else r.deny();
     }
 
     @SuppressWarnings("deprecation")

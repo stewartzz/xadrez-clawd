@@ -10,6 +10,8 @@ import { Captured, Icon, Modal, MoveList, Seg, Switch, go, fmtClock, toast, useI
 import { capturedPieces, moveText, playUci } from '../chess/util';
 import { userScore, recordOnlineGame, type Result } from '../chess/session';
 import { moveSound, sfx } from '../ui/sound';
+import { Voice } from '../online/voice';
+import { VoiceBar, voiceVolume } from '../ui/VoiceBar';
 import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 import { Room, takeRoom, parseCode, showCode, brokerFor, REACTIONS, CHAT_MAX, cleanChat, type ChatLine, type RoomSnap, type RoomEvent, type Player, type TC, type LobbyEntry } from '../online/room';
 import { LobbyWatch } from '../online/lobby';
@@ -340,11 +342,14 @@ function Waiting({ snap, onCancel }: { snap: RoomSnap; onCancel: () => void }) {
 // ---------------------------------------------------------------- a partida online
 
 function OnlineGameWrap({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: Room; evRef: { current: Listener | null }; onLeave: () => void }) {
+  // a voz continua ligada entre as revanches; sai da sala, desliga
+  const [voice] = useState(() => new Voice(room, voiceVolume()));
+  useEffect(() => () => voice.dispose(), [voice]);
   // cada partida (revanche) recomeça o estado da tela
-  return <OnlineGame key={snap.game?.g ?? 0} snap={snap} room={room} evRef={evRef} onLeave={onLeave} />;
+  return <OnlineGame key={snap.game?.g ?? 0} snap={snap} room={room} evRef={evRef} onLeave={onLeave} voice={voice} />;
 }
 
-function OnlineGame({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: Room; evRef: { current: Listener | null }; onLeave: () => void }) {
+function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; room: Room; evRef: { current: Listener | null }; onLeave: () => void; voice: Voice }) {
   const game = snap.game!;
   const meta = snap.meta!;
   const player = snap.role === 'host' || snap.role === 'guest';
@@ -564,6 +569,7 @@ function OnlineGame({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: Room
           </div>
         )}
         <Tutor msg={msg} color={snap.me.look.color} acc={snap.me.look.acc} />
+        {player && opp && <VoiceBar voice={voice} oppName={opp.name} />}
         <ChatPanel lines={snap.chat} me={snap.me.id} nameOf={nameOf} canWrite={!!player} oppName={opp?.name ?? 'seu adversário'}
           onSend={(t) => room.send(t)} onQuick={(i) => room.say(i)} />
         <div class="toolbar">
