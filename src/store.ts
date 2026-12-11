@@ -30,6 +30,10 @@ export interface Settings {
   splitNarrator: boolean;
   /** esconde as mensagens do adversário no chat online */
   muteChat?: boolean;
+  /** fonte dos balões do tutor/narrador: pixel (padrão) ou normal, mais fácil de ler */
+  bubbleFont?: 'pixel' | 'normal';
+  /** tamanho do texto dos balões e chats: 1 (padrão), 1.2, 1.4 */
+  textSize?: number;
   /** menu lateral recolhido (só os ícones), para telas pequenas */
   navMini?: boolean;
   /** volume dos sons do jogo, 0 a 1 (padrão 1) */

@@ -237,6 +237,14 @@ export function SettingsScreen() {
             <Seg value={st.typeSpeed} onChange={(v) => set('typeSpeed', v)} options={[{ v: 28, label: 'Calma' }, { v: 14, label: 'Normal' }, { v: 6, label: 'Rápida' }, { v: 0, label: 'Instantânea' }]} />
           </div>
           <div class="settings-row">
+            <div class="lbl"><b>Letra dos balões</b><small>a do tutor e do narrador; “Normal” é mais fácil de ler</small></div>
+            <Seg value={st.bubbleFont ?? 'pixel'} onChange={(v) => set('bubbleFont', v)} options={[{ v: 'pixel', label: 'Pixel' }, { v: 'normal', label: 'Normal' }]} />
+          </div>
+          <div class="settings-row">
+            <div class="lbl"><b>Tamanho do texto</b><small>balões, chat e respostas do tutor</small></div>
+            <Seg value={st.textSize ?? 1} onChange={(v) => set('textSize', v)} options={[{ v: 1, label: 'Normal' }, { v: 1.2, label: 'Grande' }, { v: 1.4, label: 'Enorme' }]} />
+          </div>
+          <div class="settings-row">
             <div class="lbl"><b>Seu nome</b></div>
             <div class="row" style={{ gap: 6 }}>
               <input value={name} maxLength={24} onInput={(e) => setName((e.target as HTMLInputElement).value)} style={{ width: 170 }} />

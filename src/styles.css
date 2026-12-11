@@ -330,7 +330,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid color-mix(in okla
 .tutor-stack .tutor-sprite { width: 64px; height: 64px; margin-left: 18px; }
 .tutor .bubble { flex: 1; min-width: 0; }
 .bubble {
-  position: relative; background: var(--term); color: var(--term-ink); font-family: var(--pixel); font-size: 15.5px; line-height: 1.45;
+  position: relative; background: var(--term); color: var(--term-ink); font-family: var(--pixel); font-size: calc(15.5px * var(--tz, 1)); line-height: 1.45;
   margin: 4px; cursor: default;
   box-shadow: 0 -4px 0 0 var(--term), 0 4px 0 0 var(--term), -4px 0 0 0 var(--term), 4px 0 0 0 var(--term),
     4px 8px 0 0 color-mix(in oklab, var(--who, var(--clay)) 70%, transparent), 8px 4px 0 0 color-mix(in oklab, var(--who, var(--clay)) 70%, transparent), 8px 8px 0 0 color-mix(in oklab, var(--who, var(--clay)) 70%, transparent);
@@ -799,7 +799,7 @@ kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line2);
 .chat-line { display: flex; flex-direction: column; align-items: flex-start; max-width: 86%; }
 .chat-line.mine { align-self: flex-end; align-items: flex-end; }
 .chat-who { font-size: 11px; color: var(--muted); padding: 0 6px; }
-.chat-text { background: var(--bg2, rgba(127,127,127,.12)); border-radius: 12px; padding: 6px 10px; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat-text { background: var(--bg2, rgba(127,127,127,.12)); border-radius: 12px; padding: 6px 10px; font-size: calc(14px * var(--tz, 1)); line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; }
 .chat-line.mine .chat-text { background: var(--clay); color: #fff; }
 .chat-line.quick .chat-text { font-style: italic; }
 .chat-form { display: flex; gap: 6px; }
@@ -853,3 +853,12 @@ input.vol::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; bac
 /* menu recolhido em tela baixa: menos margem em cima, o tabuleiro ganha esses pixels */
 .shell.mini .main { padding-top: 14px; }
 .shell.mini .board-col { max-width: min(100%, calc(100vh - 136px)); }
+
+/* leitura fácil (Ajustes → Leitura): fonte normal nos balões, com mais contraste */
+html[data-bfont='normal'] .bubble, html[data-bfont='normal'] .pixel-note, html[data-bfont='normal'] .pbtn { font-family: var(--sans); letter-spacing: 0; }
+html[data-bfont='normal'] .bubble { line-height: 1.5; font-weight: 500; }
+html[data-bfont='normal'] .tk-comment, html[data-bfont='normal'] .tk-muted { color: #C4BFB2; }
+html[data-bfont='normal'] .tk-em.tk-comment-em { color: #F2EEE4; }
+html[data-bfont='normal'] .ln-old { opacity: .62; }
+html[data-bfont='normal'] .gutter { font-family: var(--mono); }
+.gutter { font-size: calc(12px * var(--tz, 1)); }

@@ -48,6 +48,9 @@ export function App() {
     const apply = () => {
       const t = s.settings.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : s.settings.theme;
       document.documentElement.dataset.theme = t;
+      // leitura: fonte normal e texto maior nos balões (Ajustes → Leitura)
+      document.documentElement.dataset.bfont = s.settings.bubbleFont ?? 'pixel';
+      document.documentElement.style.setProperty('--tz', String(s.settings.textSize ?? 1));
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'dark' ? '#262624' : '#F5F0E8');
       // no APK: pinta as barras do sistema com a cor do tema
       (window as any).XadrezApp?.setTheme?.(t === 'dark');
@@ -56,7 +59,7 @@ export function App() {
     const mq = matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener?.('change', apply);
     return () => mq.removeEventListener?.('change', apply);
-  }, [s.settings.theme]);
+  }, [s.settings.theme, s.settings.bubbleFont, s.settings.textSize]);
 
   if (!s.onboarded) return <><Onboarding /><ToastHost /></>;
 

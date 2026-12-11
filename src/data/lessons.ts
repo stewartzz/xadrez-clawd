@@ -189,7 +189,7 @@ export const CHAPTERS: Chapter[] = [
         id: 'mate-torre', title: 'Mate com torre', sub: 'torre + rei contra rei', icon: 'r',
         steps: [
           { t: 'text', say: ['> com a torre é mais lento:', '// 1. a torre corta o rei numa fileira/coluna', '// 2. seu rei se aproxima *de frente* para o', '//    rei dele (oposição)', '// 3. xeque da torre empurra ele para a borda'], fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', arrows: [A('a1', 'a4', 'olive')] },
-          { t: 'play', say: ['> dê mate em até 35 lances.'], fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', goal: 'mate', maxMoves: 35, ok: ['+ excelente! esse mate é essencial.'], tips: ['> o método da *caixa* (toque em *Ver caixa*):', '// 1. a torre corta o rei numa fileira/coluna:', '//    ele fica preso num retângulo, a caixa.', '// 2. traga *seu rei* na direção do rei dele.', '// 3. reis frente a frente, uma casa entre eles?', '//    xeque com a torre: a caixa perde uma fileira.', '// 4. não estão frente a frente? faça um *lance', '//    de espera* com a torre, longe do rei dele.', '! não deixe a torre perto do rei dele sem', '// proteção: ele captura e vira empate.'] },
+          { t: 'play', say: ['> dê mate em até 35 lances.'], fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', goal: 'mate', maxMoves: 35, ok: ['+ excelente! esse mate é essencial.'], tips: ['> o método da *caixa* (toque em *Ver caixa*):', '// 1. a torre corta o rei numa fileira/coluna:', '//    ele fica preso num retângulo, a caixa.', '// 2. traga *seu rei* na direção do rei dele.', '// 3. reis frente a frente, uma casa entre eles?', '//    xeque com a torre: a caixa perde uma fileira.', '// 4. não estão frente a frente? faça um *lance*', '//    *de espera* com a torre, longe do rei dele.', '! não deixe a torre perto do rei dele sem', '// proteção: ele captura e vira empate.'] },
         ],
       },
       {
@@ -359,7 +359,7 @@ export const CHAPTERS: Chapter[] = [
       {
         id: 'lucena', title: 'Posição de Lucena', sub: 'construir a ponte', icon: 'r',
         steps: [
-          { t: 'text', say: ['> final de torres mais importante (vencer):', '// o rei saiu da frente do peão? as torres', '// dão xeques? a solução é *construir a', '// ponte*: Tc4! a torre bloqueia os xeques.'], fen: '1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1' },
+          { t: 'text', say: ['> final de torres mais importante (vencer):', '// o rei saiu da frente do peão? as torres', '// dão xeques? a solução é *construir a*', '// *ponte*: Tc4! a torre bloqueia os xeques.'], fen: '1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1' },
           { t: 'play', say: ['> promova o peão em até 20 lances.'], fen: '1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1', goal: 'promote', maxMoves: 20, ok: ['+ ponte construída! Lucena dominada.'], tips: ['> construir a ponte:', '// 1. torre para a 4ª fileira (ela vai bloquear', '//    os xeques depois).', '// 2. rei sai da frente do peão e desce.', '// 3. quando os xeques vierem, coloque a sua torre', '//    no meio: é a *ponte*. aí o peão promove.'] },
         ],
       },
