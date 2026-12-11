@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStore, update, exportData, importData, resetAll, type BoardTheme, type ThemeName } from '../store';
+import { AccountCard } from '../ui/Account';
+import { overwriteCloud } from '../sync/cloud';
 import { Board } from '../ui/Board';
 import { Seg, Switch, Modal, toast } from '../ui/common';
 import { Clawd } from '../ui/pixel';
@@ -84,7 +86,7 @@ export function SettingsScreen() {
   function upload(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
-    f.text().then((t) => { try { importData(t); toast('Progresso importado!'); } catch (err) { toast('Arquivo inválido.'); } });
+    f.text().then((t) => { try { importData(t); void overwriteCloud(); toast('Progresso importado!'); } catch (err) { toast('Arquivo inválido.'); } });
   }
 
   return (
@@ -223,9 +225,15 @@ export function SettingsScreen() {
           </div>
         </div>
 
+        <div class="card" id="conta">
+          <h3>Conta</h3>
+          <p class="small muted" style={{ margin: '6px 0 10px' }}>Entre com a mesma conta no PC e no celular para ter o mesmo progresso nos dois. Sem conta, tudo continua salvo só neste aparelho.</p>
+          <AccountCard />
+        </div>
+
         <div class="card">
           <h3>Seus dados</h3>
-          <p class="small muted" style={{ margin: '6px 0 4px' }}>Tudo fica salvo neste aparelho (sem conta, sem anúncios). Para levar seu progresso do PC para o celular, exporte aqui e importe no outro.</p>
+          <p class="small muted" style={{ margin: '6px 0 4px' }}>Cópia de segurança em arquivo (funciona com ou sem conta).</p>
           <div class="settings-row">
             <div class="lbl"><b>Exportar progresso</b><small>{s.games.length} partidas, {s.puzzleHistory.length} puzzles</small></div>
             <button class="btn sm" onClick={download}>Baixar .json</button>
@@ -262,7 +270,7 @@ export function SettingsScreen() {
           <p class="muted" style={{ margin: '10px 0 18px' }}>Isso não pode ser desfeito. Exporte antes se quiser guardar uma cópia.</p>
           <div class="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
             <button class="btn" onClick={() => setConfirm(false)}>Cancelar</button>
-            <button class="btn primary" style={{ background: 'var(--red)', borderColor: 'var(--red)', boxShadow: 'none' }} onClick={() => { resetAll(); setConfirm(false); toast('Progresso apagado.'); }}>Apagar tudo</button>
+            <button class="btn primary" style={{ background: 'var(--red)', borderColor: 'var(--red)', boxShadow: 'none' }} onClick={() => { resetAll(); void overwriteCloud(); setConfirm(false); toast('Progresso apagado.'); }}>Apagar tudo</button>
           </div>
         </Modal>
       )}

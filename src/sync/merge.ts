@@ -1,0 +1,85 @@
+// Junta dois saves (deste aparelho e da conta na nuvem) sem perder progresso.
+// Regras: listas viram a união (sem repetir), contadores e estrelas ficam com o maior valor,
+// e o que é "estado atual" (rating, ajustes, partida em andamento) vem do save mais recente.
+
+import type { State, GameRecord, PuzzleAttempt, MistakeCard } from '../store';
+
+/** Quando o save foi mexido pela última vez (marcado a cada gravação local). */
+export const stampOf = (s: Partial<State>) => (typeof s.savedAt === 'number' ? s.savedAt : 0);
+
+function unionBy<T>(a: T[] = [], b: T[] = [], key: (x: T) => string, pick: (x: T, y: T) => T = (x) => x): T[] {
+  const m = new Map<string, T>();
+  for (const x of a) m.set(key(x), x);
+  for (const y of b) { const k = key(y); const x = m.get(k); m.set(k, x ? pick(x, y) : y); }
+  return [...m.values()];
+}
+
+function maxRecord<T extends Record<string, number>>(a: Record<string, T> = {}, b: Record<string, T> = {}): Record<string, T> {
+  const out: Record<string, T> = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    const x = out[k];
+    if (!x) { out[k] = v; continue; }
+    const m = { ...x } as Record<string, number>;
+    for (const [f, n] of Object.entries(v)) m[f] = Math.max(m[f] ?? 0, n);
+    out[k] = m as T;
+  }
+  return out;
+}
+
+const lastT = (h: { t: number }[] = []) => (h.length ? h[h.length - 1].t : 0);
+const lastDate = (h: PuzzleAttempt[] = []) => (h.length ? h[h.length - 1].date : 0);
+
+/** Une `local` e `remote`. O resultado mantém o perfil online deste aparelho. */
+export function mergeSaves(local: State, remote: Partial<State> | null | undefined): State {
+  if (!remote || remote.v !== 1) return local;
+  const r = remote as State;
+  const newer = stampOf(r) > stampOf(local) ? r : local;
+
+  const games = unionBy<GameRecord>(local.games, r.games, (g) => g.id, (x, y) => (y.review && !x.review) || (y.accuracy != null && x.accuracy == null) ? y : x)
+    .sort((x, y) => y.date - x.date)
+    .slice(0, 300);
+  const puzzleHistory = unionBy<PuzzleAttempt>(local.puzzleHistory, r.puzzleHistory, (p) => `${p.id}@${p.date}`)
+    .sort((x, y) => x.date - y.date)
+    .slice(-3000);
+  const ratingHistory = unionBy(local.ratingHistory, r.ratingHistory, (h) => String(h.t)).sort((x, y) => x.t - y.t);
+  const mistakes = unionBy<MistakeCard>(local.mistakes, r.mistakes, (m) => m.id, (x, y) => (y.due > x.due ? y : x));
+
+  // rating dos bots: o do save com a partida avaliada mais recente
+  const ratingSrc = lastT(r.ratingHistory) > lastT(local.ratingHistory) ? r : local;
+  const puzzleSrc = lastDate(r.puzzleHistory) > lastDate(local.puzzleHistory) ? r : local;
+
+  const lessons: Record<string, number> = { ...(local.lessons || {}) };
+  for (const [k, v] of Object.entries(r.lessons || {})) lessons[k] = Math.max(lessons[k] ?? 0, v);
+
+  return {
+    ...local,
+    name: local.name || r.name || '',
+    onboarded: local.onboarded || !!r.onboarded,
+    rating: ratingSrc.rating, rd: ratingSrc.rd,
+    ratingHistory,
+    puzzleRating: puzzleSrc.puzzleRating, puzzleRd: puzzleSrc.puzzleRd,
+    puzzleStreak: puzzleSrc.puzzleStreak,
+    puzzleBestStreak: Math.max(local.puzzleBestStreak || 0, r.puzzleBestStreak || 0),
+    puzzleHistory,
+    games,
+    // partida em andamento: a do aparelho usado por último (uma partida já terminada não volta)
+    current: newer === r ? r.current ?? null : local.current ?? null,
+    botStats: maxRecord(local.botStats, r.botStats),
+    lessons,
+    activity: maxRecord(local.activity, r.activity),
+    mistakes,
+    // ajustes (tema, personalidade, skins...): os do aparelho usado por último
+    settings: newer === r && r.settings ? { ...local.settings, ...r.settings } : local.settings,
+    rushBest: Math.max(local.rushBest || 0, r.rushBest || 0),
+    online: { ...local.online, ...(newer === r && r.online ? { color: r.online.color, acc: r.online.acc } : {}) },
+    savedAt: Math.max(stampOf(local), stampOf(r)),
+  };
+}
+
+/** O que vai para a nuvem: sem a parte que é só deste aparelho. */
+export function forCloud(s: State): Partial<State> {
+  const { online, ...rest } = s;
+  // as análises do motor são pesadas e podem ser refeitas: ficam só no aparelho
+  const games = s.games.map(({ review, ...g }) => g);
+  return { ...rest, games, online: { ...online, id: '', room: null } };
+}

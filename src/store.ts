@@ -96,6 +96,8 @@ export interface State {
   settings: Settings;
   rushBest: number;
   online: OnlineProfile;
+  /** quando este save foi gravado pela última vez (para a sincronização) */
+  savedAt?: number;
 }
 
 export interface MistakeCard { id: string; fen: string; best: string; played: string; gameId: string; ply: number; due: number; box: number; text?: string }
@@ -134,19 +136,34 @@ let saveTimer = 0;
 
 export const getState = () => state;
 
+const changeSubs = new Set<() => void>();
+/** Avisa a cada mudança feita pelo jogo (não pelas que vêm da nuvem). */
+export function onChange(f: () => void) { changeSubs.add(f); return () => { changeSubs.delete(f); }; }
+
+/** Troca o estado inteiro (save que veio da nuvem já junto com o local). */
+export function replaceState(next: State) {
+  state = next;
+  clearTimeout(saveTimer);
+  save(true);
+  subs.forEach((f) => f());
+}
+
 export function update(fn: (s: State) => void) {
   fn(state);
   state = { ...state };
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(save, 150);
   subs.forEach((f) => f());
+  changeSubs.forEach((f) => f());
 }
 
-export function save() {
+/** Grava no aparelho. `quiet`: não marca como mudança nova (usado ao aplicar o save da nuvem). */
+export function save(quiet = false) {
   try {
     // não deixa o armazenamento crescer sem limite
     if (state.games.length > 300) state.games = state.games.slice(0, 300);
     if (state.puzzleHistory.length > 3000) state.puzzleHistory = state.puzzleHistory.slice(-3000);
+    if (!quiet) state.savedAt = Date.now();
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch (e) {
     // cota cheia: descarta análises antigas e tenta de novo

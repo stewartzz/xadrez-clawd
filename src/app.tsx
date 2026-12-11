@@ -1,3 +1,4 @@
+import { useCloud } from './ui/Account';
 import { useEffect } from 'preact/hooks';
 import { useStore } from './store';
 import { useRoute, Icon, ToastHost, ThemeToggle } from './ui/common';
@@ -28,6 +29,13 @@ const NAV = [
   { path: 'ajustes', label: 'Ajustes', icon: 'gear' },
 ];
 const TABS = ['', 'jogar', 'aprender', 'puzzles', 'progresso', 'ajustes'];
+
+/** Conta na nuvem, no rodapé do menu: "☁ @usuario" ou o convite para criar conta. */
+function CloudBadge() {
+  const c = useCloud();
+  if (!c.session) return <a class="cloud-badge off" href="#/ajustes">☁ entrar / criar conta</a>;
+  return <a class={`cloud-badge sync-${c.status}`} href="#/ajustes" title={c.lastError || ''}>☁ @{c.session.username}{c.status === 'syncing' ? ' · …' : c.status === 'offline' ? ' · offline' : c.status === 'error' ? ' · erro' : ''}</a>;
+}
 
 export function App() {
   const s = useStore();
@@ -87,6 +95,7 @@ export function App() {
         <div class="me">
           <div class="muted small">{s.name || 'Você'} · {rank.name}</div>
           <b>{s.rating}</b> <span class="muted small">Elo{s.rd > 150 ? ' (provisório)' : ''}</span>
+          <CloudBadge />
         </div>
       </nav>
       <main class="main" key={r0}>{screen}</main>

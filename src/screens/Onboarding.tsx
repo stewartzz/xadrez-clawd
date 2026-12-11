@@ -2,6 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { update } from '../store';
 import { Tutor, type TutorMsg } from '../ui/Tutor';
 import { go, ThemeToggle } from '../ui/common';
+import { AccountCard } from '../ui/Account';
 
 const LEVELS = [
   { r: 250, label: 'Nunca joguei', desc: 'Vamos começar do zero: como as peças andam.', start: 'licao/tabuleiro' },
@@ -14,6 +15,7 @@ const LEVELS = [
 export function Onboarding() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
+  const [login, setLogin] = useState(false);
   // o "olá, mundo!" vira "olá, <nome>!" enquanto a pessoa digita (sem redigitar o balão a cada tecla)
   const nm = name.trim().replace(/[{}*~]/g, '');
   const msgs: TutorMsg[] = useMemo(() => [
@@ -45,6 +47,11 @@ export function Onboarding() {
           <div class="row" style={{ marginTop: 8 }}>
             <input id="nm" type="text" value={name} maxLength={24} placeholder="Seu nome (opcional)" onInput={(e) => setName((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === 'Enter' && setStep(1)} />
             <button class="btn primary" onClick={() => setStep(1)}>Continuar</button>
+          </div>
+          <div style={{ marginTop: 14, borderTop: '1px dashed var(--line)', paddingTop: 12 }}>
+            {login
+              ? <AccountCard compact onDone={() => go('')} />
+              : <button class="btn sm ghost" onClick={() => setLogin(true)}>Já tenho conta: entrar</button>}
           </div>
         </div>
       )}
