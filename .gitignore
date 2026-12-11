@@ -9,3 +9,6 @@ android/local.properties
 .idea/
 .DS_Store
 .content/
+
+# prints de teste na raiz
+/*.png
