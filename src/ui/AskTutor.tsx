@@ -7,6 +7,12 @@ import { Clawd } from './pixel';
 import { tutorLook, persona } from '../tutor/persona';
 import { useStore } from '../store';
 
+/** O modelo às vezes usa **negrito** e # títulos: mostra o negrito e limpa o resto. */
+function rich(t: string) {
+  const clean = t.replace(/^#{1,6}\s+/gm, '').replace(/^\s*[-*]\s+/gm, '• ');
+  return clean.split(/(\*\*[^*\n]+\*\*)/g).map((part, i) => (part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <b key={i}>{part.slice(2, -2)}</b> : part.replace(/\*\*/g, '')));
+}
+
 export function AskTutor({ facts, placeholder = 'Ex.: por que isso é mate? dava pra ganhar mais rápido?', suggestions = [] }: {
   /** monta os fatos na hora da pergunta (posição atual, partida...) */
   facts: () => Promise<string> | string;
@@ -65,7 +71,7 @@ export function AskTutor({ facts, placeholder = 'Ex.: por que isso é mate? dava
                 <div class="chat-line mine"><span class="chat-text">{x.q}</span></div>
                 <div class={`ask-answer${x.err ? ' err' : ''}`}>
                   <span class="ask-avatar"><Clawd mood={x.err ? 'sad' : 'happy'} color={look.color} acc={look.acc} face={look.face} /></span>
-                  <span class="chat-text">{x.a}</span>
+                  <span class="chat-text">{x.err ? x.a : rich(x.a)}</span>
                 </div>
               </div>
             ))}

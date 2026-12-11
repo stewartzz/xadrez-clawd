@@ -162,6 +162,12 @@ export function SettingsScreen() {
             <Switch on={st.swears !== false} onChange={(v) => set('swears', v)} />
           </div>
         )}
+        {p.heavy && st.swears !== false && (
+          <div class="settings-row">
+            <div class="lbl"><b>Xingamento pesado (+18)</b><small>sem dó: “seu burro”, “acéfalo”, “tu tá cego?”… nas falas e no chat com IA. desligado por padrão</small></div>
+            <Switch on={!!st.heavySwears} onChange={(v) => set('heavySwears', v)} />
+          </div>
+        )}
 
         <div class="skin-shop" style={{ '--who': draft.color }}>
           <div class="skin-stage">
@@ -204,6 +210,13 @@ export function SettingsScreen() {
             <div class="lbl"><b>Sons</b><small>lances, capturas, xeques</small></div>
             <Switch on={st.sound} onChange={(v) => { set('sound', v); if (v) setTimeout(() => sfx.move(), 50); }} />
           </div>
+          {st.sound && (
+            <div class="sound-test">
+              {([['seu lance', sfx.move], ['adversário', sfx.moveOpp], ['captura', sfx.capture], ['roque', sfx.castle], ['xeque', sfx.check], ['promoção', sfx.promote],
+                ['ilegal', sfx.illegal], ['notificação', sfx.notify], ['início', sfx.start], ['fim', sfx.end], ['vitória', sfx.win], ['derrota', sfx.lose], ['pouco tempo', sfx.lowTime]] as [string, () => void][])
+                .map(([n, f]) => <button key={n} class="btn sm ghost" onClick={f}>▶ {n}</button>)}
+            </div>
+          )}
           <div class="settings-row">
             <div class="lbl">
               <b>Promover sempre a dama<button class={`info-btn${promoInfo ? ' on' : ''}`} aria-label="O que é isso?" onClick={() => setPromoInfo(!promoInfo)}>?</button></b>

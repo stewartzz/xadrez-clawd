@@ -37,7 +37,7 @@ export function usePuzzle(spec: PuzzleSpec | null, key: string) {
       setStatus('intro');
       later(() => {
         const c = new Chess(spec.fen); const m = playUci(c, spec.moves[0]);
-        if (m) { moveSound(m.san); setFen(c.fen()); setLast(spec.moves[0]); }
+        if (m) { moveSound(m.san, false); setFen(c.fen()); setLast(spec.moves[0]); }
         setIdx(1); setStatus('play');
       }, 650);
     } else setStatus('play');
@@ -81,7 +81,7 @@ export function usePuzzle(spec: PuzzleSpec | null, key: string) {
     setStatus('intro');
     later(() => {
       const c2 = new Chess(c.fen()); const r = playUci(c2, spec.moves[nextIdx]);
-      if (r) { moveSound(r.san); setFen(c2.fen()); setLast(spec.moves[nextIdx]); }
+      if (r) { moveSound(r.san, false); setFen(c2.fen()); setLast(spec.moves[nextIdx]); }
       const ni = nextIdx + 1;
       setIdx(ni);
       if (ni >= spec.moves.length) setStatus('solved'); else setStatus('play');

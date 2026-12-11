@@ -24,6 +24,8 @@ export interface Settings {
   skins: Partial<Record<PersonaId, SavedSkin>>;
   /** o Bravo pode falar palavrão */
   swears: boolean;
+  /** Bravo sem dó: xingamento pesado nas falas e no chat com IA (+18, desligado por padrão) */
+  heavySwears?: boolean;
   /** no PC, narrador (com microfone) separado do tutor */
   splitNarrator: boolean;
   /** esconde as mensagens do adversário no chat online */

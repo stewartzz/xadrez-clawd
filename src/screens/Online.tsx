@@ -404,7 +404,7 @@ function OnlineGame({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: Room
       const color = c.turn();
       const m = playUci(c, game.moves[i]);
       if (!m) break;
-      if (i === n - 1) moveSound(m.san);
+      if (i === n - 1) moveSound(m.san, !player || color === myColor);
       const who = player ? (color === myColor ? 'você' : opp?.name ?? 'adversário') : sideName(color);
       lines.push(`$ ${who}: {${moveText(m)}}`);
     }
@@ -418,18 +418,18 @@ function OnlineGame({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: Room
     const fresh = snap.chat.filter((c) => c.n > seenChat.current);
     if (!fresh.length) return;
     seenChat.current = fresh[fresh.length - 1].n;
-    if (fresh.some((c) => c.from !== snap.me.id) && !getState().settings.muteChat) sfx.blip();
+    if (fresh.some((c) => c.from !== snap.me.id) && !getState().settings.muteChat) sfx.notify();
   }, [snap.chat.length ? snap.chat[snap.chat.length - 1].n : 0]);
 
   // propostas
   useEffect(() => {
     if (snap.drawOffer === 'theirs') {
-      sfx.blip();
+      sfx.notify();
       say({ file: 'online.ts', mood: 'think', lines: [`? ${opp?.name} propõe *empate*.`], actions: [{ label: 'aceitar', onClick: () => room.acceptDraw() }, { label: 'recusar', kind: 'ghost', onClick: () => room.declineDraw() }] });
     }
   }, [snap.drawOffer]);
   useEffect(() => {
-    if (snap.rematch === 'theirs') { sfx.blip(); say({ file: 'online.ts', mood: 'happy', lines: [`? ${opp?.name} quer *revanche*!`], actions: [{ label: 'aceitar revanche', onClick: () => room.rematch() }] }); }
+    if (snap.rematch === 'theirs') { sfx.notify(); say({ file: 'online.ts', mood: 'happy', lines: [`? ${opp?.name} quer *revanche*!`], actions: [{ label: 'aceitar revanche', onClick: () => room.rematch() }] }); }
   }, [snap.rematch]);
 
   // fim da partida: guarda no histórico e comenta
@@ -452,7 +452,12 @@ function OnlineGame({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: Room
 
   // relógio e presença
   const running = !!snap.clock?.running;
-  useInterval(() => force((x) => x + 1), running || (player && !snap.oppOnline) ? 200 : null);
+  const lowWarned = useRef(false);
+  if (game.moves.length === 0) lowWarned.current = false;
+  useInterval(() => {
+    force((x) => x + 1);
+    if (player && snap.clock && snap.clock.running === myColor && !lowWarned.current && Room.remaining(snap.clock, myColor) < 10000) { lowWarned.current = true; sfx.lowTime(); }
+  }, running || (player && !snap.oppOnline) ? 200 : null);
   if (player && !snap.oppOnline && !res) { if (offlineSince.current == null) offlineSince.current = snap.oppSeen || Date.now(); } else offlineSince.current = null;
   const offlineFor = offlineSince.current != null ? Date.now() - offlineSince.current : 0;
 

@@ -37,6 +37,8 @@ export interface Persona {
   lines: Lines;
   /** versão com palavrão (só o Bravo; desligável nos Ajustes) */
   swear?: Partial<Lines>;
+  /** xingamento pesado (só com palavrões ligados e o modo pesado ativado) */
+  heavy?: Partial<Lines>;
 }
 
 export const PERSONAS: Persona[] = [
@@ -88,6 +90,22 @@ export const PERSONAS: Persona[] = [
       ask: ['? volta essa porra AGORA!', '? vai voltar ou vai continuar fazendo merda?', '? volta logo, caralho!'],
       lose: ['// PERDEU, PORRA! agora analisa essa merda.', '// tomou uma surra, hein? puta vergonha. bora analisar.', '// perdeu de novo, caralho. senta e estuda.'],
       playon: ['> foda-se, então. depois não chora.', '> teimoso pra caralho. vai fundo.'],
+    },
+    heavy: {
+      greet: ['// senta aí, seu burro. hoje eu não quero ver merda no tabuleiro.', '// se entregar a dama de novo, seu fdp, eu desligo essa porra.', '// liga o cérebro, acéfalo. eu tô de olho em cada lance.'],
+      inaccuracy: ['? {m}? porra velho, isso é lance de quem tá dormindo.', '? {m}... meia-boca pra caralho. acorda, seu lerdo.', '? {m}? tá jogando com o cotovelo, seu burro?', '? {m}. não é crime, mas é burro pra caralho.'],
+      mistake: ['! {m}?! ô seu burro, isso é um *erro*!', '! porra velho, olha o que tu fez: {m}. *erro*!', '! {m}?! parece um animal jogando, caralho! *erro*!', '! {m}?! tu é cego, seu fdp? *erro* na tua cara!', '! {m}?! caralho, que lance de jumento. *erro*.', '! MEU DEUS irmão, {m}?! isso é um *erro*, seu acéfalo!'],
+      blunder: ['! MEU DEUS IRMÃO, {m}?! tu é um ACÉFALO! *capivarada*!', '! {m}?! Ô SEU FDP, TU TÁ CEGO?! *capivarada*!', '! PORRA VELHO, OLHA O QUE TU FEZ! {m} é uma *capivarada*!', '! {m}?! parece um ANIMAL jogando! uma galinha bicando o tabuleiro jogava melhor, caralho!', '! {m}?! seu burro do caralho! *capivarada* ridícula!', '! PUTA QUE PARIU, {m}?! tu tem merda na cabeça? *capivarada*!'],
+      huge: ['! {m}?! MEU DEUS DO CÉU, SEU ACÉFALO DO CARALHO! isso foi um CRIME!', '! PUTA QUE PARIU, SEU FDP! {m}?! tu é cego, burro ou os dois?!', '! {m}?! PORRA VELHO! tu joga igual um animal batendo a cabeça no tabuleiro!', '! {m}?! VAI TOMAR NO CU! que lance de merda foi esse, seu jumento?!', '! {m}?! CARALHO, IRMÃO! eu vou jogar esse tabuleiro pela janela, seu acéfalo!'],
+      ask: ['? volta essa merda AGORA, seu burro!', '? volta logo, caralho, antes que eu jogue o tabuleiro pela janela!', '? vai voltar ou vai continuar sendo acéfalo?', '? tá cego, porra? volta esse lance!'],
+      takeback: ['> isso, porra. agora olha DIREITO, seu cego.', '> segunda chance, seu fdp. não caga de novo.', '> volta e pensa, acéfalo. usa o neurônio que sobrou.'],
+      playon: ['> foda-se, seu teimoso do caralho. depois não chora.', '> vai, burro. vai fundo na merda.', '> beleza, acéfalo. quero ver tu sair dessa.'],
+      praise: ['+ porra, finalmente um lance de gente. não se acostuma.', '+ caralho, o acéfalo pensou! milagre!', '+ olha só, seu burro... esse foi bom pra caralho.'],
+      win: ['// ganhou, porra. mas jogou igual um animal em metade dos lances. analisa.', '// venceu, seu sortudo do caralho. bora ver os erros.'],
+      lose: ['// PERDEU, SEU BURRO! analisa essa merda agora.', '// tomou um pau, hein, acéfalo? senta e estuda, porra.', '// perdeu jogando igual um animal. bora analisar essa vergonha do caralho.'],
+      draw: ['// empate, caralho? tava ganho, seu molenga. analisa essa merda.', '// empatou, seu fdp. dava pra ganhar e tu amarelou.'],
+      hint: ['// de novo, seu burro? toma essa porra de dica:', '// tá cego, né? olha aqui, caralho:', '// vou desenhar pra tu, acéfalo:'],
+      threat: ['// ABRE O OLHO, SEU CEGO DO CARALHO!', '// tá vendo isso aqui, ô acéfalo?', '// ACORDA, PORRA!'],
     },
   },
   {
@@ -210,9 +228,12 @@ function pick(key: string, a: string[]): string | undefined {
 /** Uma fala da personalidade ({m} vira o lance). Sem fala para esse momento: undefined. */
 export function say(k: keyof Lines, m = '', id?: PersonaId): string | undefined {
   const p = persona(id);
-  const swear = p.swear && getState().settings.swears !== false ? p.swear[k] : undefined;
-  // com palavrão liberado, metade das vezes (e sempre no lance catastrófico) sai a versão sem filtro
-  const pool = swear?.length && (k === 'huge' || Math.random() < 0.6) ? swear : p.lines[k];
+  const st = getState().settings;
+  const swear = p.swear && st.swears !== false ? p.swear[k] : undefined;
+  const heavy = p.heavy && st.swears !== false && st.heavySwears ? p.heavy[k] : undefined;
+  // modo pesado: quase sempre sem dó; palavrão normal: 60% das vezes (e sempre no lance catastrófico)
+  const pool = heavy?.length && (k === 'huge' || Math.random() < 0.85) ? heavy
+    : swear?.length && (k === 'huge' || Math.random() < 0.6) ? swear : p.lines[k];
   return pick(p.id + k, pool)?.replace('{m}', m);
 }
 

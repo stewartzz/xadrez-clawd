@@ -13,7 +13,7 @@ export async function askTutor(question: string, facts: string, history: QA[]): 
     r = await fetch(`${SUPABASE_URL}/functions/v1/tutor`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${await accessToken()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, facts: plainFacts(facts).slice(0, 9000), persona: s.persona, swears: s.swears !== false, history: history.slice(-6) }),
+      body: JSON.stringify({ question, facts: plainFacts(facts).slice(0, 9000), persona: s.persona, swears: s.swears !== false, heavy: s.swears !== false && !!s.heavySwears, history: history.slice(-6) }),
     });
   } catch { throw new Error('Sem internet: o tutor com IA precisa de conexão.'); }
   const b = await r.json().catch(() => ({}));

@@ -4,6 +4,7 @@ import { pieceSvg } from './pieces';
 import { FILES, looseChess, sqToXY, xyToSq } from '../chess/util';
 import { useStore } from '../store';
 import { PixelStar } from './pixel';
+import { sfx } from './sound';
 
 export type ArrowColor = 'clay' | 'olive' | 'sky' | 'red' | 'ink' | 'gold';
 export interface Arrow { from: string; to: string; color?: ArrowColor }
@@ -194,6 +195,7 @@ export function Board(props: BoardProps) {
       setTimeout(() => { if (dropped.current && dropped.current.fen === fen) { clearDragStyle(d.id, true); dropped.current = null; } }, 60);
     } else {
       clearDragStyle(d.id, true);
+      if (target && target !== d.sq) sfx.illegal();
       if (target !== d.sq) setSelected(null);
     }
   }

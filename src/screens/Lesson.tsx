@@ -392,7 +392,7 @@ function PlayStep({ step, onDone, onError }: { step: Extract<Step, { t: 'play' }
     const c2 = new Chess(c.fen());
     const rm = playUci(c2, r.best);
     if (!rm) { setState('play'); return; }
-    moveSound(rm.san);
+    moveSound(rm.san, false);
     fenRef.current = c2.fen();
     setFen(c2.fen()); setLast(r.best);
     // checagens depois da resposta

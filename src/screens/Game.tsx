@@ -80,6 +80,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   const [hintLevel, setHintLevel] = useState(0);
   const [showEval, setShowEval] = useState(false);
   const [evalW, setEvalW] = useState<{ cp: number | null; mate: number | null }>({ cp: 0, mate: null });
+  const lowWarned = useRef(false);
   const [clock, setClock] = useState(cur.clock ? { w: cur.clock.w, b: cur.clock.b } : null);
   const [confirmResign, setConfirmResign] = useState(false);
   const [resultOpen, setResultOpen] = useState(true);
@@ -164,7 +165,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     const c = new Chess(fen);
     const m = playUci(c, uci);
     if (!m) return null;
-    moveSound(m.san);
+    moveSound(m.san, by === 'me');
     if (clock && cur.clock) {
       setClock((ck) => (ck ? { ...ck, [m.color]: ck[m.color] + cur.clock!.inc } : ck));
     }
@@ -356,6 +357,8 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     setClock((ck) => {
       if (!ck) return ck;
       const left = ck[turn] - dt;
+      // aviso de pouco tempo (uma vez por partida, só no seu relógio)
+      if (turn === me && ck[turn] >= 10000 && left < 10000 && !lowWarned.current) { lowWarned.current = true; setTimeout(sfx.lowTime, 0); }
       if (left <= 0) {
         const opp = turn === 'w' ? 'b' : 'w';
         const oppHasMat = g.c.board().flat().some((p) => p && p.color === opp && p.type !== 'k');

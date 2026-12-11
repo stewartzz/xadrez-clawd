@@ -800,3 +800,4 @@ kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line2);
 .ask-answer.err .chat-text { color: var(--red); }
 .ask-avatar { flex: 0 0 34px; width: 34px; height: 34px; }
 .row > .ask { flex: 1 1 100%; }
+.sound-test { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 10px; }
