@@ -138,6 +138,21 @@ p { margin: 0; }
 .nav .me b { font-family: var(--mono); font-size: 18px; color: var(--clay-d); }
 
 .main { min-width: 0; padding: 28px clamp(14px, 3vw, 40px) 60px; max-width: 1320px; width: 100%; margin: 0 auto; }
+
+/* menu recolhido: só os ícones, o tabuleiro ganha a largura */
+.nav-fold .ni { font-size: 20px; line-height: 1; font-weight: 700; color: var(--muted); }
+.nav-fold:hover .ni { color: var(--clay-d); }
+.shell { transition: grid-template-columns .2s ease; }
+.shell.mini { --nav-w: 72px; }
+.shell.mini .nav { padding: 18px 10px; align-items: center; }
+.shell.mini .brand { padding: 4px 0 14px; }
+.shell.mini .brand span, .shell.mini .nav .nl { display: none; }
+.shell.mini .nav a, .shell.mini .nav .nav-item { padding: 10px; justify-content: center; width: auto; gap: 0; }
+.shell.mini .nav .nav-item { width: 44px; }
+.shell.mini .main { max-width: 1480px; }
+.nav .me-mini { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 8px 4px; width: 52px; text-decoration: none; border: 1px dashed var(--line2); border-radius: 12px; }
+.nav .me-mini b { font-family: var(--mono); font-size: 15px; color: var(--clay-d); }
+.nav .me-mini small { font-size: 10px; color: var(--muted); }
 .tabbar { display: none; }
 
 @media (max-width: 860px) {
@@ -820,3 +835,6 @@ input.vol::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; bac
 .voice-opp.talk { color: var(--olive, #788C5D); font-weight: 700; }
 .voice-vol { display: flex; align-items: center; gap: 4px; font-size: 14px; }
 .voice-vol input.vol { width: 90px; }
+/* menu recolhido em tela baixa: menos margem em cima, o tabuleiro ganha esses pixels */
+.shell.mini .main { padding-top: 14px; }
+.shell.mini .board-col { max-width: min(100%, calc(100vh - 136px)); }

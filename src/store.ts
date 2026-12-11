@@ -30,6 +30,8 @@ export interface Settings {
   splitNarrator: boolean;
   /** esconde as mensagens do adversário no chat online */
   muteChat?: boolean;
+  /** menu lateral recolhido (só os ícones), para telas pequenas */
+  navMini?: boolean;
   /** volume dos sons do jogo, 0 a 1 (padrão 1) */
   volume?: number;
   /** volume da voz do adversário no chat de voz, 0 a 1 (padrão 1) */

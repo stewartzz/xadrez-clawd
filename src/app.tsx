@@ -1,6 +1,6 @@
 import { useCloud } from './ui/Account';
 import { useEffect } from 'preact/hooks';
-import { useStore } from './store';
+import { useStore, update } from './store';
 import { useRoute, Icon, ToastHost, ThemeToggle } from './ui/common';
 import { Clawd } from './ui/pixel';
 import { setNotation, setWords } from './chess/util';
@@ -78,25 +78,34 @@ export function App() {
   // no celular não há aba "Online": ela fica dentro de "Jogar"
   const activeTab = (p: string) => active(p) || (p === 'jogar' && r0 === 'online');
   const rank = rankFor(s.rating);
+  const mini = s.settings.navMini === true;
+  const toggleNav = () => update((st) => { st.settings.navMini = !mini; });
   return (
-    <div class="shell">
+    <div class={`shell${mini ? ' mini' : ''}`}>
       <nav class="nav">
         <a class="brand" href="#/" style={{ background: 'none', boxShadow: 'none' }}>
           <Clawd mood="idle" />
           <span><b>Xadrez</b><small>COM O CLAWD</small></span>
         </a>
         {NAV.map((n) => (
-          <a key={n.path} href={'#/' + n.path} class={active(n.path) ? 'on' : ''}>
-            <span class="ni"><Icon name={n.icon} /></span>{n.label}
+          <a key={n.path} href={'#/' + n.path} class={active(n.path) ? 'on' : ''} title={mini ? n.label : undefined}>
+            <span class="ni"><Icon name={n.icon} /></span><span class="nl">{n.label}</span>
           </a>
         ))}
         <div class="spacer" />
         <ThemeToggle variant="nav" />
-        <div class="me">
-          <div class="muted small">{s.name || 'Você'} · {rank.name}</div>
-          <b>{s.rating}</b> <span class="muted small">Elo{s.rd > 150 ? ' (provisório)' : ''}</span>
-          <CloudBadge />
-        </div>
+        <button type="button" class="nav-item nav-fold" onClick={toggleNav} title={mini ? 'Expandir o menu' : 'Recolher o menu (mais espaço para o tabuleiro)'} aria-label={mini ? 'Expandir o menu' : 'Recolher o menu'}>
+          <span class="ni" aria-hidden="true">{mini ? '»' : '«'}</span><span class="nl">Recolher menu</span>
+        </button>
+        {mini ? (
+          <a class="me me-mini" href="#/progresso" title={`${s.name || 'Você'} · ${rank.name} · ${s.rating} Elo`}><b>{s.rating}</b><small>Elo</small></a>
+        ) : (
+          <div class="me">
+            <div class="muted small">{s.name || 'Você'} · {rank.name}</div>
+            <b>{s.rating}</b> <span class="muted small">Elo{s.rd > 150 ? ' (provisório)' : ''}</span>
+            <CloudBadge />
+          </div>
+        )}
       </nav>
       <main class="main" key={r0}>{screen}</main>
       <nav class="tabbar">

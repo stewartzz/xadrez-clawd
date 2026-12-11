@@ -87,24 +87,20 @@ function hiRows(parts: { x: number; y: number; rows: string[] }[]): string[] {
 const RING = { x: 15, y: 8, rows: ['..gGGG..', '.g....G.', 'g......G', 'G......d', 'G......d', 'G......d', '.G....d.', '..dddd..'] };
 const CHAIN = { x: 23, y: 11, rows: ['GGG', '..G', '..d', '..G', '..d', '..G', '..d', '..G', '..d', '..G', '..d', '..G'] };
 const STACHE = { x: 3, y: 15, rows: ['.KK................KK.', 'K..K...KkK..KkK...K..K', 'K.....KkkKKKKkkK.....K', 'KK..KKKKKKKKKKKKKK..KK', '.KKKKKKKKKKKKKKKKKKKK.', '..KKKKKKKK..KKKKKKKK..', '....KKKKK....KKKKK....'] };
-const MIC = { x: 17, y: 4, rows: [
-  '......KKKK..',
-  '.....KLlLlK.',
-  '....KlLlLlLK',
-  '....KLlLlLlK',
-  '...KgKlLlLK.',
-  '..KDgDKKKK..',
-  '.KDDgDK.....',
-  '.KDdDK......',
-  'KDdDK.......',
-  'KddK........',
-  'KKK.........',
-  'K...........',
-  'K...........',
-  '.K..........',
-  '.K..........',
-  '..K.........',
-  '..K.........',
+const MIC = { x: 11, y: 13, rows: [
+  '.KKKK...........',
+  'KLlLlK..........',
+  'KlLlLlK.........',
+  'KLlLlLKKKK......',
+  'KlLlLKgDDDKKK...',
+  '.KKKKKDgDdDDDK..',
+  '......KKKddddDK.',
+  '.........KKKKKK.',
+  '..............K.',
+  '..............K.',
+  '...............K',
+  '...............K',
+  '...............K',
 ] };
 const GOLD = { G: '#E7B33C', g: '#FFE27A', d: '#B98A1E' };
 const INKS = { K: '#1B1A19', k: '#45423E' };
@@ -113,7 +109,7 @@ const ACC: Record<Exclude<Accessory, 'none'>, { rows: string[]; pal: Record<stri
   monocle: { rows: hiRows([RING, CHAIN]), pal: GOLD, front: true, hi: true },
   mustache: { rows: hiRows([STACHE]), pal: INKS, front: true, hi: true },
   gentleman: { rows: hiRows([STACHE, RING, CHAIN]), pal: { ...GOLD, ...INKS }, front: true, hi: true },
-  // microfone do narrador: na mão direita, inclinado, com o fio pendurado
+  // microfone do narrador: a cabeça na boca, o cabo na mão direita e o fio pendurado
   mic: { rows: hiRows([MIC]), pal: { K: '#141413', L: '#C9CDD2', l: '#8F959C', g: '#B5BABF', D: '#5E6267', d: '#44474B' }, front: true, hi: true },
   sunglasses: { rows: [E, E, E, E, E, '..SsSSSSSsSS..', '...SSS..SSS...'], pal: { S: '#141413', s: '#5F7486' }, front: true },
   bowtie: { rows: [E, E, E, E, E, E, E, E, '....BB..BB....', '....BBkkBB....', '....BB..BB....'], pal: { B: '#C0392B', k: '#8E2A20' }, front: true },

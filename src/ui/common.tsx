@@ -86,7 +86,7 @@ export function ThemeToggle({ variant = 'icon' }: { variant?: 'icon' | 'nav' }) 
   const label = dark ? 'Modo claro' : 'Modo escuro';
   const toggle = () => update((s) => { s.settings.theme = dark ? 'light' : 'dark'; });
   if (variant === 'nav') {
-    return <button type="button" class="nav-item" onClick={toggle} aria-label={label}><span class="ni"><Icon name={dark ? 'sun' : 'moon'} /></span>{label}</button>;
+    return <button type="button" class="nav-item" onClick={toggle} aria-label={label} title={label}><span class="ni"><Icon name={dark ? 'sun' : 'moon'} /></span><span class="nl">{label}</span></button>;
   }
   return <button type="button" class="btn icon theme-toggle" onClick={toggle} title={label} aria-label={label}><Icon name={dark ? 'sun' : 'moon'} /></button>;
 }
