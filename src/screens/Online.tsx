@@ -1,5 +1,5 @@
 import { Fragment } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
 import { useStore, update, getState } from '../store';
 import type { Accessory } from '../data/bots';
@@ -11,7 +11,7 @@ import { capturedPieces, moveText, playUci } from '../chess/util';
 import { userScore, recordOnlineGame, type Result } from '../chess/session';
 import { moveSound, sfx } from '../ui/sound';
 import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
-import { Room, takeRoom, parseCode, showCode, brokerFor, REACTIONS, type RoomSnap, type RoomEvent, type Player, type TC, type LobbyEntry } from '../online/room';
+import { Room, takeRoom, parseCode, showCode, brokerFor, REACTIONS, CHAT_MAX, cleanChat, type ChatLine, type RoomSnap, type RoomEvent, type Player, type TC, type LobbyEntry } from '../online/room';
 import { LobbyWatch } from '../online/lobby';
 import { randomId } from '../online/mqtt';
 import { shareText, copyText, siteLink } from '../native';
@@ -413,12 +413,12 @@ function OnlineGame({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: Room
     if (lines.length) say({ file: 'online.ts', mood: 'idle', lines, quiet: true });
   }, [game.moves.length]);
 
-  // reações
+  // chat: só um "blip" quando chega mensagem de outra pessoa (o texto fica no painel do chat)
   useEffect(() => {
     const fresh = snap.chat.filter((c) => c.n > seenChat.current);
     if (!fresh.length) return;
     seenChat.current = fresh[fresh.length - 1].n;
-    say({ file: 'chat.ts', mood: 'happy', lines: fresh.map((c) => `> ${nameOf(c.from)}: "${c.text}"`), quiet: true });
+    if (fresh.some((c) => c.from !== snap.me.id) && !getState().settings.muteChat) sfx.blip();
   }, [snap.chat.length ? snap.chat[snap.chat.length - 1].n : 0]);
 
   // propostas
@@ -559,11 +559,8 @@ function OnlineGame({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: Room
           </div>
         )}
         <Tutor msg={msg} color={snap.me.look.color} acc={snap.me.look.acc} />
-        {player && !res && (
-          <div class="reactions" aria-label="reações rápidas">
-            {REACTIONS.map((r, i) => <button key={i} class="btn sm ghost" onClick={() => room.say(i)}>{r}</button>)}
-          </div>
-        )}
+        <ChatPanel lines={snap.chat} me={snap.me.id} nameOf={nameOf} canWrite={!!player} oppName={opp?.name ?? 'seu adversário'}
+          onSend={(t) => room.send(t)} onQuick={(i) => room.say(i)} />
         <div class="toolbar">
           <button class="btn sm" onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}><Icon name="flip" /> Virar</button>
           {player && !res && (canAbort
@@ -612,6 +609,54 @@ function OnlineGame({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: Room
 }
 
 /** Para a tela inicial: um convite rápido para o modo online. */
+/** Chat da partida: texto livre + reações rápidas. "Silenciar" esconde as mensagens do adversário. */
+function ChatPanel({ lines, me, nameOf, canWrite, oppName, onSend, onQuick }: {
+  lines: ChatLine[]; me: string; nameOf: (id: string) => string; canWrite: boolean; oppName: string; onSend: (t: string) => boolean; onQuick: (i: number) => void;
+}) {
+  const muted = useStore().settings.muteChat === true;
+  const [text, setText] = useState('');
+  const listRef = useRef<HTMLDivElement>(null);
+  const shown = muted ? lines.filter((c) => c.from === me) : lines;
+  const lastN = shown.length ? shown[shown.length - 1].n : 0;
+  useLayoutEffect(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; }, [lastN]);
+  const send = () => {
+    if (!cleanChat(text)) return;
+    if (onSend(text)) setText('');
+    else toast('Calma! Espere uns segundos para mandar mais.');
+  };
+  return (
+    <div class="chat">
+      <div class="chat-head">
+        <b>Chat</b>
+        <span class="grow" />
+        <button class="btn sm ghost" title={muted ? 'mostrar as mensagens dele' : 'esconder as mensagens dele'}
+          onClick={() => update((st) => { st.settings.muteChat = !muted; })}>{muted ? '🔇 Silenciado' : '🔔 Silenciar'}</button>
+      </div>
+      <div class="chat-list" ref={listRef} aria-live="polite">
+        {!shown.length && <div class="chat-empty">{muted ? 'Chat silenciado.' : canWrite ? `Diga oi para ${oppName}!` : 'Nenhuma mensagem ainda.'}</div>}
+        {shown.map((c) => (
+          <div key={c.n} class={`chat-line${c.from === me ? ' mine' : ''}${c.quick ? ' quick' : ''}`}>
+            <span class="chat-who">{nameOf(c.from)}</span>
+            <span class="chat-text">{c.text}</span>
+          </div>
+        ))}
+      </div>
+      {canWrite && (
+        <>
+          <form class="chat-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
+            <input type="text" value={text} maxLength={CHAT_MAX} placeholder="Escreva uma mensagem…" enterKeyHint="send" autocomplete="off"
+              onInput={(e) => setText((e.target as HTMLInputElement).value)} />
+            <button class="btn sm primary" type="submit" disabled={!cleanChat(text)}>Enviar</button>
+          </form>
+          <div class="reactions" aria-label="reações rápidas">
+            {REACTIONS.map((r, i) => <button key={i} class="btn sm ghost" onClick={() => onQuick(i)}>{r}</button>)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function OnlineBanner() {
   const s = useStore();
   const room = s.online.room;

@@ -208,7 +208,16 @@ export type Phase = 'connecting' | 'error' | 'notfound' | 'closed' | 'joining' |
 export type Role = 'host' | 'guest' | 'spectator';
 
 export interface ClockView { w: number; b: number; running: 'w' | 'b' | null; since: number }
-export interface ChatLine { n: number; from: string; text: string }
+export interface ChatLine { n: number; from: string; text: string; /** reação rápida (não texto livre) */ quick?: boolean }
+
+/** Tamanho máximo de uma mensagem do chat. */
+export const CHAT_MAX = 200;
+
+/** Limpa o texto do chat: sem caracteres de controle, espaços juntos, no máximo CHAT_MAX. */
+export function cleanChat(t: string): string {
+  // eslint-disable-next-line no-control-regex
+  return t.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+}
 export interface RoomSnap {
   phase: Phase;
   conn: MqttStatus;
@@ -252,6 +261,8 @@ export class Room {
   private seen = new Map<string, number>();
   private chat: ChatLine[] = [];
   private chatN = 0;
+  private chatIds = new Set<string>();
+  private sent: number[] = [];
   private declined = -1;
   private conn: MqttStatus = 'connecting';
   private error: string | undefined;
@@ -381,7 +392,13 @@ export class Room {
         const e = JSON.parse(payload);
         if (!e || !isStr(e.from, 40) || e.from === this.me.id) return;
         this.seen.set(e.from, e.k === 'bye' ? 0 : Date.now());
-        if (e.k === 'say' && isNum(e.i) && REACTIONS[e.i]) this.pushChat(e.from, REACTIONS[e.i]);
+        if (e.k === 'say' && isNum(e.i) && REACTIONS[e.i]) this.pushChat(e.from, REACTIONS[e.i], true);
+        else if (e.k === 'txt' && isStr(e.t, CHAT_MAX * 2) && isStr(e.id, 20) && this.isPlayer(e.from) && !this.chatIds.has(e.id)) {
+          // só os dois jogadores escrevem; o QoS 1 pode entregar repetido
+          this.chatIds.add(e.id);
+          const t = cleanChat(e.t);
+          if (t) this.pushChat(e.from, t);
+        }
         else if (e.k === 'decline') this.onEvent?.({ k: 'declined' });
         else if (e.k === 'bye') this.onEvent?.({ k: 'left', id: e.from });
       } catch { return; }
@@ -434,8 +451,22 @@ export class Room {
     this.mq.publish(this.topic('e'), JSON.stringify({ k: 'hb', from: this.me.id }), { qos: 0 });
   }
 
-  private pushChat(from: string, text: string) {
-    this.chat = [...this.chat.slice(-11), { n: ++this.chatN, from, text }];
+  private pushChat(from: string, text: string, quick = false) {
+    this.chat = [...this.chat.slice(-59), { n: ++this.chatN, from, text, ...(quick ? { quick } : {}) }];
+  }
+
+  private isPlayer(id: string) {
+    const m = this.meta;
+    return !!m && (m.host.id === id || m.guest?.id === id);
+  }
+
+  /** Limite anti-enxurrada: 5 mensagens a cada 10 s. */
+  private flood(): boolean {
+    const now = Date.now();
+    this.sent = this.sent.filter((t) => now - t < 10000);
+    if (this.sent.length >= 5) return true;
+    this.sent.push(now);
+    return false;
   }
 
   private oppId(): string | null {
@@ -677,10 +708,22 @@ export class Room {
     this.emit();
   }
 
+  /** Mensagem de texto livre. Devolve false se não foi enviada (vazia, espectador ou rápido demais). */
+  send(text: string): boolean {
+    const t = cleanChat(text);
+    if (!t || !this.isPlayer(this.me.id) || this.flood()) return false;
+    const id = Math.random().toString(36).slice(2, 12);
+    this.chatIds.add(id);
+    this.mq.publish(this.topic('e'), JSON.stringify({ k: 'txt', t, id, from: this.me.id }), { qos: 1 });
+    this.pushChat(this.me.id, t);
+    this.emit();
+    return true;
+  }
+
   say(i: number) {
-    if (!REACTIONS[i]) return;
+    if (!REACTIONS[i] || this.flood()) return;
     this.mq.publish(this.topic('e'), JSON.stringify({ k: 'say', i, from: this.me.id }), { qos: 0 });
-    this.pushChat(this.me.id, REACTIONS[i]);
+    this.pushChat(this.me.id, REACTIONS[i], true);
     this.emit();
   }
 

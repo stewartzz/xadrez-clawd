@@ -26,6 +26,8 @@ export interface Settings {
   swears: boolean;
   /** no PC, narrador (com microfone) separado do tutor */
   splitNarrator: boolean;
+  /** esconde as mensagens do adversário no chat online */
+  muteChat?: boolean;
 }
 
 export interface GameRecord {
