@@ -788,3 +788,15 @@ kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line2);
 .cloud-badge { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); text-decoration: none; }
 .cloud-badge.off { color: var(--clay-d); }
 .cloud-badge:hover { text-decoration: underline; }
+
+/* pergunte ao tutor (IA) */
+.ask-open { align-self: flex-start; }
+.ask { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: var(--r, 12px); background: var(--card); padding: 10px; }
+.ask-list { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+.ask-list > div { display: flex; flex-direction: column; gap: 6px; }
+.ask-empty { display: block !important; }
+.ask-answer { display: flex; gap: 8px; align-items: flex-start; max-width: 96%; }
+.ask-answer .chat-text { white-space: pre-wrap; border: 1px solid var(--line); background: var(--bg2); }
+.ask-answer.err .chat-text { color: var(--red); }
+.ask-avatar { flex: 0 0 34px; width: 34px; height: 34px; }
+.row > .ask { flex: 1 1 100%; }

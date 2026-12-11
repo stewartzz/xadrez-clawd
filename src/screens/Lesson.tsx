@@ -12,6 +12,11 @@ import { botEngine, tutorEngine, lineScore } from '../engine/engine';
 import { mv, bestHint } from '../tutor/explain';
 import { say, mistakeLine, persona } from '../tutor/persona';
 import { kingBox, mateNote, hintReason, hasOpposition } from '../tutor/endgame';
+import { AskTutor } from '../ui/AskTutor';
+import { positionFacts } from '../tutor/facts';
+
+const plain = (h?: string) => (h ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const GOAL_PT = { mate: 'dar xeque-mate', promote: 'promover o peão', draw: 'segurar o empate' } as const;
 import { sfx, moveSound } from '../ui/sound';
 import { themeName } from '../data/themes';
 
@@ -248,10 +253,12 @@ function PuzzleStep({ step, onDone, onError }: { step: Extract<Step, { t: 'puzzl
       board={<Board fen={P.fen} orientation={P.solver} movable={P.status === 'play' ? P.solver : 'none'} onMove={onMove} lastMove={P.last} arrows={arrows}
         marks={P.status === 'wrong' && P.last ? { [P.last.slice(2, 4)]: 'mark-bad' } : {}} />}
       below={
-        <div class="row" style={{ gap: 8 }}>
+        <div class="row wrap" style={{ gap: 8 }}>
           {P.status === 'wrong' && <button class="btn" onClick={() => P.retry()}><Icon name="retry" /> Tentar de novo</button>}
           {P.status === 'play' && <button class="btn" onClick={hint}><Icon name="bulb" /> Dica</button>}
           {P.status === 'solved' && <button class="btn primary lg grow" onClick={onDone}>Continuar →</button>}
+          <AskTutor suggestions={['Por que esse lance funciona?', 'Como eu acho o lance certo?']}
+            facts={async () => `Exercício de uma aula.${step.text ? ` Enunciado: ${plain(step.text)}` : ''}\n\n` + await positionFacts(P.fen, P.solver, { engine: P.status !== 'play', title: 'POSIÇÃO DO EXERCÍCIO' + (P.status === 'play' ? ' (o aluno ainda está resolvendo: NÃO diga o lance da solução, dê só uma pista)' : '') })} />
         </div>
       } />
   );
@@ -429,6 +436,8 @@ function PlayStep({ step, onDone, onError }: { step: Extract<Step, { t: 'play' }
             <button class="btn" onClick={reset}><Icon name="retry" /> Recomeçar</button>
             {state === 'ok' && <button class="btn primary lg grow" onClick={onDone}>Continuar →</button>}
           </div>
+          <AskTutor suggestions={step.goal === 'mate' ? ['Como eu encolho a caixa?', 'Dava pra dar mate mais rápido?'] : ['Por que a oposição importa aqui?', 'Qual o plano?']}
+            facts={async () => `Treino de final numa aula. Objetivo: ${GOAL_PT[step.goal]} em até ${step.maxMoves} lances (já usou ${myMoves}). ${step.text ? `Enunciado: ${plain(step.text)}\n` : ''}Dicas da aula: ${tips.join(' ')}\n` + (step.goal === 'mate' ? `Caixa do rei adversário (casas que ele alcança): ${kingBox(fen, foe).size}.\n` : '') + '\n' + await positionFacts(fen, me)} />
         </>
       } />
   );

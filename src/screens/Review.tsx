@@ -11,6 +11,8 @@ import { CLS_INFO, explainMistake, praise, mv, evalNum, evalWords, scoreOf, clas
 import { tutorEngine } from '../engine/engine';
 import { playUci } from '../chess/util';
 import { moveSound, sfx } from '../ui/sound';
+import { AskTutor } from '../ui/AskTutor';
+import { positionFacts, reviewFacts, movesText } from '../tutor/facts';
 
 const BAD: Cls[] = ['inaccuracy', 'mistake', 'blunder', 'miss'];
 
@@ -201,6 +203,14 @@ function ReviewInner({ rec }: { rec: GameRecord }) {
         </div>
         <div class="side-col">
           <Tutor msg={retry ? retryMsg : msg} />
+          <AskTutor
+            suggestions={['Onde eu errei mais?', 'Dava pra ganhar mais rápido?', 'O que eu devia ter jogado neste lance?']}
+            facts={async () => [
+              `Partida contra ${bot.name} (aluno de ${rec.color === 'w' ? 'brancas' : 'pretas'}). Resultado: ${resultText} — ${rec.reason}.`,
+              reviewFacts(rv, rec.color, rec.result, rec.reason),
+              movesText(rec.startFen, rec.moves),
+              await positionFacts(shownFen, rec.color, { lastMove: cur?.san, title: `Posição que o aluno está vendo agora (após o lance ${sel} de ${rv.moves.length}${cur ? `, ${cur.san}` : ''})` }),
+            ].join('\n\n')} />
           {graph}
           <MoveList sans={rv.moves.map((m) => m.san)} cur={sel - 1} onPick={(p) => { setRetry(null); setSel(p + 1); }} cls={rv.moves.map((m) => m.cls)} />
           <Summary rv={rv} userColor={rec.color} botName={bot.name} onPick={(cls) => { const m = rv.moves.find((x) => x.color === rec.color && x.cls === cls && x.ply + 1 > sel) ?? rv.moves.find((x) => x.color === rec.color && x.cls === cls); if (m) setSel(m.ply + 1); }} />

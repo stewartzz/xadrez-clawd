@@ -16,6 +16,8 @@ import { openingName } from '../data/openings';
 import { moveSound, sfx } from '../ui/sound';
 import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 import { say as voice, persona, mistakeLine } from '../tutor/persona';
+import { AskTutor } from '../ui/AskTutor';
+import { positionFacts, movesText } from '../tutor/facts';
 
 /** true enquanto a media query vale (ex.: tela larga de PC). */
 function useMedia(q: string) {
@@ -424,6 +426,15 @@ function GameInner({ cur }: { cur: CurrentGame }) {
           {!over && <button class="btn sm" onClick={offerDraw}>½ Empate</button>}
           {!over && <button class="btn sm" onClick={() => setConfirmResign(true)}><Icon name="flag" /> Desistir</button>}
         </div>
+        {(coach || over) && (
+          <AskTutor
+            suggestions={over ? ['O que decidiu a partida?', 'Onde eu podia ter jogado melhor?'] : ['Qual o plano aqui?', 'O que o bot está ameaçando?', 'Minha última jogada foi boa?']}
+            facts={async () => [
+              `Partida contra o bot ${bot.name} (${bot.elo}), ${cur.rated ? 'valendo Elo' : 'treino'}. ${over ? `Partida terminada: ${over.result} — ${over.reason}.` : 'Partida em andamento.'}`,
+              movesText(cur.startFen, moves),
+              await positionFacts(fen, me, { lastMove: g.sans[g.sans.length - 1] }),
+            ].join('\n\n')} />
+        )}
         <MoveList sans={g.sans} cur={view == null ? g.sans.length - 1 : view - 1} onPick={(p) => setView(p + 1 >= g.fens.length - 1 ? null : p + 1)} />
         <div class="row" style={{ justifyContent: 'space-between' }}>
           <span class="small muted">{cur.rated ? '🏆 Valendo Elo' : '🎓 Treino'}{cur.clock ? ` · ${cur.clock.base / 60000}+${cur.clock.inc / 1000}` : ''}</span>

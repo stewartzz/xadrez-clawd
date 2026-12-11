@@ -17,7 +17,9 @@ Sem anúncios, sem conta, funciona offline, e tem **modo online** para jogar com
 | **Puzzles** | Banco aberto do Lichess, com rating próprio (Glicko), treino por tema (garfo, cravada, mate em 2…), *Corrida* de 3 minutos e **Meus erros**: as posições onde você errou nas suas partidas voltam em repetição espaçada. |
 | **Trilha de 43 aulas** | Movimento das peças (com estrelas para coletar), como ler os lances (Cf3, Dxh6, O-O…), regras (roque, en passant, empates), mates básicos contra o motor, táticas, aberturas (Italiana, Londres, Siciliana, Caro-Kann…), finais (oposição, Lucena, Philidor) e estratégia. Todas as posições e soluções são validadas com o Stockfish. |
 | **Tabuleiro de análise** | Mova as peças livremente com o Stockfish 18 mostrando as 3 melhores linhas; cole FEN ou PGN (de qualquer site) e o Clawd comenta cada lance. |
-| **Progresso** | Elo com gráfico, atividade por dia, resultado contra cada bot, trajetória Peão → Cavalo → Bispo → Torre → Dama → Rei. Exporte/importe o progresso para levar do PC ao celular. |
+| **Progresso** | Elo com gráfico, atividade por dia, resultado contra cada bot, trajetória Peão → Cavalo → Bispo → Torre → Dama → Rei. Com conta, sincroniza sozinho; sem conta, dá para exportar/importar um arquivo. |
+| **Conta e progresso na nuvem** | *Ajustes → Conta*: crie uma conta só com **nome de usuário e senha** (sem e-mail) e o progresso (Elo, partidas, aulas, puzzles, skins) fica igual no PC e no celular. Jogou nos dois sem internet? Ao sincronizar, o jogo junta tudo, sem perder partidas. Sem conta, tudo continua funcionando só no aparelho. |
+| **Pergunte ao tutor (IA)** | Em partidas de treino, na análise e nas aulas, o botão *💬 Perguntar ao tutor* abre um chat: escreva qualquer dúvida (“dava pra dar mate mais rápido?”, “por que esse lance é ruim?”) e o Clawd responde com a personalidade escolhida. O jogo manda junto os fatos da posição e da partida calculados pelo Stockfish (lances legais, peças atacadas, mates perdidos), para a IA explicar sem inventar. Precisa de conta; não aparece em partidas valendo Elo antes do fim. |
 | **Modo escuro** | Botão 🌙/☀️ na barra lateral (no celular, no topo da tela inicial). Em **Ajustes → Tema** há também *Auto*, que segue o tema do sistema, inclusive no APK. |
 
 | Partida com tutor | Análise |
@@ -59,7 +61,17 @@ APK local (precisa do Android SDK): `npm run build && gradle -p android :app:ass
 ### Como o modo online funciona (sem servidor próprio)
 
 O site é estático, então as salas passam por brokers **MQTT públicos e gratuitos** (HiveMQ, EMQX e Mosquitto, via WebSocket seguro); a primeira letra do código diz em qual deles a sala está. Cada jogador publica o próprio estado como mensagem *retida* (`xadrezclawd/v1/r/<código>/s/<id>`: lances, tempo restante, propostas) e a partida é a junção dos dois estados, validada lance a lance com o chess.js. Por isso dá para fechar o app e voltar: o broker guarda tudo. O relógio de cada lado é contado no aparelho de quem joga; se alguém some com o relógio correndo, o outro reivindica a vitória no tempo. O cliente MQTT 3.1.1 é próprio e pequeno (`src/online/mqtt.ts`), e a lógica da sala está em `src/online/room.ts` (com testes em `tests/online.test.ts`).
-Como os brokers são públicos, não mande nada sensível pelas reações: elas são frases fixas justamente por isso.
+Como os brokers são públicos, não mande nada sensível pelo chat da sala.
+
+### Conta, sincronização e tutor com IA (Supabase)
+
+O site continua estático; a parte com servidor é um projeto **Supabase** (plano grátis):
+
+- `supabase/schema.sql`: a tabela `saves` (um JSON por conta, protegido por RLS: cada um só lê e grava o seu) e o limite diário de perguntas à IA. O login é por nome de usuário: o app usa `nome@xadrez-clawd.invalid` como e-mail (domínio que não existe), então ninguém precisa informar e-mail.
+- `src/sync/`: login, sincronização com controle de revisão (dois aparelhos salvando ao mesmo tempo não se apagam) e a junção dos saves (`merge.ts`, com testes).
+- `supabase/functions/tutor/`: a função que conversa com a API da Anthropic. A chave **fica só no servidor**: em *Supabase → Edge Functions → Secrets*, crie `ANTHROPIC_API_KEY`. Cada conta pode fazer 40 perguntas por dia, com um teto geral de 500 por dia (`ai_take`), para a conta da API não estourar. Os fatos que vão junto com a pergunta são montados em `src/tutor/facts.ts`.
+
+Para usar outro projeto Supabase, troque `SUPABASE_URL` e `SUPABASE_KEY` (a chave *publishable*, que é pública) em `src/sync/cloud.ts`, rode o `schema.sql` e publique a função (`supabase functions deploy tutor --no-verify-jwt`).
 
 ## Créditos e licenças
 
