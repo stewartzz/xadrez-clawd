@@ -1,7 +1,7 @@
 import { useCloud } from './ui/Account';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { useStore, update } from './store';
-import { useRoute, Icon, ToastHost, ThemeToggle } from './ui/common';
+import { useRoute, Icon, ToastHost, ThemeToggle, Modal } from './ui/common';
 import { Clawd } from './ui/pixel';
 import { setNotation, setWords } from './chess/util';
 import { rankFor } from './data/bots';
@@ -16,7 +16,7 @@ import { Progress } from './screens/Progress';
 import { SettingsScreen } from './screens/Settings';
 import { AnalysisBoard } from './screens/Analysis';
 import { Onboarding } from './screens/Onboarding';
-import { OnlineHome, OnlineRoomScreen } from './screens/Online';
+import { OnlineHome, OnlineRoomScreen, LookPicker } from './screens/Online';
 
 const NAV = [
   { path: '', label: 'Início', icon: 'home' },
@@ -40,6 +40,7 @@ function CloudBadge() {
 export function App() {
   const s = useStore();
   const route = useRoute();
+  const [lookOpen, setLookOpen] = useState(false);
   setNotation(s.settings.notation);
   setWords(s.settings.moveWords !== false);
 
@@ -83,10 +84,14 @@ export function App() {
   return (
     <div class={`shell${mini ? ' mini' : ''}`}>
       <nav class="nav">
-        <a class="brand" href="#/" style={{ background: 'none', boxShadow: 'none' }}>
-          <Clawd mood="idle" />
-          <span><b>Xadrez</b><small>COM O CLAWD</small></span>
-        </a>
+        <div class="brand-row">
+          <button type="button" class="brand-me" onClick={() => setLookOpen(true)} title="Seu Clawd: clique para mudar cor e acessório" aria-label="Editar o seu Clawd">
+            <Clawd mood="idle" color={s.online.color} acc={s.online.acc} />
+          </button>
+          <a class="brand" href="#/" style={{ background: 'none', boxShadow: 'none' }}>
+            <span><b>Xadrez</b><small>COM O CLAWD</small></span>
+          </a>
+        </div>
         {NAV.map((n) => (
           <a key={n.path} href={'#/' + n.path} class={active(n.path) ? 'on' : ''} title={mini ? n.label : undefined}>
             <span class="ni"><Icon name={n.icon} /></span><span class="nl">{n.label}</span>
@@ -113,6 +118,17 @@ export function App() {
           <a key={n.path} href={'#/' + n.path} class={activeTab(n.path) ? 'on' : ''}><Icon name={n.icon} />{n.label}</a>
         ))}
       </nav>
+      {lookOpen && (
+        <Modal onClose={() => setLookOpen(false)}>
+          <div class="look-modal">
+            <h3 style={{ marginBottom: 12 }}>Seu Clawd</h3>
+            <LookPicker />
+            <div class="row" style={{ justifyContent: 'flex-end', marginTop: 14 }}>
+              <button class="btn primary" onClick={() => setLookOpen(false)}>Pronto</button>
+            </div>
+          </div>
+        </Modal>
+      )}
       <ToastHost />
     </div>
   );

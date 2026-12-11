@@ -117,6 +117,14 @@ p { margin: 0; }
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; }
 .brand .clawd { width: 40px; height: 40px; }
+.brand-row { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; }
+.brand-row .brand { padding: 0; }
+.brand-me { flex: none; width: 46px; height: 46px; padding: 3px; border: 1px dashed transparent; border-radius: 12px; background: none; cursor: pointer; transition: border-color .15s, background .15s; }
+.brand-me .clawd { width: 100%; height: 100%; }
+.brand-me:hover, .brand-me:focus-visible { border-color: var(--line2); background: color-mix(in oklab, var(--line) 50%, transparent); }
+.shell.mini .brand-row { padding: 4px 0 14px; }
+.shell.mini .brand-row .brand { display: none; }
+.look-modal .look-card { box-shadow: none; border: 0; padding: 0; background: none; }
 .brand b { font-family: var(--serif); font-size: 21px; font-weight: 600; letter-spacing: -.02em; display: block; line-height: 1; }
 .brand small { font-family: var(--pixel2); font-size: 9px; color: var(--muted); letter-spacing: .04em; }
 .nav a, .nav .nav-item {
@@ -248,7 +256,14 @@ input:focus, textarea:focus, select:focus { outline: 2px solid color-mix(in okla
 .sq.mark-hint::before { background: rgba(106, 155, 204, .55); }
 .sq.mark-good::before { background: rgba(120, 160, 90, .6); }
 .sq.mark-bad::before { background: rgba(200, 70, 60, .5); }
-.sq.mark-target::before { box-shadow: inset 0 0 0 4px var(--clay); }
+.sq.mark-target::before {
+  /* casa apontada pelo instrutor: miolo dourado + anel escuro e anel claro, visível em casa clara ou escura e em qualquer tema */
+  background: rgba(231, 179, 60, .5);
+  box-shadow: inset 0 0 0 3px #141413, inset 0 0 0 6px rgba(255, 255, 255, .9);
+  animation: target-pulse 1.6s ease-in-out infinite;
+}
+@keyframes target-pulse { 50% { background: rgba(231, 179, 60, .25); } }
+@media (prefers-reduced-motion: reduce) { .sq.mark-target::before { animation: none; } }
 .sq.mark-blue::before { background: rgba(106, 155, 204, .35); }
 .sq.pulse::after { content: ''; position: absolute; inset: 6%; border: 3px solid var(--sky); border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { transform: scale(.85); opacity: .9; } 50% { transform: scale(1); opacity: .4; } }

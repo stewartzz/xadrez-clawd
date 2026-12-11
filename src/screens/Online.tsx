@@ -54,7 +54,7 @@ export function PlayTabs({ active }: { active: 'bots' | 'online' }) {
   );
 }
 
-function LookPicker() {
+export function LookPicker() {
   const s = useStore();
   const o = s.online;
   return (
