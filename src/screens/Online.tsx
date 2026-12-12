@@ -6,6 +6,7 @@ import type { Accessory } from '../data/bots';
 import { Board } from '../ui/Board';
 import { Tutor, appendMsg, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
+import { SKINS2 } from '../ui/skins2';
 import { Captured, Icon, Modal, MoveList, Seg, Switch, go, fmtClock, toast, useInterval, timeAgo } from '../ui/common';
 import { capturedPieces, moveText, playUci } from '../chess/util';
 import { userScore, recordOnlineGame, type Result } from '../chess/session';
@@ -61,7 +62,7 @@ export function LookPicker({ label = 'Seu nome na partida' }: { label?: string }
   const o = s.online;
   return (
     <div class="card look-card">
-      <div class="look-preview"><Clawd color={o.color} acc={o.acc} mood="happy" /></div>
+      <div class="look-preview"><Clawd color={o.color} acc={o.acc} mood="happy" fit="auto" /></div>
       <div class="grow" style={{ minWidth: 0 }}>
         <label class="small muted" for="on-name">{label}</label>
         <input id="on-name" type="text" maxLength={24} value={s.name} placeholder="Jogador" onInput={(e) => { const v = (e.target as HTMLInputElement).value; update((st) => { st.name = v; }); }} />
@@ -73,6 +74,14 @@ export function LookPicker({ label = 'Seu nome na partida' }: { label?: string }
           {LOOK_ACCS.map((a) => (
             <button key={a} class={`acc-btn${o.acc === a ? ' on' : ''}`} aria-label={a === 'none' ? 'sem acessório' : a} onClick={() => update((st) => { st.online.acc = a; })}>
               <Clawd color={o.color} acc={a} />
+            </button>
+          ))}
+        </div>
+        <div class="skin-group">Coleção nova</div>
+        <div class="acc-row">
+          {SKINS2.map((k) => (
+            <button key={k.id} class={`acc-btn${o.acc === k.id ? ' on' : ''}`} title={k.n} aria-label={k.n} onClick={() => update((st) => { st.online.acc = k.id; })}>
+              <Clawd color={o.color} acc={k.id} fit />
             </button>
           ))}
         </div>
@@ -146,7 +155,7 @@ export function OnlineHome() {
 
       {o.room && (
         <div class="card row wrap" style={{ marginTop: 16, borderColor: 'var(--clay)' }}>
-          <span style={{ width: 40, height: 40 }}><Clawd color={o.color} acc={o.acc} mood="think" /></span>
+          <span style={{ width: 40, height: 40 }}><Clawd color={o.color} acc={o.acc} mood="think" fit="auto" /></span>
           <span class="grow">Você está na sala <b class="mono">{showCode(o.room)}</b>.</span>
           <button class="btn primary" onClick={() => go('online/' + o.room)}>Voltar para a sala</button>
           <button class="btn ghost" onClick={() => update((st) => { st.online.room = null; })}>Esquecer</button>
@@ -197,7 +206,7 @@ export function OnlineHome() {
                   const who = full ? e.players! : [e.host];
                   return (
                     <div class="item" key={e.code}>
-                      <span class="lobby-avs">{who.map((p) => <span key={p.id}><Clawd color={p.look.color} acc={p.look.acc} /></span>)}</span>
+                      <span class="lobby-avs">{who.map((p) => <span key={p.id}><Clawd color={p.look.color} acc={p.look.acc} fit="auto" /></span>)}</span>
                       <span class="grow" style={{ minWidth: 0 }}>
                         {full ? <><b>{e.players![0].name}</b> <span class="muted small">x</span> <b>{e.players![1].name}</b></> : <><b>{e.host.name}</b> <span class="muted small mono">{e.host.rating}</span></>}<br />
                         <span class="small muted">{tcLabel(e.tc)} · {full ? 'jogando agora' : `esperando · você de ${e.color === 'w' ? 'brancas' : e.color === 'b' ? 'pretas' : 'cor aleatória'}`} · <span class="mono">{showCode(e.code)}</span></span>
@@ -520,7 +529,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
     const t = snap.clock ? Room.remaining(snap.clock, color) : null;
     return (
       <div class="player-bar">
-        <div class="avatar"><Clawd color={p?.look.color} acc={p?.look.acc} mood={res ? 'idle' : game.turn === color ? 'think' : 'idle'} /></div>
+        <div class="avatar"><Clawd color={p?.look.color} acc={p?.look.acc} mood={res ? 'idle' : game.turn === color ? 'think' : 'idle'} fit="auto" /></div>
         <div class="grow">
           <div class="pname">
             {p?.id === snap.me.id ? `${p.name} (você)` : p?.name ?? '…'}<small>{p?.rating}</small>

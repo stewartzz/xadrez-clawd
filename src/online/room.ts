@@ -98,9 +98,11 @@ export function colorOf(meta: Meta, id: string, g: number): 'w' | 'b' | null {
 
 const isStr = (x: unknown, max = 200): x is string => typeof x === 'string' && x.length <= max;
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
-const ACCS = ['none', 'sprout', 'bow', 'cap', 'glasses', 'headband', 'beret', 'hat', 'monocle', 'tophat', 'crown', 'halo', 'visor', 'mustache', 'gentleman', 'sunglasses', 'bowtie', 'santa', 'wizard', 'grad', 'headphones', 'pirate', 'viking', 'chef'];
+// qualquer id curto de acessório: um que esta versão não conhece aparece como "sem acessório"
+// (assim uma skin nova de quem atualizou não impede de jogar com quem ainda não atualizou)
+const okAcc = (a: unknown) => isStr(a, 24) && /^[a-z][a-z0-9-]*$/.test(a);
 function okPlayer(p: any): p is Player {
-  return !!p && isStr(p.id, 40) && isStr(p.name, 40) && isNum(p.rating) && !!p.look && isStr(p.look.color, 7) && /^#[0-9a-fA-F]{6}$/.test(p.look.color) && ACCS.includes(p.look.acc)
+  return !!p && isStr(p.id, 40) && isStr(p.name, 40) && isNum(p.rating) && !!p.look && isStr(p.look.color, 7) && /^#[0-9a-fA-F]{6}$/.test(p.look.color) && okAcc(p.look.acc)
     && (p.acct === undefined || (isStr(p.acct, 24) && /^[0-9a-f]+$/.test(p.acct)));
 }
 function okTc(t: any): t is TC | null { return t === null || (t && isNum(t.base) && isNum(t.inc) && t.base > 0 && t.base <= 3 * 3600e3 && t.inc >= 0 && t.inc <= 60e3); }

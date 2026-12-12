@@ -70,14 +70,14 @@ export function AskTutor({ facts, placeholder = 'Ex.: por que isso é mate? dava
               <div key={i}>
                 <div class="chat-line mine"><span class="chat-text">{x.q}</span></div>
                 <div class={`ask-answer${x.err ? ' err' : ''}`}>
-                  <span class="ask-avatar"><Clawd mood={x.err ? 'sad' : 'happy'} color={look.color} acc={look.acc} face={look.face} /></span>
+                  <span class="ask-avatar"><Clawd mood={x.err ? 'sad' : 'happy'} color={look.color} acc={look.acc} face={look.face} fit="auto" /></span>
                   <span class="chat-text">{x.err ? x.a : rich(x.a)}</span>
                 </div>
               </div>
             ))}
             {busy && (
               <div class="ask-answer">
-                <span class="ask-avatar"><Clawd mood="think" talking color={look.color} acc={look.acc} face={look.face} /></span>
+                <span class="ask-avatar"><Clawd mood="think" talking color={look.color} acc={look.acc} face={look.face} fit="auto" /></span>
                 <span class="chat-text"><span class="thinking"><i /><i /><i /></span></span>
               </div>
             )}

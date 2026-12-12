@@ -13,6 +13,7 @@ import { PERSONAS, persona, tutorLook, savedSkin } from '../tutor/persona';
 import type { Accessory } from '../data/bots';
 import { mv } from '../tutor/explain';
 import { LOOK_COLORS } from './Online';
+import { SKINS2 } from '../ui/skins2';
 
 const SKINS: { a: Accessory; n: string }[] = [
   { a: 'none', n: 'sem acessório' }, { a: 'gentleman', n: 'monóculo e bigode' }, { a: 'mustache', n: 'bigode' }, { a: 'monocle', n: 'monóculo' },
@@ -22,6 +23,8 @@ const SKINS: { a: Accessory; n: string }[] = [
   { a: 'cap', n: 'boné' }, { a: 'beret', n: 'boina' }, { a: 'crown', n: 'coroa' }, { a: 'halo', n: 'auréola' },
   { a: 'headband', n: 'faixa' }, { a: 'bow', n: 'laço' }, { a: 'sprout', n: 'brotinho' }, { a: 'visor', n: 'visor' },
 ];
+const SKINS_NEW: { a: Accessory; n: string }[] = SKINS2.map((k) => ({ a: k.id, n: k.n }));
+const ALL_SKINS = [...SKINS, ...SKINS_NEW];
 // posição antes do lance da dama: o preview anima Dd1-h5 quando a velocidade muda
 const PREVIEW_BEFORE = 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 4 4';
 
@@ -173,7 +176,7 @@ export function SettingsScreen() {
           <div class="skin-stage">
             <span class="skin-big"><Clawd mood="happy" color={draft.color} acc={draft.acc} face={p.face} /></span>
             <b>{p.name}</b>
-            <small>{SKINS.find((k) => k.a === draft.acc)?.n ?? ''}</small>
+            <small>{ALL_SKINS.find((k) => k.a === draft.acc)?.n ?? ''}</small>
             <div class="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button class="btn primary sm" disabled={!dirty} onClick={() => { update((x) => { x.settings.skins = { ...(x.settings.skins || {}), [p.id]: { acc: draft.acc, color: draft.color } }; }); toast(`Skin do ${p.name} salva!`); }}>Salvar skin</button>
               <button class="btn sm" disabled={!custom && !dirty} onClick={() => { update((x) => { const k = { ...(x.settings.skins || {}) }; delete k[p.id]; x.settings.skins = k; }); setDraft({ acc: p.acc, color: p.color }); }}>Padrão</button>
@@ -182,13 +185,18 @@ export function SettingsScreen() {
           </div>
           <div class="grow" style={{ minWidth: 0 }}>
             <div class="lbl" style={{ marginBottom: 8 }}><b>Skin do {p.name}</b><small> · cada personalidade guarda a sua</small></div>
-            <div class="skin-row">
-              {SKINS.map((k) => (
-                <button key={k.a} class={`acc-btn${draft.acc === k.a ? ' on' : ''}`} title={k.n} aria-label={k.n} onClick={() => setDraft({ ...draft, acc: k.a })}>
-                  <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} />
-                </button>
-              ))}
-            </div>
+            {[['Clássicas', SKINS], [`Coleção nova (${SKINS_NEW.length})`, SKINS_NEW]].map(([title, list]) => (
+              <div key={title as string}>
+                <div class="skin-group">{title as string}</div>
+                <div class="skin-row">
+                  {(list as typeof SKINS).map((k) => (
+                    <button key={k.a} class={`acc-btn${draft.acc === k.a ? ' on' : ''}`} title={k.n} aria-label={k.n} onClick={() => setDraft({ ...draft, acc: k.a })}>
+                      <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} fit={title !== 'Clássicas'} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
             <div class="lbl" style={{ margin: '14px 0 8px' }}><b>Cor</b></div>
             <div class="swatches">
               {[p.color, ...LOOK_COLORS.filter((c) => c.toLowerCase() !== p.color.toLowerCase()), '#D9483B', '#A07A4E', '#E7B33C', '#3D3D3A'].filter((c, i, a) => a.indexOf(c) === i).map((c) => (

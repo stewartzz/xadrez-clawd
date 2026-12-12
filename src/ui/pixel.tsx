@@ -1,8 +1,9 @@
 import type { Accessory } from '../data/bots';
 import type { Face } from '../tutor/persona';
+import { SKIN2, type Skin2Id } from './skins2';
 
 /** Desenha pixel art a partir de linhas de texto. Cada caractere é uma cor da paleta ('.' = vazio). */
-export function pixelRects(rows: string[], palette: Record<string, string>, ox = 0, oy = 0) {
+export function pixelRects(rows: readonly string[], palette: Readonly<Record<string, string>>, ox = 0, oy = 0) {
   const out: preact.JSX.Element[] = [];
   rows.forEach((row, y) => {
     let x = 0;
@@ -105,7 +106,7 @@ const MIC = { x: 11, y: 13, rows: [
 const GOLD = { G: '#E7B33C', g: '#FFE27A', d: '#B98A1E' };
 const INKS = { K: '#1B1A19', k: '#45423E' };
 
-const ACC: Record<Exclude<Accessory, 'none'>, { rows: string[]; pal: Record<string, string>; front?: boolean; hi?: boolean }> = {
+const ACC: Record<Exclude<Accessory, 'none' | Skin2Id>, { rows: string[]; pal: Record<string, string>; front?: boolean; hi?: boolean }> = {
   monocle: { rows: hiRows([RING, CHAIN]), pal: GOLD, front: true, hi: true },
   mustache: { rows: hiRows([STACHE]), pal: INKS, front: true, hi: true },
   gentleman: { rows: hiRows([STACHE, RING, CHAIN]), pal: { ...GOLD, ...INKS }, front: true, hi: true },
@@ -133,21 +134,31 @@ const ACC: Record<Exclude<Accessory, 'none'>, { rows: string[]; pal: Record<stri
   visor: { rows: [E, E, E, E, E, '..VVVVVVVVVV..', '..VvvVVVVvvV..'], pal: { V: '#1F1E1D', v: '#E8957A' }, front: true },
 };
 
-export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = 'normal', talking = false, class: cls = '', title }: {
-  mood?: Mood; color?: string; acc?: Accessory; face?: Face; talking?: boolean; class?: string; title?: string;
+export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = 'normal', talking = false, fit = false, class: cls = '', title }: {
+  /** fit: enquadra também chapéus altos e capas largas (para avatares pequenos); 'auto' só quando a skin é da coleção nova */
+  mood?: Mood; color?: string; acc?: Accessory; face?: Face; talking?: boolean; fit?: boolean | 'auto'; class?: string; title?: string;
 }) {
   const shade = 'rgba(0,0,0,.14)';
-  const a = acc !== 'none' ? ACC[acc] : null;
+  // acessório desconhecido (de uma versão mais nova do jogo) aparece como "sem acessório"
+  const a = acc !== 'none' ? (ACC as Record<string, (typeof ACC)[keyof typeof ACC] | undefined>)[acc] : undefined;
+  const s2 = SKIN2[acc];
+  const pal = s2 && Object.fromEntries(Object.entries(s2.p).map(([k, v]) => [k, v === 'BODY' ? color : v]));
+  const layer = (l: { x: number; y: number; r: readonly string[] }) => <g class="acc" transform="scale(.5)">{pixelRects(l.r, pal!, l.x, l.y)}</g>;
   const armsUp = mood === 'cheer';
   return (
-    <svg viewBox="0 -1 14 14" overflow="visible" shape-rendering="crispEdges" class={`clawd mood-${mood}${talking ? ' talking' : ''} ${cls}`} role="img" aria-label={title ?? 'Clawd'}>
+    <svg viewBox={(fit === 'auto' ? s2 : fit) ? '-3 -4.5 20 18' : '0 -1 14 14'} overflow="visible" shape-rendering="crispEdges" class={`clawd mood-${mood}${talking ? ' talking' : ''} ${cls}`} role="img" aria-label={title ?? 'Clawd'}>
       <g class="clawd-body">
         {a && !a.front && <g class="acc">{pixelRects(a.rows, a.pal)}</g>}
-        {pixelRects(BODY, { X: color }, 0, 4)}
-        <rect x="2" y="10" width="10" height="1" fill={shade} />
-        <g class={`arm l${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 0, armsUp ? 5 : 7)}</g>
-        <g class={`arm r${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 12, armsUp ? 5 : 7)}</g>
-        <g class="eyes">{pixelRects(eyes(mood, face), { X: INK }, 0, 4)}</g>
+        {!s2?.h && <>
+          {pixelRects(BODY, { X: color }, 0, 4)}
+          <rect x="2" y="10" width="10" height="1" fill={shade} />
+          <g class={`arm l${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 0, armsUp ? 5 : 7)}</g>
+          <g class={`arm r${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 12, armsUp ? 5 : 7)}</g>
+        </>}
+        {s2 && !s2.f && layer(s2)}
+        <g class="eyes" style={s2?.ey ? { transformOrigin: `7px ${9.5 + s2.ey}px` } : undefined}>{pixelRects(eyes(mood, face), { X: INK }, 0, 4 + (s2?.ey ?? 0))}</g>
+        {s2 && s2.f && layer(s2)}
+        {s2?.fr && layer(s2.fr)}
         {a && a.front && <g class="acc" transform={a.hi ? 'scale(.5)' : undefined}>{pixelRects(a.rows, a.pal)}</g>}
         {mood === 'sad' && <rect class="drop" x="12" y="4" width="1" height="2" fill="#7FB2D9" />}
         {mood === 'shock' && <g class="bang">{pixelRects(['X', 'X', '.', 'X'], { X: '#D9483B' }, 13, 0)}</g>}

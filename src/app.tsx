@@ -89,7 +89,7 @@ export function App() {
       <nav class="nav">
         <div class="brand-row">
           <button type="button" class="brand-me" onClick={() => setLookOpen(true)} title="Seu Clawd: clique para mudar cor e acessório" aria-label="Editar o seu Clawd">
-            <Clawd mood="idle" color={s.online.color} acc={s.online.acc} />
+            <Clawd mood="idle" color={s.online.color} acc={s.online.acc} fit="auto" />
           </button>
           <a class="brand" href="#/" style={{ background: 'none', boxShadow: 'none' }}>
             <span><b>Xadrez</b><small>COM O CLAWD</small></span>
