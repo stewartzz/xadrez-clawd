@@ -60,6 +60,10 @@ export interface GameRecord {
   clock?: { base: number; inc: number };
   /** partida online: quem foi o adversário (botId fica "online") */
   online?: { code: string; name: string; rating: number; color: string; acc: Accessory };
+  /** salva para sempre: fica fora da lixeira automática */
+  keep?: boolean;
+  /** quando `keep` mudou (na junção entre aparelhos, vale a mudança mais recente) */
+  keepAt?: number;
 }
 
 export interface ReviewCache {
@@ -109,6 +113,8 @@ export interface State {
   mistakes: MistakeCard[]; // posições dos seus erros para treinar
   settings: Settings;
   rushBest: number;
+  /** partidas apagadas: id → quando (para a sincronização não trazer de volta) */
+  trash?: Record<string, number>;
   online: OnlineProfile;
   /** quando este save foi gravado pela última vez (para a sincronização) */
   savedAt?: number;
@@ -140,8 +146,58 @@ function load(): State {
     if (!raw) return fresh();
     const s = JSON.parse(raw);
     const base = fresh();
-    return { ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) }, online: { ...base.online, ...(s.online || {}) } };
+    return recycle({ ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) }, online: { ...base.online, ...(s.online || {}) } });
   } catch { return fresh(); }
+}
+
+// ------------------------------------------------------------ lixeira das partidas
+
+/** Partidas não salvas somem depois de tantos dias. */
+export const RECYCLE_DAYS = 30;
+const DAY = 86_400_000;
+/** Quanto tempo a lixeira lembra de uma partida apagada (para outro aparelho não trazer de volta). */
+const TRASH_MEMORY = 60 * DAY;
+export const MAX_GAMES = 300;
+
+/** Desde quando conta o prazo da lixeira: a data da partida, ou quando ela saiu dos salvos. */
+const since = (g: GameRecord) => Math.max(g.date, g.keepAt ?? 0);
+/** Dias até a partida ir para a lixeira (0 = hoje); null = salva para sempre. */
+export function daysLeft(g: GameRecord, now = Date.now()): number | null {
+  return g.keep ? null : Math.max(0, Math.ceil((since(g) + RECYCLE_DAYS * DAY - now) / DAY));
+}
+
+/** Tira do histórico as partidas vencidas (e as apagadas em outro aparelho). Muda `s` e devolve `s`. */
+export function recycle(s: State, now = Date.now()): State {
+  const trash = s.trash ?? {};
+  for (const [id, t] of Object.entries(trash)) if (now - t > TRASH_MEMORY) delete trash[id];
+  let games = s.games.filter((g) => !trash[g.id] && (g.keep || now - since(g) <= RECYCLE_DAYS * DAY));
+  // limite de tamanho: sai primeiro a mais antiga que não está salva
+  if (games.length > MAX_GAMES) {
+    const kept = games.filter((g) => g.keep).length;
+    let room = Math.max(0, MAX_GAMES - kept);
+    games = games.filter((g) => g.keep || room-- > 0);
+  }
+  if (games.length !== s.games.length) s.games = games;
+  if (s.trash || Object.keys(trash).length) s.trash = trash;
+  return s;
+}
+
+/** Apaga partidas do histórico (e avisa os outros aparelhos pela lixeira). */
+export function deleteGames(ids: string[]) {
+  if (!ids.length) return;
+  const set = new Set(ids), now = Date.now();
+  update((s) => {
+    s.trash = { ...(s.trash ?? {}) };
+    for (const id of ids) s.trash[id] = now;
+    s.games = s.games.filter((g) => !set.has(g.id));
+  });
+}
+
+/** Liga/desliga "salvar para sempre". */
+export function setKeep(id: string, keep: boolean) {
+  update((s) => {
+    s.games = s.games.map((g) => (g.id === id ? { ...g, keep, keepAt: Date.now() } : g));
+  });
 }
 
 let state: State = load();
@@ -175,7 +231,7 @@ export function update(fn: (s: State) => void) {
 export function save(quiet = false) {
   try {
     // não deixa o armazenamento crescer sem limite
-    if (state.games.length > 300) state.games = state.games.slice(0, 300);
+    recycle(state);
     if (state.puzzleHistory.length > 3000) state.puzzleHistory = state.puzzleHistory.slice(-3000);
     if (!quiet) state.savedAt = Date.now();
     localStorage.setItem(KEY, JSON.stringify(state));

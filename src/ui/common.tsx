@@ -58,6 +58,9 @@ const ICONS: Record<string, string[]> = {
   target: ['..XXXXX..', '.X.....X.', 'X..XXX..X', 'X.X...X.X', 'X.X.X.X.X', 'X.X...X.X', 'X..XXX..X', '.X.....X.', '..XXXXX..'],
   sun: ['....X....', '.X.....X.', '...XXX...', '..XXXXX..', 'X.XXXXX.X', '..XXXXX..', '...XXX...', '.X.....X.', '....X....'],
   globe: ['..XXXXX..', '.X..X..X.', 'X..X.X..X', 'XXXXXXXXX', 'X..X.X..X', 'XXXXXXXXX', 'X..X.X..X', '.X..X..X.', '..XXXXX..'],
+  pin: ['XXXXXXX', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', 'XXX.XXX', 'XX...XX', 'X.....X'],
+  pinOff: ['XXXXXXX', 'X.....X', 'X.....X', 'X.....X', 'X.....X', 'X..X..X', 'X.X.X.X', 'XX...XX'],
+  trash: ['..XXX..', 'XXXXXXX', '.......', '.XXXXX.', '.X.X.X.', '.X.X.X.', '.X.X.X.', '.XXXXX.'],
   moon: ['...XXX...', '.XXXX..X.', '.XXX..XXX', 'XXXX...X.', 'XXXX.....', 'XXXXX...X', '.XXXXXXXX', '.XXXXXXX.', '...XXX...'],
 };
 export function Icon({ name, class: cls }: { name: keyof typeof ICONS | string; class?: string }) {

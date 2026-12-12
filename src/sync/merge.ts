@@ -2,7 +2,7 @@
 // Regras: listas viram a união (sem repetir), contadores e estrelas ficam com o maior valor,
 // e o que é "estado atual" (rating, ajustes, partida em andamento) vem do save mais recente.
 
-import type { State, GameRecord, PuzzleAttempt, MistakeCard } from '../store';
+import { recycle, type State, type GameRecord, type PuzzleAttempt, type MistakeCard } from '../store';
 
 /** Quando o save foi mexido pela última vez (marcado a cada gravação local). */
 export const stampOf = (s: Partial<State>) => (typeof s.savedAt === 'number' ? s.savedAt : 0);
@@ -35,9 +35,17 @@ export function mergeSaves(local: State, remote: Partial<State> | null | undefin
   const r = remote as State;
   const newer = stampOf(r) > stampOf(local) ? r : local;
 
-  const games = unionBy<GameRecord>(local.games, r.games, (g) => g.id, (x, y) => (y.review && !x.review) || (y.accuracy != null && x.accuracy == null) ? y : x)
-    .sort((x, y) => y.date - x.date)
-    .slice(0, 300);
+  // partidas apagadas em qualquer um dos dois: a lixeira é a união (vale a data mais recente)
+  const trash: Record<string, number> = { ...(local.trash ?? {}) };
+  for (const [id, t] of Object.entries(r.trash ?? {})) if (typeof t === 'number') trash[id] = Math.max(trash[id] ?? 0, t);
+  const games = unionBy<GameRecord>(local.games, r.games, (g) => g.id, (x, y) => {
+    const base = (y.review && !x.review) || (y.accuracy != null && x.accuracy == null) ? y : x;
+    // "salvar para sempre": vale a mudança mais recente
+    const k = (y.keepAt ?? 0) > (x.keepAt ?? 0) ? y : x;
+    return k.keepAt ? { ...base, keep: k.keep, keepAt: k.keepAt } : base;
+  })
+    .filter((g) => !trash[g.id])
+    .sort((x, y) => y.date - x.date);
   const puzzleHistory = unionBy<PuzzleAttempt>(local.puzzleHistory, r.puzzleHistory, (p) => `${p.id}@${p.date}`)
     .sort((x, y) => x.date - y.date)
     .slice(-3000);
@@ -51,7 +59,7 @@ export function mergeSaves(local: State, remote: Partial<State> | null | undefin
   const lessons: Record<string, number> = { ...(local.lessons || {}) };
   for (const [k, v] of Object.entries(r.lessons || {})) lessons[k] = Math.max(lessons[k] ?? 0, v);
 
-  return {
+  return recycle({
     ...local,
     name: local.name || r.name || '',
     onboarded: local.onboarded || !!r.onboarded,
@@ -73,7 +81,8 @@ export function mergeSaves(local: State, remote: Partial<State> | null | undefin
     rushBest: Math.max(local.rushBest || 0, r.rushBest || 0),
     online: { ...local.online, ...(newer === r && r.online ? { color: r.online.color, acc: r.online.acc } : {}) },
     savedAt: Math.max(stampOf(local), stampOf(r)),
-  };
+    trash,
+  });
 }
 
 /** O que vai para a nuvem: sem a parte que é só deste aparelho. */

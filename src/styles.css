@@ -880,3 +880,16 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .onb-steps span.on { color: var(--ink); border-color: var(--clay); }
 .onb-steps span.on i { background: var(--clay); color: #fff; }
 .onb-steps span.done i { background: var(--olive); color: #fff; }
+
+/* histórico: salvar para sempre / apagar */
+.games-head { margin: 28px 0 10px; gap: 10px; align-items: center; }
+.games-head h2 { margin: 0; }
+.list .item .keep-btn, .list .item .del-btn { width: 36px; height: 36px; padding: 0; flex: none; color: var(--muted); }
+.list .item .keep-btn.on { color: var(--clay); }
+.list .item .del-btn:hover { color: var(--red); }
+.keep-btn .icon, .del-btn .icon { width: 15px; height: 15px; }
+.btn.sm.on { border-color: var(--clay); color: var(--clay-d); }
+.kept { color: var(--clay-d); font-weight: 600; }
+.icon.inline { width: 11px; height: 12px; vertical-align: -1px; display: inline-block; }
+.review-top { gap: 8px; align-items: center; margin-bottom: 6px; }
+.review-top .back-link { margin: 0; }

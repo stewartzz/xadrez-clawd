@@ -50,7 +50,9 @@ export function recordOnlineGame(o: {
   opp: { name: string; rating: number; look: { color: string; acc: Accessory } }; tc: { base: number; inc: number } | null;
 }): string {
   const id = `on-${o.code}-${o.g}`;
-  if (getState().games.some((x) => x.id === id)) return id;
+  const st = getState();
+  // já guardada, ou apagada pelo jogador (não volta ao reabrir a sala)
+  if (st.games.some((x) => x.id === id) || st.trash?.[id]) return id;
   const rec: GameRecord = {
     id, date: Date.now(), botId: 'online', botElo: o.opp.rating, color: o.color, startFen: START_FEN, moves: [...o.moves],
     result: o.result, reason: o.reason, rated: false, clock: o.tc ? { base: o.tc.base, inc: o.tc.inc } : undefined,

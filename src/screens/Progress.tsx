@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { useStore, streakDays, type State } from '../store';
+import { useStore, streakDays, deleteGames, RECYCLE_DAYS, type State } from '../store';
 import { BOTS, botById, RANKS, rankFor } from '../data/bots';
 import { CHAPTERS } from '../data/lessons';
-import { go, Seg, Icon, timeAgo, useWidth } from '../ui/common';
+import { go, Seg, Icon, Modal, timeAgo, toast, useWidth } from '../ui/common';
+import { KeepButton, DeleteButton, leftText } from '../ui/GameKeep';
 import { Clawd } from '../ui/pixel';
 import { Tutor } from '../ui/Tutor';
 import { userScore, opponentOf } from '../chess/session';
@@ -47,6 +48,8 @@ export function Progress() {
   const [range, setRange] = useState<Range>(0);
   const [table, setTable] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [askAll, setAskAll] = useState(false);
+  const unkept = s.games.filter((g) => !g.keep).length;
 
   const all = useMemo(() => seriesPoints(s, which), [s.ratingHistory, s.puzzleHistory, which]);
   const pts = useMemo(() => (range ? all.filter((p) => p.t >= Date.now() - range * DAY) : all), [all, range]);
@@ -175,7 +178,21 @@ export function Progress() {
         </div>
       </div>
 
-      <h2 style={{ margin: '28px 0 12px' }}>Partidas</h2>
+      <div class="row wrap games-head">
+        <h2 class="grow">Partidas</h2>
+        {unkept > 0 && <button class="btn sm ghost" onClick={() => setAskAll(true)}><Icon name="trash" /> Apagar as não salvas ({unkept})</button>}
+      </div>
+      {s.games.length > 0 && <p class="small muted" style={{ margin: '-4px 0 12px' }}>Partidas com mais de {RECYCLE_DAYS} dias vão sozinhas para a lixeira. Toque em <Icon name="pinOff" class="icon inline" /> para salvar uma para sempre.</p>}
+      {askAll && (
+        <Modal onClose={() => setAskAll(false)}>
+          <h3>Apagar {unkept} {unkept === 1 ? 'partida não salva' : 'partidas não salvas'}?</h3>
+          <p class="muted" style={{ margin: '8px 0 16px' }}>As salvas para sempre ({s.games.length - unkept}) ficam. Elas saem do histórico em todos os seus aparelhos; seu Elo e o gráfico não mudam.</p>
+          <div class="row" style={{ justifyContent: 'flex-end' }}>
+            <button class="btn ghost" onClick={() => setAskAll(false)}>Cancelar</button>
+            <button class="btn primary" onClick={() => { setAskAll(false); deleteGames(s.games.filter((g) => !g.keep).map((g) => g.id)); toast('Partidas apagadas.'); }}>Apagar</button>
+          </div>
+        </Modal>
+      )}
       {s.games.length === 0 ? <div class="empty">Suas partidas aparecem aqui, prontas para análise.</div> : (
         <div class="list">
           {(showAll ? s.games : s.games.slice(0, 15)).map((g) => {
@@ -188,10 +205,11 @@ export function Progress() {
                 <span style={{ width: 34, height: 34, flex: 'none' }}><Clawd color={b.color} acc={b.acc} /></span>
                 <div class="grow">
                    <b>{b.name}</b> <span class="muted small">({b.elo}){b.online ? ' · online' : ''} · {g.color === 'w' ? 'brancas' : 'pretas'} · {g.reason}</span>
-                  <div class="small muted">{timeAgo(g.date)} · {Math.ceil(g.moves.length / 2)} lances{g.accuracy != null ? ` · precisão ${g.accuracy.toFixed(0)}%` : ''}</div>
+                  <div class="small muted">{timeAgo(g.date)} · {Math.ceil(g.moves.length / 2)} lances{g.accuracy != null ? ` · precisão ${g.accuracy.toFixed(0)}%` : ''} · <span class={g.keep ? 'kept' : ''}>{leftText(g)}</span></div>
                 </div>
                 {d != null && <span class="mono small" style={{ color: d > 0 ? 'var(--olive)' : d < 0 ? 'var(--red)' : 'var(--muted)' }}>{d > 0 ? '+' : ''}{d}</span>}
-                <Icon name="search" />
+                <KeepButton g={g} compact />
+                <DeleteButton g={g} compact />
               </div>
             );
           })}

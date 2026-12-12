@@ -12,6 +12,7 @@ import { tutorEngine } from '../engine/engine';
 import { playUci } from '../chess/util';
 import { moveSound, sfx } from '../ui/sound';
 import { AskTutor } from '../ui/AskTutor';
+import { KeepButton, DeleteButton, leftText } from '../ui/GameKeep';
 import { positionFacts, reviewFacts, movesText } from '../tutor/facts';
 
 const BAD: Cls[] = ['inaccuracy', 'mistake', 'blunder', 'miss'];
@@ -173,7 +174,13 @@ function ReviewInner({ rec }: { rec: GameRecord }) {
 
   return (
     <div>
-      <button class="back-link" onClick={() => history.length > 1 ? history.back() : go('progresso')}>← voltar</button>
+      <div class="row wrap review-top">
+        <button class="back-link" onClick={() => history.length > 1 ? history.back() : go('progresso')}>← voltar</button>
+        <span class="grow" />
+        <span class={`small ${rec.keep ? 'kept' : 'muted'}`}>{leftText(rec)}</span>
+        <KeepButton g={rec} />
+        <DeleteButton g={rec} onDone={() => go('progresso')} />
+      </div>
       <div class="game-layout">
         <div class="board-col">
           <div class="player-bar">
