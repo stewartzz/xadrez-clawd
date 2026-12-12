@@ -13,9 +13,9 @@ const STATUS: Record<string, string> = {
   syncing: 'sincronizando…', ok: 'sincronizado', offline: 'sem internet: sincroniza quando voltar', error: 'erro ao sincronizar', off: 'desconectado',
 };
 
-export function AccountCard({ compact = false, onDone }: { compact?: boolean; onDone?: () => void }) {
+export function AccountCard({ compact = false, onDone, start = 'in' }: { compact?: boolean; onDone?: () => void; start?: 'in' | 'up' }) {
   const c = useCloud();
-  const [mode, setMode] = useState<'in' | 'up'>('in');
+  const [mode, setMode] = useState<'in' | 'up'>(start);
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [pass2, setPass2] = useState('');

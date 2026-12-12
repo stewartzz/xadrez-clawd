@@ -867,3 +867,11 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .seat-rows { display: grid; gap: 8px; }
 .seat-rows label { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; font-size: 14px; }
 .seat-select { width: 100%; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); font: inherit; }
+
+/* primeira vez: passos Conta → Nick → Nível */
+.onb-steps { display: flex; gap: 6px; flex-wrap: wrap; margin: -6px 0 16px; }
+.onb-steps span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); padding: 4px 10px 4px 4px; border-radius: 999px; border: 1px solid var(--line); }
+.onb-steps i { font-style: normal; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--line); color: var(--ink); font-size: 11px; font-weight: 700; }
+.onb-steps span.on { color: var(--ink); border-color: var(--clay); }
+.onb-steps span.on i { background: var(--clay); color: #fff; }
+.onb-steps span.done i { background: var(--olive); color: #fff; }

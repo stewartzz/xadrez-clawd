@@ -1,7 +1,7 @@
 # ♟️ Xadrez com o Clawd
 
 Um jogo completo para **aprender xadrez do zero até o nível de clube**, com o Clawd (o mascote do Claude) como tutor.
-Sem anúncios, sem conta, funciona offline, e tem **modo online** para jogar com os amigos. Roda no navegador do PC (GitHub Pages, instalável como app) e no Android (APK).
+Sem anúncios, funciona offline, e tem **modo online** para jogar com os amigos. Roda no navegador do PC (GitHub Pages, instalável como app) e no Android (APK).
 
 ![Início](docs/inicio.png)
 
@@ -18,7 +18,7 @@ Sem anúncios, sem conta, funciona offline, e tem **modo online** para jogar com
 | **Trilha de 43 aulas** | Movimento das peças (com estrelas para coletar), como ler os lances (Cf3, Dxh6, O-O…), regras (roque, en passant, empates), mates básicos contra o motor, táticas, aberturas (Italiana, Londres, Siciliana, Caro-Kann…), finais (oposição, Lucena, Philidor) e estratégia. Todas as posições e soluções são validadas com o Stockfish. |
 | **Tabuleiro de análise** | Mova as peças livremente com o Stockfish 18 mostrando as 3 melhores linhas; cole FEN ou PGN (de qualquer site) e o Clawd comenta cada lance. |
 | **Progresso** | Elo com gráfico, atividade por dia, resultado contra cada bot, trajetória Peão → Cavalo → Bispo → Torre → Dama → Rei. Com conta, sincroniza sozinho; sem conta, dá para exportar/importar um arquivo. |
-| **Conta e progresso na nuvem** | *Ajustes → Conta*: crie uma conta só com **nome de usuário e senha** (sem e-mail) e o progresso (Elo, partidas, aulas, puzzles, skins) fica igual no PC e no celular. Jogou nos dois sem internet? Ao sincronizar, o jogo junta tudo, sem perder partidas. Sem conta, tudo continua funcionando só no aparelho. |
+| **Conta e progresso na nuvem** | Na primeira vez que abre o app (site ou APK), o Clawd pede para **criar conta ou entrar**; depois vêm o nick (com a cor e o acessório do seu Clawd) e o nível. Quem entra numa conta que já existe pula direto para o jogo, com tudo de volta. Também dá para fazer isso depois em *Ajustes → Conta*: crie uma conta só com **nome de usuário e senha** (sem e-mail) e o progresso (Elo, partidas, aulas, puzzles, skins) fica igual no PC e no celular. Jogou nos dois sem internet? Ao sincronizar, o jogo junta tudo, sem perder partidas. Sem conta (*Agora não: jogar sem conta*), tudo continua funcionando só no aparelho. |
 | **Pergunte ao tutor (IA)** | Em partidas de treino, na análise e nas aulas, o botão *💬 Perguntar ao tutor* abre um chat: escreva qualquer dúvida (“dava pra dar mate mais rápido?”, “por que esse lance é ruim?”) e o Clawd responde com a personalidade escolhida. O jogo manda junto os fatos da posição e da partida calculados pelo Stockfish (lances legais, peças atacadas, mates perdidos), para a IA explicar sem inventar. Precisa de conta; não aparece em partidas valendo Elo antes do fim. |
 | **Sons** | Todos sintetizados no próprio jogo (madeira, marimba e sino, sem arquivos): seu lance e o do adversário com sons diferentes, captura, roque, xeque, promoção, lance ilegal, início e fim de partida, aviso de pouco tempo (10 s) e notificações. Dá para ouvir cada um e ajustar o volume em *Ajustes → Sons*. |
 | **Menu recolhível** | No PC, o botão **«** no pé do menu deixa só os ícones e o tabuleiro ganha a largura (bom para monitor de resolução baixa); **»** abre de novo. A escolha fica salva. |

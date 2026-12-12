@@ -56,14 +56,14 @@ export function PlayTabs({ active }: { active: 'bots' | 'online' }) {
   );
 }
 
-export function LookPicker() {
+export function LookPicker({ label = 'Seu nome na partida' }: { label?: string } = {}) {
   const s = useStore();
   const o = s.online;
   return (
     <div class="card look-card">
       <div class="look-preview"><Clawd color={o.color} acc={o.acc} mood="happy" /></div>
       <div class="grow" style={{ minWidth: 0 }}>
-        <label class="small muted" for="on-name">Seu nome na partida</label>
+        <label class="small muted" for="on-name">{label}</label>
         <input id="on-name" type="text" maxLength={24} value={s.name} placeholder="Jogador" onInput={(e) => { const v = (e.target as HTMLInputElement).value; update((st) => { st.name = v; }); }} />
         <div class="small muted" style={{ margin: '10px 0 6px' }}>Seu Clawd (é assim que o adversário te vê)</div>
         <div class="swatches">
