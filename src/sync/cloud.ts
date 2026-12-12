@@ -223,3 +223,16 @@ export function startCloudSync() {
 export function adoptName() {
   if (session?.username && !getState().name) update((s) => { s.name = session!.username; });
 }
+
+/** Marca da conta para o modo online: igual em todos os aparelhos da mesma conta,
+ *  sem expor o id da conta nos servidores públicos (é um resumo do id). */
+export function acctTag(): string | undefined {
+  const id = cloudInfo().session?.userId;
+  if (!id) return undefined;
+  const h = (seed: number) => {
+    let x = seed >>> 0;
+    for (const ch of 'xadrez-clawd:' + id) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; }
+    return x.toString(16).padStart(8, '0');
+  };
+  return h(2166136261) + h(0x9e3779b9);
+}

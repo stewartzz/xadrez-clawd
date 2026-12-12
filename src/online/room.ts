@@ -10,7 +10,13 @@ import type { Accessory } from '../data/bots';
  *   xadrezclawd/v1/r/<CÓDIGO>/j        pedido para entrar (retida, escrita pelo convidado)
  *   xadrezclawd/v1/r/<CÓDIGO>/s/<id>   estado de cada jogador (retida): lances, relógio, propostas
  *   xadrezclawd/v1/r/<CÓDIGO>/e        eventos passageiros: presença, reações
- *   xadrezclawd/v1/lobby/<CÓDIGO>      salas abertas na lista pública (retida enquanto espera)
+ *   xadrezclawd/v1/r/<CÓDIGO>/v        sinalização do chat de voz (WebRTC)
+ *   xadrezclawd/v1/lobby/<CÓDIGO>      salas na lista pública (retida; renovada pelo dono e por quem joga)
+ *
+ * Quem joga são os dois "lugares" da sala: no começo, o dono (host) e quem entrou (guest);
+ * ao fim de uma partida o dono pode trocar (meta.p), inclusive saindo ele mesmo para assistir.
+ * Com conta, o jogador carrega uma marca da conta (acct): em outro aparelho, a mesma conta
+ * volta para o mesmo lugar na sala, em vez de entrar como espectador.
  *
  * Cada jogador só escreve no próprio estado; a partida é a junção dos dois (ver deriveGame).
  * Como tudo fica retido no broker, quem fecha o app e volta continua de onde parou.
@@ -54,11 +60,14 @@ export const showCode = (c: string) => `${c.slice(0, 3)}-${c.slice(3)}`;
 // ---------------------------------------------------------------- tipos
 
 export interface Look { color: string; acc: Accessory }
-export interface Player { id: string; name: string; rating: number; look: Look }
+export interface Player { id: string; name: string; rating: number; look: Look; /** marca da conta (mesma em todos os aparelhos) */ acct?: string }
 export interface TC { base: number; inc: number } // ms
 export interface Meta {
   v: 1; code: string; host: Player; guest: Player | null; tc: TC | null;
   hostColor: 'w' | 'b'; colorChoice: 'w' | 'b' | 'r'; listed: boolean; created: number; closed?: boolean;
+  /** quem joga a partir da partida g0 (escolhido pelo dono); sem isso, host e guest */
+  p?: [Player, Player];
+  g0?: number;
 }
 export type ResultCode = '1-0' | '0-1' | '1/2-1/2' | '*';
 export interface Claim { kind: 'resign' | 'flag' | 'agree' | 'abort' | 'abandon'; r: ResultCode; why: string; n: number; by: string }
@@ -69,14 +78,19 @@ export interface PState {
   mt: number; // quando você fez o último lance (relógio do seu aparelho)
   claim: Claim | null; offer: Offer | null; t: number;
 }
-export interface LobbyEntry { v: 1; code: string; host: Player; tc: TC | null; color: 'w' | 'b' | 'r'; t: number }
+export interface LobbyEntry { v: 1; code: string; host: Player; tc: TC | null; color: 'w' | 'b' | 'r'; t: number; /** quem está jogando (sala cheia: quem entra assiste) */ players?: Player[] }
 
 export const flip = (c: 'w' | 'b') => (c === 'w' ? 'b' : 'w');
-/** Cor de um jogador na partida g (as cores trocam a cada revanche). */
+/** Os dois lugares de quem joga: os escolhidos pelo dono ou, no começo, o dono e quem entrou. */
+export function seatsOf(meta: Meta): [Player, Player | null] {
+  return meta.p ? [meta.p[0], meta.p[1]] : [meta.host, meta.guest];
+}
+/** Cor de um jogador na partida g (as cores trocam a cada revanche). O 1º lugar tem hostColor nas partidas pares. */
 export function colorOf(meta: Meta, id: string, g: number): 'w' | 'b' | null {
-  const host = g % 2 === 0 ? meta.hostColor : flip(meta.hostColor);
-  if (id === meta.host.id) return host;
-  if (meta.guest && id === meta.guest.id) return flip(host);
+  const [a, b] = seatsOf(meta);
+  const first = g % 2 === 0 ? meta.hostColor : flip(meta.hostColor);
+  if (id === a.id) return first;
+  if (b && id === b.id) return flip(first);
   return null;
 }
 
@@ -86,13 +100,16 @@ const isStr = (x: unknown, max = 200): x is string => typeof x === 'string' && x
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const ACCS = ['none', 'sprout', 'bow', 'cap', 'glasses', 'headband', 'beret', 'hat', 'monocle', 'tophat', 'crown', 'halo', 'visor', 'mustache', 'gentleman', 'sunglasses', 'bowtie', 'santa', 'wizard', 'grad', 'headphones', 'pirate', 'viking', 'chef'];
 function okPlayer(p: any): p is Player {
-  return !!p && isStr(p.id, 40) && isStr(p.name, 40) && isNum(p.rating) && !!p.look && isStr(p.look.color, 7) && /^#[0-9a-fA-F]{6}$/.test(p.look.color) && ACCS.includes(p.look.acc);
+  return !!p && isStr(p.id, 40) && isStr(p.name, 40) && isNum(p.rating) && !!p.look && isStr(p.look.color, 7) && /^#[0-9a-fA-F]{6}$/.test(p.look.color) && ACCS.includes(p.look.acc)
+    && (p.acct === undefined || (isStr(p.acct, 24) && /^[0-9a-f]+$/.test(p.acct)));
 }
 function okTc(t: any): t is TC | null { return t === null || (t && isNum(t.base) && isNum(t.inc) && t.base > 0 && t.base <= 3 * 3600e3 && t.inc >= 0 && t.inc <= 60e3); }
 export function parseMeta(s: string): Meta | null {
   try {
     const m = JSON.parse(s);
     if (m?.v !== 1 || !isStr(m.code, 8) || !okPlayer(m.host) || !(m.guest === null || okPlayer(m.guest)) || !okTc(m.tc) || (m.hostColor !== 'w' && m.hostColor !== 'b')) return null;
+    if (m.p !== undefined && !(Array.isArray(m.p) && m.p.length === 2 && okPlayer(m.p[0]) && okPlayer(m.p[1]) && m.p[0].id !== m.p[1].id)) return null;
+    if (m.g0 !== undefined && !(isNum(m.g0) && m.g0 >= 0 && m.g0 < 10000)) return null;
     return m;
   } catch { return null; }
 }
@@ -110,6 +127,7 @@ export function parseLobby(s: string): LobbyEntry | null {
   try {
     const e = JSON.parse(s);
     if (e?.v !== 1 || !isStr(e.code, 8) || !okPlayer(e.host) || !okTc(e.tc) || !['w', 'b', 'r'].includes(e.color) || !isNum(e.t)) return null;
+    if (e.players !== undefined && !(Array.isArray(e.players) && e.players.length <= 2 && e.players.every(okPlayer))) return null;
     return e;
   } catch { return null; }
 }
@@ -145,7 +163,7 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
  *   (desistência, tempo, empate combinado, partida cancelada, abandono)
  */
 export function deriveGame(meta: Meta, states: PState[]): GameView {
-  const g = states.reduce((m, s) => Math.max(m, s.g), 0);
+  const g = states.reduce((m, s) => Math.max(m, s.g), meta.g0 ?? 0);
   const cur = states.filter((s) => s.g === g);
   let moves: string[] = [];
   for (const s of cur) {
@@ -239,6 +257,10 @@ export interface RoomSnap {
   rematch: 'none' | 'mine' | 'theirs';
   chat: ChatLine[];
   lastMoveAt: number;
+  /** você criou a sala (escolhe quem joga ao fim de cada partida) */
+  owner: boolean;
+  /** para o dono: quem pode jogar a próxima (jogadores, você e quem está assistindo) */
+  people: Player[];
 }
 
 export const REACTIONS = ['👋 Olá!', 'Boa jogada!', 'Ops…', '😅', 'Boa partida!', 'Obrigado!', 'Revanche?', '🔥'];
@@ -282,6 +304,8 @@ export class Room {
   private onChange: (s: RoomSnap) => void;
   private onEvent?: (e: RoomEvent) => void;
   private rtcSubs = new Set<(from: string, d: any) => void>();
+  /** quem está na sala (espectadores dão sinal de vida com o próprio perfil) */
+  private people = new Map<string, Player>();
 
   private constructor(code: string, me: Player, mq: Mqtt | null, onChange: (s: RoomSnap) => void, onEvent?: (e: RoomEvent) => void, meta?: Meta) {
     this.code = code;
@@ -321,8 +345,9 @@ export class Room {
     let lastErr = '';
     for (let i = 0; i < list.length; i++) {
       const code = newCode(i);
-      const lobbyTopic = `${PREFIX}/lobby/${code}`;
-      const mq = new Mqtt({ url: list[i].url, will: opts.listed ? { topic: lobbyTopic, payload: '', retain: true } : undefined });
+      // sem "testamento" apagando a sala da lista: se o dono cair, quem joga continua renovando
+      // a entrada (e ela expira sozinha em 2,5 min se todos sumirem)
+      const mq = new Mqtt({ url: list[i].url });
       try {
         await Promise.race([mq.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('tempo esgotado')), 7000))]);
       } catch (e) {
@@ -348,7 +373,7 @@ export class Room {
       // sem resposta da sala alguns segundos depois de conectar: o código não existe
       if (!this.meta && !this.foundTimer) this.foundTimer = window.setTimeout(() => { this.notFound = !this.meta; this.emit(); }, 5000);
       // republica o que é seu (se o broker reiniciou, a sala volta a existir)
-      if (this.meta && this.role() === 'host') this.publishMeta();
+      if (this.meta && this.isOwner()) this.publishMeta();
       if (this.mine) this.publishMine();
       this.publishLobby();
       this.heartbeat();
@@ -367,8 +392,11 @@ export class Room {
       const m = payload ? parseMeta(payload) : null;
       if (!m || m.code !== this.code) return;
       // o anfitrião é a fonte dos dados da sala: ignora o eco antigo de uma versão já superada
-      if (this.meta && this.role() === 'host' && m.guest === null && this.meta.guest) return;
+      if (this.meta && this.isOwner() && m.guest === null && this.meta.guest) return;
+      const first = !this.meta;
       this.meta = m;
+      this.adopt();
+      if (first) this.heartbeat(); // quem chega para assistir aparece logo para o dono
       this.notFound = false;
       if (!retained && m.host.id !== this.me.id) this.seen.set(m.host.id, Date.now()); // o anfitrião está aí agora
       // acabou de ser aceito (mensagem ao vivo): não há estado seu guardado de antes
@@ -403,6 +431,7 @@ export class Room {
         const e = JSON.parse(payload);
         if (!e || !isStr(e.from, 40) || e.from === this.me.id) return;
         this.seen.set(e.from, e.k === 'bye' ? 0 : Date.now());
+        if (e.k === 'hb' && okPlayer(e.p) && e.p.id === e.from) this.people.set(e.from, e.p);
         if (e.k === 'say' && isNum(e.i) && REACTIONS[e.i]) this.pushChat(e.from, REACTIONS[e.i], true);
         else if (e.k === 'txt' && isStr(e.t, CHAT_MAX * 2) && isStr(e.id, 20) && this.isPlayer(e.from) && !this.chatIds.has(e.id)) {
           // só os dois jogadores escrevem; o QoS 1 pode entregar repetido
@@ -420,16 +449,38 @@ export class Room {
 
   // ------------------------------------------------ papéis e estados
 
+  /** 'host'/'guest' = você joga (1º/2º lugar); 'spectator' = assiste; null = ainda entrando. */
   role(): Role | null {
     const m = this.meta;
     if (!m) return null;
-    if (m.host.id === this.me.id) return 'host';
-    if (m.guest?.id === this.me.id) return 'guest';
-    if (!m.guest) return null; // ainda entrando
+    const [a, b] = seatsOf(m);
+    if (a.id === this.me.id) return 'host';
+    if (b?.id === this.me.id) return 'guest';
+    if (!b) return null; // ainda entrando
     return 'spectator';
   }
 
+  /** Quem criou a sala: aceita quem entra e escolhe quem joga. */
+  isOwner() { return !!this.meta && this.meta.host.id === this.me.id; }
+
+  /** Mesma conta em outro aparelho: assume o lugar (e a dona da sala) em vez de assistir. */
+  private adopt() {
+    const m = this.meta;
+    const acct = this.me.acct;
+    if (!m || !acct) return;
+    const [a, b] = seatsOf(m);
+    if ([a, b, m.host].some((p) => p?.id === this.me.id)) return;
+    const hit = [a, b, m.host].find((p) => p && p.acct === acct);
+    if (!hit) return;
+    this.me = { ...this.me, id: hit.id };
+    const st = this.theirs.get(hit.id);
+    this.theirs.delete(hit.id);
+    if (st && (!this.mine || st.t > this.mine.t)) this.mine = st;
+    this.memo = null;
+  }
+
   private fresh(g: number): PState {
+    g = Math.max(g, this.meta?.g0 ?? 0);
     return { v: 1, id: this.me.id, g, moves: [], left: this.meta?.tc ? this.meta.tc.base : null, mt: Date.now(), claim: null, offer: null, t: Date.now() };
   }
 
@@ -441,25 +492,30 @@ export class Room {
     this.mine.t = Math.max(Date.now(), this.mine.t + 1);
     this.mq.publish(this.topic('s/' + this.me.id), JSON.stringify(this.mine), { retain: true, qos: 1 });
   }
+  /** A sala na lista pública: o dono e quem joga renovam a cada minuto (sala cheia aparece para assistir). */
   private publishLobby() {
     const m = this.meta;
-    if (!m || this.role() !== 'host') return;
+    if (!m || this.disposed) return;
+    const r = this.role();
+    if (!this.isOwner() && r !== 'host' && r !== 'guest') return;
     const topic = `${PREFIX}/lobby/${this.code}`;
-    if (m.listed && !m.guest && !m.closed) {
-      const e: LobbyEntry = { v: 1, code: this.code, host: m.host, tc: m.tc, color: m.colorChoice === 'r' ? 'r' : flip(m.hostColor), t: Date.now() };
+    clearTimeout(this.lobbyTimer);
+    if (m.listed && !m.closed) {
+      const [a, b] = seatsOf(m);
+      const e: LobbyEntry = { v: 1, code: this.code, host: m.host, tc: m.tc, color: m.colorChoice === 'r' ? 'r' : flip(m.hostColor), t: Date.now(), players: b ? [a, b] : [a] };
       this.mq.publish(topic, JSON.stringify(e), { retain: true, qos: 1 });
-      clearTimeout(this.lobbyTimer);
       this.lobbyTimer = window.setTimeout(() => this.publishLobby(), 60000);
-    } else if (m.listed) {
-      clearTimeout(this.lobbyTimer);
+    } else if (this.isOwner()) {
       this.mq.publish(topic, '', { retain: true, qos: 1 });
     }
   }
 
+  /** Sinal de vida a cada 5 s. Quem não joga manda o próprio perfil (o dono vê quem está assistindo). */
   private heartbeat() {
+    if (this.disposed || !this.meta) return;
     const r = this.role();
-    if (this.disposed || (r !== 'host' && r !== 'guest')) return;
-    this.mq.publish(this.topic('e'), JSON.stringify({ k: 'hb', from: this.me.id }), { qos: 0 });
+    const playing = r === 'host' || r === 'guest';
+    this.mq.publish(this.topic('e'), JSON.stringify(playing ? { k: 'hb', from: this.me.id } : { k: 'hb', from: this.me.id, p: this.me }), { qos: 0 });
   }
 
   private pushChat(from: string, text: string, quick = false) {
@@ -468,7 +524,9 @@ export class Room {
 
   private isPlayer(id: string) {
     const m = this.meta;
-    return !!m && (m.host.id === id || m.guest?.id === id);
+    if (!m) return false;
+    const [a, b] = seatsOf(m);
+    return a.id === id || b?.id === id;
   }
 
   /** Limite anti-enxurrada: 5 mensagens a cada 10 s. */
@@ -484,17 +542,20 @@ export class Room {
     const m = this.meta;
     if (!m) return null;
     const r = this.role();
-    if (r === 'host') return m.guest?.id ?? null;
-    if (r === 'guest') return m.host.id;
+    const [a, b] = seatsOf(m);
+    if (r === 'host') return b?.id ?? null;
+    if (r === 'guest') return a.id;
     return null;
   }
 
   /** A partida atual (guardada enquanto os estados não mudam). */
   private game(): GameView | null {
     const m = this.meta;
-    if (!m?.guest) return null;
+    if (!m) return null;
+    const [a, b] = seatsOf(m);
+    if (!b) return null;
     const st = this.states();
-    const key = m.host.id + m.guest.id + st.map((x) => x.id + ':' + x.t).join('|');
+    const key = a.id + b.id + (m.g0 ?? 0) + st.map((x) => x.id + ':' + x.t).join('|');
     if (this.memo?.key !== key) this.memo = { key, game: deriveGame(m, st) };
     return this.memo.game;
   }
@@ -503,7 +564,7 @@ export class Room {
     const m = this.meta;
     if (!m) return [];
     const out: PState[] = [];
-    for (const id of [m.host.id, m.guest?.id]) {
+    for (const id of seatsOf(m).map((p) => p?.id)) {
       if (!id) continue;
       const s = id === this.me.id ? this.mine : this.theirs.get(id);
       if (s) out.push(s);
@@ -516,8 +577,8 @@ export class Room {
     const m = this.meta;
     if (!m || m.closed) return;
     const role = this.role();
-    // anfitrião: aceita o primeiro que pedir para entrar
-    if (role === 'host' && !m.guest && this.join && this.join.id !== m.host.id) {
+    // dono: aceita o primeiro que pedir para entrar (a mesma conta em outro aparelho não conta)
+    if (this.isOwner() && !m.guest && this.join && this.join.id !== m.host.id && !(this.join.acct && this.join.acct === m.host.acct)) {
       this.meta = { ...m, guest: this.join };
       this.publishMeta();
       this.publishLobby();
@@ -531,6 +592,8 @@ export class Room {
       this.mq.publish(this.topic('j'), JSON.stringify({ player: this.me, t: Date.now() }), { retain: true, qos: 1 });
     }
     if ((role === 'host' || role === 'guest') && this.mine) {
+      // o dono trocou quem joga: começa a partida nova
+      if (this.mine.g < (m.g0 ?? 0)) { this.mine = this.fresh(m.g0 ?? 0); this.publishMine(); return; }
       const opp = this.theirs.get(this.oppId() ?? '');
       // o outro já está numa partida mais nova (revanche aceita)
       if (opp && opp.g > this.mine.g) { this.mine = this.fresh(opp.g); this.publishMine(); return; }
@@ -569,8 +632,8 @@ export class Room {
   private playerOf(color: 'w' | 'b', g: number): Player | null {
     const m = this.meta;
     if (!m) return null;
-    if (colorOf(m, m.host.id, g) === color) return m.host;
-    return m.guest;
+    const [a, b] = seatsOf(m);
+    return colorOf(m, a.id, g) === color ? a : b;
   }
 
   /** Marca quando começou a sua vez (fica salvo para sobreviver a um recarregamento). */
@@ -641,7 +704,7 @@ export class Room {
   private current(): { m: Meta; game: GameView; myColor: 'w' | 'b' } | null {
     const m = this.meta;
     const role = this.role();
-    if (!m || !this.mine || (role !== 'host' && role !== 'guest') || !m.guest) return null;
+    if (!m || !this.mine || (role !== 'host' && role !== 'guest') || !seatsOf(m)[1]) return null;
     const game = this.game();
     if (!game) return null;
     const myColor = colorOf(m, this.me.id, game.g);
@@ -719,6 +782,41 @@ export class Room {
     this.emit();
   }
 
+  /** Dono, ao fim da partida: escolhe quem joga a próxima (pode ser ele mesmo ou não) e a cor do 1º. */
+  setSeats(aId: string, bId: string, colorA: 'w' | 'b' | 'r'): boolean {
+    const m = this.meta;
+    if (!m || !this.isOwner() || aId === bId) return false;
+    const game = this.game();
+    if (game && !game.result) return false;
+    const pool = this.candidates();
+    const A = pool.find((p) => p.id === aId), B = pool.find((p) => p.id === bId);
+    if (!A || !B) return false;
+    const g0 = (game?.g ?? m.g0 ?? 0) + 1;
+    const c = colorA === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : colorA;
+    this.meta = { ...m, p: [A, B], g0, hostColor: g0 % 2 === 0 ? c : flip(c), guest: m.guest ?? B };
+    this.memo = null;
+    this.publishMeta();
+    if (this.isPlayer(this.me.id)) { this.mine = this.fresh(g0); this.publishMine(); }
+    this.publishLobby();
+    this.heartbeat();
+    this.emit();
+    return true;
+  }
+
+  /** Quem pode jogar: quem está jogando, o dono e quem está assistindo agora. */
+  private candidates(): Player[] {
+    const m = this.meta;
+    if (!m) return [];
+    const out = new Map<string, Player>();
+    const add = (p: Player | null | undefined) => { if (p && !out.has(p.id)) out.set(p.id, p); };
+    const [a, b] = seatsOf(m);
+    add(a); add(b);
+    add(m.host.id === this.me.id ? this.me : m.host);
+    const now = Date.now();
+    for (const [id, p] of this.people) if (now - (this.seen.get(id) ?? 0) < 20000) add(p);
+    return [...out.values()];
+  }
+
   /** Mensagem de texto livre. Devolve false se não foi enviada (vazia, espectador ou rápido demais). */
   send(text: string): boolean {
     const t = cleanChat(text);
@@ -755,7 +853,7 @@ export class Room {
   /** Sai da sala. O anfitrião que sai antes de alguém entrar encerra a sala. */
   leave() {
     const m = this.meta;
-    if (m && this.role() === 'host' && !m.guest) {
+    if (m && this.isOwner() && !m.guest) {
       this.meta = { ...m, closed: true };
       this.publishMeta();
       this.publishLobby();
@@ -769,7 +867,7 @@ export class Room {
     if (this.disposed) return;
     const m = this.meta;
     // sala na lista pública: some da lista enquanto você não está nela
-    if (m && m.listed && !m.guest && this.role() === 'host') this.mq.publish(`${PREFIX}/lobby/${this.code}`, '', { retain: true, qos: 1 });
+    if (m && m.listed && !m.guest && this.isOwner()) this.mq.publish(`${PREFIX}/lobby/${this.code}`, '', { retain: true, qos: 1 });
     this.disposed = true;
     clearInterval(this.hbTimer); clearInterval(this.tickTimer); clearTimeout(this.lobbyTimer); clearTimeout(this.foundTimer);
     this.mq.close();
@@ -794,7 +892,7 @@ export class Room {
     let game: GameView | null = null;
     if (!m) phase = this.notFound ? 'notfound' : this.conn === 'offline' && this.error ? 'error' : 'connecting';
     else if (m.closed && !m.guest) phase = 'closed';
-    else if (!m.guest) phase = role === 'host' ? 'waiting' : 'joining';
+    else if (!seatsOf(m)[1]) phase = role === 'host' ? 'waiting' : 'joining';
     else {
       game = this.game()!;
       this.trackTurn(game);
@@ -803,10 +901,11 @@ export class Room {
     }
     const g = game?.g ?? 0;
     const myColor = m ? colorOf(m, this.me.id, g) : null;
-    const white = m ? (colorOf(m, m.host.id, g) === 'w' ? m.host : m.guest) : null;
-    const black = m ? (colorOf(m, m.host.id, g) === 'b' ? m.host : m.guest) : null;
+    const seats = m ? seatsOf(m) : null;
+    const white = seats ? (colorOf(m!, seats[0].id, g) === 'w' ? seats[0] : seats[1]) : null;
+    const black = seats ? (colorOf(m!, seats[0].id, g) === 'b' ? seats[0] : seats[1]) : null;
     const oppId = this.oppId();
-    const opp = m && oppId ? (oppId === m.host.id ? m.host : m.guest) : null;
+    const opp = seats && oppId ? (oppId === seats[0].id ? seats[0] : seats[1]) : null;
     const oppState = oppId ? this.theirs.get(oppId) : undefined;
     let rematch: RoomSnap['rematch'] = 'none';
     if (game?.result) {
@@ -818,6 +917,7 @@ export class Room {
       myColor, white, black, opp, game, clock: game ? this.clockView(game) : null,
       oppOnline: this.oppOnline(), oppSeen: oppId ? this.seen.get(oppId) ?? 0 : 0,
       drawOffer: game ? this.drawState(game) : 'none', rematch, chat: this.chat, lastMoveAt: this.lastMoveAt,
+      owner: this.isOwner(), people: this.isOwner() ? this.candidates() : [],
     };
   }
 

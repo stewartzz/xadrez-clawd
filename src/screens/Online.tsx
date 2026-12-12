@@ -15,6 +15,7 @@ import { VoiceBar, voiceVolume } from '../ui/VoiceBar';
 import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 import { Room, takeRoom, parseCode, showCode, brokerFor, REACTIONS, CHAT_MAX, cleanChat, type ChatLine, type RoomSnap, type RoomEvent, type Player, type TC, type LobbyEntry } from '../online/room';
 import { LobbyWatch } from '../online/lobby';
+import { acctTag } from '../sync/cloud';
 import { randomId } from '../online/mqtt';
 import { shareText, copyText, siteLink } from '../native';
 
@@ -41,7 +42,8 @@ export function myPlayer(): Player {
     update((st) => { st.online.id = id; });
     s = getState();
   }
-  return { id: s.online.id, name: (s.name || 'Jogador').slice(0, 24), rating: s.rating, look: { color: s.online.color, acc: s.online.acc } };
+  const acct = acctTag();
+  return { id: s.online.id, name: (s.name || 'Jogador').slice(0, 24), rating: s.rating, look: { color: s.online.color, acc: s.online.acc }, ...(acct ? { acct } : {}) };
 }
 
 /** Abas no topo de "Jogar": bots ou online. */
@@ -117,7 +119,7 @@ export function OnlineHome() {
     setBusy(true); setErr(null);
     try {
       const tc = TCS.find((t) => t.v === o.tc)?.tc ?? null;
-      const room = await Room.create(myPlayer(), { tc, color: o.side, listed: o.listed }, () => { /* a tela da sala assume */ });
+      const room = await Room.create(myPlayer(), { tc, color: o.side, listed: !o.private }, () => { /* a tela da sala assume */ });
       update((st) => { st.online.room = room.code; });
       go('online/' + room.code);
     } catch {
@@ -130,7 +132,10 @@ export function OnlineHome() {
     if (!k) { setErr('Código inválido: são 6 letras e números, como K7Q-X2M.'); return; }
     go('online/' + k);
   }
-  const others = lobby.filter((e) => e.host.id !== o.id);
+  // todas as salas da lista; as suas (deste aparelho ou da sua conta) viram "Voltar"
+  const acct = acctTag();
+  const mineIn = (e: LobbyEntry) => [e.host, ...(e.players ?? [])].some((p) => p.id === o.id || (!!acct && p.acct === acct));
+  const others = lobby;
 
   return (
     <div class="online">
@@ -170,8 +175,8 @@ export function OnlineHome() {
             <div class="small muted" style={{ margin: '14px 0 6px' }}>Você joga de</div>
             <Seg value={o.side} onChange={(v) => update((st) => { st.online.side = v; })} options={[{ v: 'w', label: '♔ Brancas' }, { v: 'r', label: 'Aleatório' }, { v: 'b', label: '♚ Pretas' }]} />
             <div class="row" style={{ marginTop: 14, gap: 12 }}>
-              <Switch on={o.listed} onChange={(v) => update((st) => { st.online.listed = v; })} />
-              <span class="small">Mostrar em <b>Partidas abertas</b> <span class="muted">(qualquer pessoa pode entrar)</span></span>
+              <Switch on={!!o.private} onChange={(v) => update((st) => { st.online.private = v; })} />
+              <span class="small"><b>Sala privada</b> <span class="muted">(não aparece na lista: só entra quem tiver o código)</span></span>
             </div>
             <button class="btn primary lg block" style={{ marginTop: 18 }} onClick={create} disabled={busy}>{busy ? 'Conectando…' : 'Criar sala'}</button>
             {err && <p class="small" style={{ color: 'var(--red)', marginTop: 10 }}>{err}</p>}
@@ -179,23 +184,28 @@ export function OnlineHome() {
 
           <div class="card">
             <div class="row" style={{ justifyContent: 'space-between' }}>
-              <h3>Partidas abertas</h3>
+              <h3>Salas</h3>
               <span class={`live-dot${servers > 0 ? ' on' : ''}`}>{servers < 0 ? 'conectando' : servers > 0 ? 'ao vivo' : 'sem conexão'}</span>
             </div>
             {others.length === 0 ? (
-              <p class="small muted" style={{ marginTop: 8 }}>Ninguém esperando agora. Crie uma sala marcando <i>Mostrar em Partidas abertas</i>, ou chame um amigo pelo link.</p>
+              <p class="small muted" style={{ marginTop: 8 }}>Nenhuma sala agora. Crie uma: ela aparece aqui para todo mundo (a não ser que seja privada).</p>
             ) : (
               <div class="list lobby-list" style={{ marginTop: 10 }}>
-                {others.map((e) => (
-                  <div class="item" key={e.code}>
-                    <span style={{ width: 34, height: 34, flex: 'none' }}><Clawd color={e.host.look.color} acc={e.host.look.acc} /></span>
-                    <span class="grow" style={{ minWidth: 0 }}>
-                      <b>{e.host.name}</b> <span class="muted small mono">{e.host.rating}</span><br />
-                      <span class="small muted">{tcLabel(e.tc)} · você de {e.color === 'w' ? 'brancas' : e.color === 'b' ? 'pretas' : 'cor aleatória'} · {timeAgo(e.t)}</span>
-                    </span>
-                    <button class="btn sm primary" onClick={() => join(e.code)}>Entrar</button>
-                  </div>
-                ))}
+                {others.map((e) => {
+                  const full = (e.players?.length ?? 1) >= 2;
+                  const mine = mineIn(e);
+                  const who = full ? e.players! : [e.host];
+                  return (
+                    <div class="item" key={e.code}>
+                      <span class="lobby-avs">{who.map((p) => <span key={p.id}><Clawd color={p.look.color} acc={p.look.acc} /></span>)}</span>
+                      <span class="grow" style={{ minWidth: 0 }}>
+                        {full ? <><b>{e.players![0].name}</b> <span class="muted small">x</span> <b>{e.players![1].name}</b></> : <><b>{e.host.name}</b> <span class="muted small mono">{e.host.rating}</span></>}<br />
+                        <span class="small muted">{tcLabel(e.tc)} · {full ? 'jogando agora' : `esperando · você de ${e.color === 'w' ? 'brancas' : e.color === 'b' ? 'pretas' : 'cor aleatória'}`} · <span class="mono">{showCode(e.code)}</span></span>
+                      </span>
+                      <button class={`btn sm${mine || !full ? ' primary' : ''}`} onClick={() => join(e.code)}>{mine ? 'Voltar' : full ? '👁 Assistir' : 'Entrar'}</button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -312,7 +322,7 @@ function Waiting({ snap, onCancel }: { snap: RoomSnap; onCancel: () => void }) {
       '> sala criada!',
       `// mande o link ou o código *${showCode(snap.code)}*.`,
       '// quando seu amigo entrar, a partida começa sozinha.',
-      m.listed ? '// ela também aparece em *Partidas abertas*.' : '~// sala privada: só entra quem tiver o código.~',
+      m.listed ? '// ela também aparece na lista de *Salas* do online.' : '~// sala privada: só entra quem tiver o código.~',
     ],
   };
   return (
@@ -345,6 +355,9 @@ function OnlineGameWrap({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: 
   // a voz continua ligada entre as revanches; sai da sala, desliga
   const [voice] = useState(() => new Voice(room, voiceVolume()));
   useEffect(() => () => voice.dispose(), [voice]);
+  // saiu do lugar de jogador (o dono trocou): desliga a voz
+  const seated = snap.role === 'host' || snap.role === 'guest';
+  useEffect(() => { if (!seated) voice.leave(); }, [seated]);
   // cada partida (revanche) recomeça o estado da tela
   return <OnlineGame key={snap.game?.g ?? 0} snap={snap} room={room} evRef={evRef} onLeave={onLeave} voice={voice} />;
 }
@@ -562,6 +575,10 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
             <button class="btn sm ghost" onClick={onLeave}>Sair</button>
           </div>
         )}
+        {res && snap.owner && <SeatPanel snap={snap} room={room} />}
+        {!player && (
+          <div class="offer-strip"><span class="grow small">👁 Você está assistindo.{snap.owner ? ' No fim da partida você escolhe quem joga a próxima (pode ser você).' : ' O dono da sala pode te chamar para jogar no fim da partida.'}</span></div>
+        )}
         {player && !res && offlineFor > 45000 && game.turn !== myColor && (
           <div class="offer-strip">
             <span class="grow small">{opp?.name} está offline há {Math.round(offlineFor / 1000)} s.</span>
@@ -613,8 +630,52 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
             {rematchBtn}
             <button class="btn" onClick={onLeave}>Sair da sala</button>
           </div>
+          {snap.owner && <button class="btn ghost" onClick={() => setResultOpen(false)}>👥 Escolher quem joga</button>}
         </ResultCard>
       )}
+    </div>
+  );
+}
+
+/** Dono da sala, no fim da partida: escolhe quem joga a próxima (ele mesmo, quem jogou ou quem assiste). */
+function SeatPanel({ snap, room }: { snap: RoomSnap; room: Room }) {
+  const people = snap.people;
+  const [open, setOpen] = useState(false);
+  // padrão: como numa revanche (as cores trocam)
+  const [w, setW] = useState(snap.black?.id ?? '');
+  const [b, setB] = useState(snap.white?.id ?? '');
+  const [rand, setRand] = useState(false);
+  const watching = people.filter((p) => p.id !== snap.white?.id && p.id !== snap.black?.id);
+  const label = (p: Player) => `${p.name}${p.id === snap.me.id ? ' (você)' : p.id === snap.white?.id || p.id === snap.black?.id ? '' : ' (assistindo)'}`;
+  if (!open) {
+    return (
+      <div class="offer-strip">
+        <span class="grow small">Você é o dono da sala{watching.length ? ` · ${watching.length} ${watching.length === 1 ? 'pessoa assistindo' : 'pessoas assistindo'}` : ''}.</span>
+        <button class="btn sm" onClick={() => setOpen(true)}>👥 Escolher quem joga</button>
+      </div>
+    );
+  }
+  const pick = (v: string, set: (x: string) => void) => (
+    <select class="seat-select" value={v} onChange={(e) => set((e.target as HTMLSelectElement).value)}>
+      <option value="">—</option>
+      {people.map((p) => <option key={p.id} value={p.id}>{label(p)}</option>)}
+    </select>
+  );
+  const ok = w && b && w !== b && people.some((p) => p.id === w) && people.some((p) => p.id === b);
+  return (
+    <div class="card seat-panel">
+      <div class="row" style={{ justifyContent: 'space-between' }}>
+        <b>Quem joga a próxima</b>
+        <button class="btn sm ghost" onClick={() => setOpen(false)}>Fechar</button>
+      </div>
+      <p class="small muted" style={{ margin: '4px 0 10px' }}>Pode ser você, quem jogou ou quem está assistindo. Quem ficar de fora assiste.</p>
+      <div class="seat-rows">
+        <label>{rand ? 'Jogador 1' : '♔ Brancas'} {pick(w, setW)}</label>
+        <label>{rand ? 'Jogador 2' : '♚ Pretas'} {pick(b, setB)}</label>
+      </div>
+      <label class="row small" style={{ gap: 8, margin: '10px 0' }}><input type="checkbox" checked={rand} onChange={(e) => setRand((e.target as HTMLInputElement).checked)} /> sortear as cores</label>
+      <button class="btn primary block" disabled={!ok} onClick={() => { if (room.setSeats(w, b, rand ? 'r' : 'w')) { setOpen(false); toast('Nova partida!'); } else toast('Não deu: confira os jogadores.'); }}>Começar nova partida</button>
+      {w && w === b && <p class="small" style={{ color: 'var(--red)', marginTop: 6 }}>Escolha duas pessoas diferentes.</p>}
     </div>
   );
 }

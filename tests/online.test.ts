@@ -67,3 +67,25 @@ test('online: cores trocam na revanche, códigos e validação', () => {
   assert.equal(parseMeta(JSON.stringify({ ...meta, host: { ...meta.host, look: { color: 'red;x', acc: 'none' } } })), null);
   assert.equal(parseMeta(JSON.stringify(meta))?.code, 'K7QX2M');
 });
+
+test('online: o dono escolhe quem joga (lugares e partida g0)', async () => {
+  const P = (id: string, acct?: string) => ({ id, name: id, rating: 500, look: { color: '#D97757', acc: 'none' as const }, ...(acct ? { acct } : {}) });
+  const base: Meta = { v: 1, code: 'ABCDEF', host: P('dono'), guest: P('amigo'), tc: null, hostColor: 'w', colorChoice: 'w', listed: true, created: 1 };
+  assert.equal(colorOf(base, 'dono', 0), 'w');
+  assert.equal(colorOf(base, 'amigo', 0), 'b');
+  // dono sai para assistir: amigo x visitante a partir da partida 3, amigo de brancas
+  const m: Meta = { ...base, p: [P('amigo'), P('visita')], g0: 3, hostColor: 'b' };
+  assert.equal(colorOf(m, 'amigo', 3), 'w');
+  assert.equal(colorOf(m, 'visita', 3), 'b');
+  assert.equal(colorOf(m, 'dono', 3), null);
+  // estados antigos (g < g0) não valem: a partida nova começa vazia
+  const old: PState = { v: 1, id: 'amigo', g: 2, moves: ['e2e4'], left: null, mt: 1, claim: null, offer: null, t: 1 };
+  const g = deriveGame(m, [old]);
+  assert.equal(g.g, 3);
+  assert.equal(g.moves.length, 0);
+  // validação: lugares repetidos ou marca de conta estranha são recusados
+  assert.ok(parseMeta(JSON.stringify(m)));
+  assert.equal(parseMeta(JSON.stringify({ ...m, p: [P('a'), P('a')] })), null);
+  assert.equal(parseMeta(JSON.stringify({ ...base, host: P('dono', 'XYZ!') })), null);
+  assert.ok(parseMeta(JSON.stringify({ ...base, host: P('dono', 'abc123') })));
+});

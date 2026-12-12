@@ -86,6 +86,8 @@ export interface OnlineProfile {
   color: string; acc: Accessory; // o seu Clawd, como o adversário vê
   room: string | null; // sala em que você está (para voltar depois)
   tc: string; side: 'w' | 'b' | 'r'; listed: boolean; // últimas escolhas ao criar sala
+  /** sala privada (fora da lista pública); o padrão é aparecer para todos */
+  private?: boolean;
 }
 
 export interface PuzzleAttempt { id: string; ok: boolean; rating: number; date: number; /** seu rating de puzzles depois da tentativa */ my?: number; hint?: boolean }

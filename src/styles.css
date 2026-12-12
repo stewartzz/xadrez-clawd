@@ -862,3 +862,8 @@ html[data-bfont='normal'] .tk-em.tk-comment-em { color: #F2EEE4; }
 html[data-bfont='normal'] .ln-old { opacity: .62; }
 html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .gutter { font-size: calc(12px * var(--tz, 1)); }
+.lobby-avs { display: flex; flex: none; } .lobby-avs > span { width: 32px; height: 32px; } .lobby-avs > span + span { margin-left: -8px; }
+.seat-panel { padding: 12px 14px; }
+.seat-rows { display: grid; gap: 8px; }
+.seat-rows label { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; font-size: 14px; }
+.seat-select { width: 100%; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); font: inherit; }
