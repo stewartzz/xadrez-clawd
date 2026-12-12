@@ -24,11 +24,16 @@
 @import '@fontsource/silkscreen/latin-400.css';
 @import '@fontsource/silkscreen/latin-ext-400.css';
 
+/* Na Pixelify Sans o 2 parece um S ao contrário e o 5 parece um S: só esses dois
+   dígitos vêm de uma cópia da própria fonte com eles redesenhados (mesma grade de pixels). */
+@font-face { font-family: 'Pixelify Digits'; font-weight: 400; font-display: swap; unicode-range: U+0032, U+0035; src: url('./assets/fonts/pixelify-digits-400.woff2') format('woff2'); }
+@font-face { font-family: 'Pixelify Digits'; font-weight: 600 700; font-display: swap; unicode-range: U+0032, U+0035; src: url('./assets/fonts/pixelify-digits-600.woff2') format('woff2'); }
+
 :root {
   --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --sans: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
-  --pixel: 'Pixelify Sans', var(--mono);
+  --pixel: 'Pixelify Digits', 'Pixelify Sans', var(--mono);
   --pixel2: 'Silkscreen', var(--mono);
 
   --clay: #D97757;
