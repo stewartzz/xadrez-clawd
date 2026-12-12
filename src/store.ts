@@ -38,6 +38,8 @@ export interface Settings {
   navMini?: boolean;
   /** volume dos sons do jogo, 0 a 1 (padrão 1) */
   volume?: number;
+  /** resmungos do tutor e o tique da digitação (padrão ligado) */
+  tutorVoice?: boolean;
   /** volume da voz do adversário no chat de voz, 0 a 1 (padrão 1) */
   voiceVolume?: number;
 }

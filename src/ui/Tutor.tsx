@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Clawd, type Mood } from './pixel';
-import { useStore } from '../store';
-import { sfx } from './sound';
+import { useStore, getState } from '../store';
+import { sfx, tutorVoice, typeTick } from './sound';
 import type { Accessory } from '../data/bots';
 import { tutorLook, type Face } from '../tutor/persona';
 
@@ -65,7 +65,7 @@ function tokenize(line: string): { kind: string; toks: Tok[] } {
 
 const PREFIX: Record<string, string> = { prompt: '$', warn: '!', good: '+', ask: '?' };
 
-export function Bubble({ msg, onDone, onSkip, tail = 'left' }: { msg: TutorMsg; onDone?: () => void; onSkip?: () => void; tail?: 'left' | 'bottom' | 'none' }) {
+export function Bubble({ msg, onDone, onSkip, onTick, tail = 'left' }: { msg: TutorMsg; onDone?: () => void; onSkip?: () => void; onTick?: () => void; tail?: 'left' | 'bottom' | 'none' }) {
   const speed = useStore().settings.typeSpeed;
   const parsed = useMemo(() => msg.lines.map(tokenize), [msg]);
   const lineLen = (l: { toks: Tok[] }) => l.toks.reduce((a, t) => a + t.text.length, 0) + 1;
@@ -83,8 +83,10 @@ export function Bubble({ msg, onDone, onSkip, tail = 'left' }: { msg: TutorMsg; 
     const step = Math.max(1, Math.round(16 / Math.max(1, speed)));
     clearInterval(timer.current);
     timer.current = window.setInterval(() => {
+      const before = n;
       n += step;
       setShown(n);
+      if (onTick && n < total && Math.floor(n / 2) > Math.floor(before / 2)) onTick(); // tique a cada 2 letras
       if (n >= total) { clearInterval(timer.current); onDone?.(); }
     }, Math.max(8, speed));
     return () => clearInterval(timer.current);
@@ -143,15 +145,16 @@ export function Tutor({ msg, color, acc, face, role = 'tutor', label, layout = '
   useEffect(() => {
     if (!msg) return;
     setTalking(!msg.instant);
-    if (sound && !msg.instant && !msg.quiet) sfx.blip();
+    if (sound && !msg.instant && !msg.quiet && !(role === 'tutor' && !color && tutorVoice(getState().settings.persona, msg.mood ?? 'idle'))) sfx.blip();
   }, [msg]);
+  const tick = sound && role === 'tutor' && !color && msg && !msg.quiet ? () => typeTick(getState().settings.persona) : undefined;
   return (
     <div class={`tutor tutor-${layout} tutor-role-${role} ${cls}`} style={role === 'tutor' ? { '--who': color ?? look.color } : undefined}>
       <div class="tutor-sprite">
         <Clawd mood={msg?.mood ?? 'idle'} talking={talking} color={color ?? look.color} acc={acc ?? look.acc} face={face ?? (color ? 'normal' : look.face)} />
         {label && <span class="tutor-label">{label}</span>}
       </div>
-      {msg && <Bubble msg={msg} tail={layout === 'row' ? 'left' : 'bottom'} onDone={() => setTalking(false)} onSkip={onSkip} />}
+      {msg && <Bubble msg={msg} tail={layout === 'row' ? 'left' : 'bottom'} onDone={() => setTalking(false)} onSkip={onSkip} onTick={tick} />}
     </div>
   );
 }

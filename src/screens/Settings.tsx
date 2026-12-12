@@ -6,7 +6,7 @@ import { Board } from '../ui/Board';
 import { Seg, Switch, Modal, toast } from '../ui/common';
 import { Clawd } from '../ui/pixel';
 import { Bubble } from '../ui/Tutor';
-import { sfx } from '../ui/sound';
+import { sfx, tutorVoice } from '../ui/sound';
 import { saveFile } from '../native';
 import type { Notation } from '../chess/util';
 import { PERSONAS, persona, tutorLook, savedSkin } from '../tutor/persona';
@@ -151,7 +151,7 @@ export function SettingsScreen() {
         <p class="small muted" style={{ margin: '4px 0 12px' }}>A personalidade muda o jeito de falar (bronca, elogio, piadas). As explicações dos lances continuam as mesmas.</p>
         <div class="persona-grid">
           {PERSONAS.map((x) => (
-            <button key={x.id} class={`persona-card${st.persona === x.id ? ' on' : ''}`} style={{ '--who': savedSkin(x.id).color }} onClick={() => set('persona', x.id)}>
+            <button key={x.id} class={`persona-card${st.persona === x.id ? ' on' : ''}`} style={{ '--who': savedSkin(x.id).color }} onClick={() => { set('persona', x.id); if (st.sound) tutorVoice(x.id, 'happy', true); }}>
               <span class="pc-sprite"><Clawd mood="idle" color={savedSkin(x.id).color} acc={savedSkin(x.id).acc} face={x.face} /></span>
               <b><span class="dot" />{x.name}</b>
               <small>{x.desc}</small>
@@ -226,9 +226,16 @@ export function SettingsScreen() {
             </div>
           )}
           {st.sound && (
+            <div class="settings-row">
+              <div class="lbl"><b>Voz do tutor</b><small>{['lorde', 'bravo'].includes(st.persona) ? 'tique baixinho enquanto escreve (o resmungo desta personalidade ainda vem)' : 'um resmungo quando fala e o tique baixinho enquanto escreve'}</small></div>
+              <Switch on={st.tutorVoice !== false} onChange={(v) => { set('tutorVoice', v); if (v) setTimeout(() => tutorVoice(st.persona, 'happy', true), 50); }} />
+            </div>
+          )}
+          {st.sound && (
             <div class="sound-test">
               {([['seu lance', sfx.move], ['adversário', sfx.moveOpp], ['captura', sfx.capture], ['roque', sfx.castle], ['xeque', sfx.check], ['promoção', sfx.promote],
-                ['ilegal', sfx.illegal], ['notificação', sfx.notify], ['início', sfx.start], ['fim', sfx.end], ['vitória', sfx.win], ['derrota', sfx.lose], ['pouco tempo', sfx.lowTime]] as [string, () => void][])
+                ['ilegal', sfx.illegal], ['notificação', sfx.notify], ['início', sfx.start], ['fim', sfx.end], ['vitória', sfx.win], ['derrota', sfx.lose], ['pouco tempo', sfx.lowTime],
+                ['voz do tutor', () => { if (!tutorVoice(st.persona, 'happy', true)) sfx.blip(); }]] as [string, () => void][])
                 .map(([n, f]) => <button key={n} class="btn sm ghost" onClick={f}>▶ {n}</button>)}
             </div>
           )}
