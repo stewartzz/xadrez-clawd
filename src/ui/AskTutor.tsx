@@ -56,7 +56,7 @@ export function AskTutor({ facts, placeholder = 'Ex.: por que isso é mate? dava
         <button class="btn sm ghost" onClick={() => setOpen(false)}>Fechar</button>
       </div>
       {!c.session ? (
-        <p class="small muted" style={{ margin: 0 }}>Para conversar com o tutor com IA, entre na sua conta em <a href="#/ajustes">Ajustes → Conta</a>.</p>
+        <p class="small muted" style={{ margin: 0 }}>Para conversar com o tutor com IA, entre na sua conta em <a href="#/ajustes/conta">Ajustes → Conta</a>.</p>
       ) : (
         <>
           <div class="ask-list" ref={listRef}>

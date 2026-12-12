@@ -1,4 +1,7 @@
 import { useCloud } from './ui/Account';
+import { UnlockHost } from './ui/Unlocks';
+import { UpdateBanner } from './ui/Update';
+import { shownAcc } from './data/unlocks';
 import { useEffect, useState } from 'preact/hooks';
 import { useStore, update } from './store';
 import { useRoute, Icon, ToastHost, ThemeToggle, Modal } from './ui/common';
@@ -33,8 +36,8 @@ const TABS = ['', 'jogar', 'aprender', 'puzzles', 'progresso', 'ajustes'];
 /** Conta na nuvem, no rodapé do menu: "☁ @usuario" ou o convite para criar conta. */
 function CloudBadge() {
   const c = useCloud();
-  if (!c.session) return <a class="cloud-badge off" href="#/ajustes">☁ entrar / criar conta</a>;
-  return <a class={`cloud-badge sync-${c.status}`} href="#/ajustes" title={c.lastError || ''}>☁ @{c.session.username}{c.status === 'syncing' ? ' · …' : c.status === 'offline' ? ' · offline' : c.status === 'error' ? ' · erro' : ''}</a>;
+  if (!c.session) return <a class="cloud-badge off" href="#/ajustes/conta">☁ entrar / criar conta</a>;
+  return <a class={`cloud-badge sync-${c.status}`} href="#/ajustes/conta" title={c.lastError || ''}>☁ @{c.session.username}{c.status === 'syncing' ? ' · …' : c.status === 'offline' ? ' · offline' : c.status === 'error' ? ' · erro' : ''}</a>;
 }
 
 export function App() {
@@ -89,7 +92,7 @@ export function App() {
       <nav class="nav">
         <div class="brand-row">
           <button type="button" class="brand-me" onClick={() => setLookOpen(true)} title="Seu Clawd: clique para mudar cor e acessório" aria-label="Editar o seu Clawd">
-            <Clawd mood="idle" color={s.online.color} acc={s.online.acc} fit="auto" />
+            <Clawd mood="idle" color={s.online.color} acc={shownAcc(s.online.acc, s)} fit="auto" />
           </button>
           <a class="brand" href="#/" style={{ background: 'none', boxShadow: 'none' }}>
             <span><b>Xadrez</b><small>COM O CLAWD</small></span>
@@ -133,6 +136,8 @@ export function App() {
         </Modal>
       )}
       <ToastHost />
+      <UnlockHost />
+      <UpdateBanner />
     </div>
   );
 }

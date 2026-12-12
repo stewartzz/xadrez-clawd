@@ -40,6 +40,9 @@ export interface Settings {
   volume?: number;
   /** resmungos do tutor e o tique da digitação (padrão ligado) */
   tutorVoice?: boolean;
+  /** volume do resmungo do tutor e do tique da digitação (0 a 1, multiplica o volume geral) */
+  tutorVolume?: number;
+  typeVolume?: number;
   /** volume da voz do adversário no chat de voz, 0 a 1 (padrão 1) */
   voiceVolume?: number;
 }
@@ -118,6 +121,10 @@ export interface State {
   /** partidas apagadas: id → quando (para a sincronização não trazer de volta) */
   trash?: Record<string, number>;
   online: OnlineProfile;
+  /** vitórias, empates e derrotas online (fica mesmo depois que a partida sai do histórico) */
+  onlineStats?: { w: number; d: number; l: number };
+  /** skins da coleção nova já conquistadas: id → quando */
+  unlocked?: Record<string, number>;
   /** quando este save foi gravado pela última vez (para a sincronização) */
   savedAt?: number;
 }
@@ -148,8 +155,23 @@ function load(): State {
     if (!raw) return fresh();
     const s = JSON.parse(raw);
     const base = fresh();
-    return recycle({ ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) }, online: { ...base.online, ...(s.online || {}) } });
+    const st: State = { ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) }, online: { ...base.online, ...(s.online || {}) } };
+    // saves antigos: conta as partidas online que ainda estão no histórico
+    st.onlineStats ??= onlineFromGames(st.games);
+    return recycle(st);
   } catch { return fresh(); }
+}
+
+/** Placar online a partir das partidas guardadas (para saves de antes do contador). */
+export function onlineFromGames(games: GameRecord[]) {
+  const o = { w: 0, d: 0, l: 0 };
+  for (const g of games) {
+    if (!g.online || g.result === '*') continue;
+    if (g.result === '1/2-1/2') o.d++;
+    else if ((g.result === '1-0') === (g.color === 'w')) o.w++;
+    else o.l++;
+  }
+  return o;
 }
 
 // ------------------------------------------------------------ lixeira das partidas

@@ -895,3 +895,63 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .icon.inline { width: 11px; height: 12px; vertical-align: -1px; display: inline-block; }
 .review-top { gap: 8px; align-items: center; margin-bottom: 6px; }
 .review-top .back-link { margin: 0; }
+
+/* ---------- Ajustes em seções ---------- */
+.set-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in oklab, var(--line) 70%, var(--bg)); overflow-x: auto; scrollbar-width: none; margin-bottom: 18px; position: sticky; top: 8px; z-index: 5; backdrop-filter: blur(6px); }
+.set-tabs::-webkit-scrollbar { display: none; }
+.set-tabs a { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--ink2); text-decoration: none; white-space: nowrap; }
+.set-tabs a .icon { width: 15px; height: 15px; }
+.set-tabs a.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.set-tabs a.on .icon { color: var(--clay); }
+@media (max-width: 600px) { .set-tabs a { padding: 8px 11px; font-size: 13px; gap: 6px; } .set-tabs a .icon { display: none; } }
+.set-pane { display: grid; gap: 18px; animation: pop .18s; }
+.set-pane.grid { gap: 18px; }
+.set-pane .card > h3 + .settings-row { margin-top: 4px; }
+.set-preview { position: sticky; top: 70px; }
+
+/* ---------- coleção: raridade e cadeado ---------- */
+.acc-btn { position: relative; }
+.acc-btn.rar { border-color: color-mix(in oklab, var(--rar) 55%, var(--line)); background: color-mix(in oklab, var(--rar) 9%, var(--bg2)); }
+.acc-btn.rar.on { border-color: var(--rar); box-shadow: 0 0 0 2px color-mix(in oklab, var(--rar) 40%, transparent); background: var(--card); }
+.acc-btn.locked svg { filter: grayscale(1) brightness(.55) contrast(.9); opacity: .55; }
+.acc-btn.locked { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--rar) 6%, var(--bg2)) 0 5px, var(--bg2) 5px 10px); }
+.lock-ico { position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 5px; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
+.lock-ico::before { content: ''; position: absolute; left: 4px; top: 6px; width: 7px; height: 6px; border-radius: 1px; background: var(--card); }
+.lock-ico::after { content: ''; position: absolute; left: 5px; top: 2px; width: 3px; height: 4px; border: 1.5px solid var(--card); border-bottom: 0; border-radius: 3px 3px 0 0; }
+.skin-group.coll { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px; }
+.coll-count { font-family: var(--mono, monospace); font-size: 12px; color: var(--ink2); }
+.upd-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.upd-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--clay), var(--gold)); border-radius: 3px; transition: width .3s; }
+.coll-bar { margin: 0 0 8px; height: 4px; }
+.skin-stage { position: relative; padding: 8px 6px 10px; border-radius: 12px; }
+.skin-stage[style*='--rar'] { background: radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--rar) 22%, transparent), transparent 70%); }
+.skin-stage.locked .skin-big svg { filter: grayscale(.85) brightness(.75); }
+.rar-tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 99px; font-family: var(--pixel); font-size: 11px; color: var(--rar); border: 1px solid color-mix(in oklab, var(--rar) 60%, transparent); background: color-mix(in oklab, var(--rar) 12%, transparent); }
+.lock-req { width: 100%; margin-top: 8px; display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
+.lock-req .upd-bar i { background: var(--rar, var(--clay)); }
+
+/* ---------- aviso de skin conquistada ---------- */
+.unlock-pop { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 210; display: flex; align-items: center; gap: 12px; min-width: 270px; max-width: calc(100vw - 24px);
+  padding: 10px 18px 10px 10px; border-radius: 16px; border: 1.5px solid var(--rar); color: var(--ink); text-align: left; cursor: pointer; overflow: hidden;
+  background: linear-gradient(120deg, color-mix(in oklab, var(--rar) 18%, var(--card)), var(--card) 60%); box-shadow: 0 12px 32px -10px color-mix(in oklab, var(--rar) 70%, rgba(0,0,0,.5)), var(--shadow);
+  animation: unlock-in .55s cubic-bezier(.2, 1.4, .4, 1); }
+.unlock-pop .up-ray { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in oklab, #fff 55%, transparent) 45%, transparent 60%); transform: translateX(-120%); animation: unlock-shine 1.6s .4s ease-out; pointer-events: none; }
+.unlock-pop .up-sprite { width: 58px; height: 58px; flex: none; border-radius: 12px; background: radial-gradient(circle, color-mix(in oklab, var(--rar) 35%, transparent), transparent 70%); animation: unlock-bob 1.2s ease-in-out infinite alternate; }
+.unlock-pop .up-txt { display: grid; gap: 1px; }
+.unlock-pop small { font-family: var(--pixel); font-size: 11px; color: var(--muted); text-transform: lowercase; }
+.unlock-pop small b { color: var(--rar); }
+.unlock-pop .up-txt > b { font-size: 17px; }
+.unlock-pop em { font-style: normal; font-size: 12px; color: var(--ink2); }
+.unlock-pop.r-lendaria { border-width: 2px; }
+.unlock-pop.r-lendaria .up-sprite { animation: unlock-bob 1.2s ease-in-out infinite alternate, unlock-glow 1.4s ease-in-out infinite alternate; }
+@keyframes unlock-in { from { transform: translate(-50%, -140%) scale(.8); opacity: 0; } }
+@keyframes unlock-shine { to { transform: translateX(120%); } }
+@keyframes unlock-bob { to { transform: translateY(-3px); } }
+@keyframes unlock-glow { to { box-shadow: 0 0 18px 2px color-mix(in oklab, var(--rar) 70%, transparent); } }
+
+/* ---------- aviso de atualização ---------- */
+.update-banner { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 190; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 20px);
+  padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13px; animation: pop .2s; }
+.update-banner span { flex: 1; min-width: 0; }
+.update-x { border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+@media (min-width: 861px) { .update-banner { bottom: 24px; } }

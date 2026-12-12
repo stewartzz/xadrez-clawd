@@ -3,10 +3,10 @@ import { useStore, update, exportData, importData, resetAll, type BoardTheme, ty
 import { AccountCard } from '../ui/Account';
 import { overwriteCloud } from '../sync/cloud';
 import { Board } from '../ui/Board';
-import { Seg, Switch, Modal, toast } from '../ui/common';
+import { Seg, Switch, Modal, toast, Icon, useRoute } from '../ui/common';
 import { Clawd } from '../ui/pixel';
 import { Bubble } from '../ui/Tutor';
-import { sfx, tutorVoice } from '../ui/sound';
+import { sfx, tutorVoice, typeTick } from '../ui/sound';
 import { saveFile } from '../native';
 import type { Notation } from '../chess/util';
 import { PERSONAS, persona, tutorLook, savedSkin } from '../tutor/persona';
@@ -14,6 +14,8 @@ import type { Accessory } from '../data/bots';
 import { mv } from '../tutor/explain';
 import { LOOK_COLORS } from './Online';
 import { SKINS2 } from '../ui/skins2';
+import { UNLOCKS, RARITY, isUnlocked, reqText, progress, statsOf } from '../data/unlocks';
+import { UpdateCard } from '../ui/Update';
 
 const SKINS: { a: Accessory; n: string }[] = [
   { a: 'none', n: 'sem acessório' }, { a: 'gentleman', n: 'monóculo e bigode' }, { a: 'mustache', n: 'bigode' }, { a: 'monocle', n: 'monóculo' },
@@ -37,12 +39,23 @@ const BOARDS: { id: BoardTheme; name: string; l: string; d: string }[] = [
 ];
 const PREVIEW = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
 
+const TABS = [
+  { id: 'tutor', label: 'Tutor', icon: 'heart' },
+  { id: 'tabuleiro', label: 'Tabuleiro', icon: 'play' },
+  { id: 'leitura', label: 'Leitura', icon: 'book' },
+  { id: 'sons', label: 'Sons', icon: 'bolt' },
+  { id: 'conta', label: 'Conta', icon: 'gear' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
+
 let deferredPrompt: any = null;
 if (typeof window !== 'undefined') window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
 
 export function SettingsScreen() {
   const s = useStore();
   const st = s.settings;
+  const route = useRoute();
+  const tab: Tab = TABS.some((t) => t.id === route[1]) ? (route[1] as Tab) : 'tutor';
   const set = <K extends keyof typeof st>(k: K, v: (typeof st)[K]) => update((x) => { x.settings[k] = v; });
   const [confirm, setConfirm] = useState(false);
   const [promoInfo, setPromoInfo] = useState(false);
@@ -92,220 +105,292 @@ export function SettingsScreen() {
     f.text().then((t) => { try { importData(t); void overwriteCloud(); toast('Progresso importado!'); } catch (err) { toast('Arquivo inválido.'); } });
   }
 
+  const sw = (
+    <div class="settings-row">
+      <div class="lbl"><b>Sons</b><small>lances, capturas, xeques e avisos</small></div>
+      <Switch on={st.sound} onChange={(v) => { set('sound', v); if (v) setTimeout(() => sfx.move(), 50); }} />
+    </div>
+  );
+  const vol = (k: 'volume' | 'tutorVolume' | 'typeVolume', label: string, hint: string, test: () => void) => (
+    <div class="settings-row">
+      <div class="lbl"><b>{label}</b><small>{Math.round((st[k] ?? 1) * 100)}% · {hint}</small></div>
+      <input type="range" class="vol" min={0} max={100} step={5} value={Math.round((st[k] ?? 1) * 100)} aria-label={label}
+        onInput={(e) => set(k, +(e.target as HTMLInputElement).value / 100)} onChange={test} />
+    </div>
+  );
+  const stats = statsOf(s);
+  const owned = SKINS_NEW.filter((k) => isUnlocked(k.a, s)).length;
+  const draftLock = !isUnlocked(draft.acc, s) ? UNLOCKS[draft.acc] : undefined;
+  const draftRar = UNLOCKS[draft.acc] ? RARITY[UNLOCKS[draft.acc].r] : undefined;
+
   return (
     <div style={{ maxWidth: 980 }}>
       <div class="kicker">ajustes</div>
-      <h1 style={{ margin: '6px 0 18px' }}>Ajustes</h1>
-      <div class="grid c2" style={{ alignItems: 'start' }}>
-        <div class="card">
-          <h3>Aparência</h3>
-          <div class="settings-row">
-            <div class="lbl"><b>Tema</b><small>claro, escuro ou igual ao sistema</small></div>
-            <Seg<ThemeName> value={st.theme} onChange={(v) => set('theme', v)} options={[{ v: 'auto', label: 'Auto' }, { v: 'light', label: 'Claro' }, { v: 'dark', label: 'Escuro' }]} />
-          </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Tabuleiro</b><small>{BOARDS.find((b) => b.id === st.board)?.name}</small></div>
-            <div class="row" style={{ gap: 8 }}>
-              {BOARDS.map((b) => (
-                <button key={b.id} class={`board-swatch${st.board === b.id ? ' on' : ''}`} title={b.name} aria-label={b.name} onClick={() => set('board', b.id)}>
-                  <i style={{ background: b.l }} /><i style={{ background: b.d }} /><i style={{ background: b.d }} /><i style={{ background: b.l }} />
+      <h1 style={{ margin: '6px 0 14px' }}>Ajustes</h1>
+      <nav class="set-tabs" role="tablist">
+        {TABS.map((t) => (
+          <a key={t.id} role="tab" aria-selected={tab === t.id} class={tab === t.id ? 'on' : ''} href={`#/ajustes/${t.id}`}>
+            <Icon name={t.icon} />{t.label}
+          </a>
+        ))}
+      </nav>
+
+      {tab === 'tutor' && (
+        <div class="set-pane">
+          <div class="card">
+            <h3>Personalidade</h3>
+            <p class="small muted" style={{ margin: '4px 0 12px' }}>Muda o jeito de falar do Clawd (bronca, elogio, piadas) e a voz dele. As explicações dos lances continuam as mesmas.</p>
+            <div class="persona-grid">
+              {PERSONAS.map((x) => (
+                <button key={x.id} class={`persona-card${st.persona === x.id ? ' on' : ''}`} style={{ '--who': savedSkin(x.id).color }} onClick={() => { set('persona', x.id); if (st.sound) tutorVoice(x.id, 'happy', true); }}>
+                  <span class="pc-sprite"><Clawd mood="idle" color={savedSkin(x.id).color} acc={savedSkin(x.id).acc} face={x.face} fit="auto" /></span>
+                  <b><span class="dot" />{x.name}</b>
+                  <small>{x.desc}</small>
                 </button>
               ))}
             </div>
-          </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Lances nas falas do Clawd</b><small>{st.moveWords !== false ? 'ex.: "dama captura o peão em h6"' : 'ex.: "Dxh6"'}</small></div>
-            <Seg<string> value={st.moveWords !== false ? 'w' : 'n'} onChange={(v) => set('moveWords', v === 'w')} options={[{ v: 'w', label: 'Por extenso' }, { v: 'n', label: 'Notação' }]} />
-          </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Notação</b><small>na lista de lances · <a href="#/licao/notacao">como ler</a></small></div>
-            <Seg<Notation> value={st.notation} onChange={(v) => set('notation', v)} options={[{ v: 'pt', label: 'Cf3 (PT)' }, { v: 'en', label: 'Nf3 (EN)' }, { v: 'fig', label: '♘f3' }]} />
-          </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Coordenadas</b><small>letras e números na borda</small></div>
-            <Switch on={st.coords} onChange={(v) => set('coords', v)} />
-          </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Mostrar lances possíveis</b><small>pontinhos ao selecionar uma peça</small></div>
-            <Switch on={st.showLegal} onChange={(v) => set('showLegal', v)} />
-          </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Animação das peças</b></div>
-            <Seg value={st.anim} onChange={(v) => set('anim', v)} options={[{ v: 0, label: 'Sem' }, { v: 120, label: 'Rápida' }, { v: 180, label: 'Normal' }, { v: 300, label: 'Lenta' }]} />
-          </div>
-        </div>
-
-        <div class="card" style={{ display: 'grid', gap: 14 }}>
-          <div style={{ maxWidth: 340, width: '100%', margin: '0 auto' }}>
-            <Board key={boardKey} fen={boardFen} lastMove={boardFen === PREVIEW ? 'd1h5' : null} arrows={boardFen === PREVIEW ? [{ from: 'h5', to: 'f7', color: 'red' }] : []} marks={boardFen === PREVIEW ? { f7: 'mark-target' } : {}} />
-          </div>
-          <div class="row" style={{ alignItems: 'flex-start', gap: 10 }}>
-            <span style={{ width: 54, height: 54, flex: 'none' }}><Clawd mood="think" color={look.color} acc={look.acc} face={look.face} /></span>
-            <div class="grow" style={{ '--who': look.color }}><Bubble key={`${st.typeSpeed}-${st.moveWords}-${st.notation}-${st.persona}`} msg={{ file: 'preview.ts', mood: 'think', lines: previewLines }} /></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style={{ marginTop: 18 }}>
-        <h3>Clawd tutor</h3>
-        <p class="small muted" style={{ margin: '4px 0 12px' }}>A personalidade muda o jeito de falar (bronca, elogio, piadas). As explicações dos lances continuam as mesmas.</p>
-        <div class="persona-grid">
-          {PERSONAS.map((x) => (
-            <button key={x.id} class={`persona-card${st.persona === x.id ? ' on' : ''}`} style={{ '--who': savedSkin(x.id).color }} onClick={() => { set('persona', x.id); if (st.sound) tutorVoice(x.id, 'happy', true); }}>
-              <span class="pc-sprite"><Clawd mood="idle" color={savedSkin(x.id).color} acc={savedSkin(x.id).acc} face={x.face} /></span>
-              <b><span class="dot" />{x.name}</b>
-              <small>{x.desc}</small>
-            </button>
-          ))}
-        </div>
-        <div class="pixel-note small" style={{ marginTop: 12 }}><span style={{ color: p.color }}>// {p.name.toLowerCase()}:</span> {p.sample}</div>
-        {p.swear && (
-          <div class="settings-row">
-            <div class="lbl"><b>Palavrões do Bravo</b><small>desligado, ele continua bravo, mas sem palavrão</small></div>
-            <Switch on={st.swears !== false} onChange={(v) => set('swears', v)} />
-          </div>
-        )}
-        {p.heavy && st.swears !== false && (
-          <div class="settings-row">
-            <div class="lbl"><b>Xingamento pesado (+18)</b><small>sem dó: “seu burro”, “acéfalo”, “tu tá cego?”… nas falas e no chat com IA. desligado por padrão</small></div>
-            <Switch on={!!st.heavySwears} onChange={(v) => set('heavySwears', v)} />
-          </div>
-        )}
-
-        <div class="skin-shop" style={{ '--who': draft.color }}>
-          <div class="skin-stage">
-            <span class="skin-big"><Clawd mood="happy" color={draft.color} acc={draft.acc} face={p.face} /></span>
-            <b>{p.name}</b>
-            <small>{ALL_SKINS.find((k) => k.a === draft.acc)?.n ?? ''}</small>
-            <div class="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button class="btn primary sm" disabled={!dirty} onClick={() => { update((x) => { x.settings.skins = { ...(x.settings.skins || {}), [p.id]: { acc: draft.acc, color: draft.color } }; }); toast(`Skin do ${p.name} salva!`); }}>Salvar skin</button>
-              <button class="btn sm" disabled={!custom && !dirty} onClick={() => { update((x) => { const k = { ...(x.settings.skins || {}) }; delete k[p.id]; x.settings.skins = k; }); setDraft({ acc: p.acc, color: p.color }); }}>Padrão</button>
+            <div class="pixel-note small" style={{ marginTop: 12 }}><span style={{ color: p.color }}>// {p.name.toLowerCase()}:</span> {p.sample}</div>
+            {p.swear && (
+              <div class="settings-row">
+                <div class="lbl"><b>Palavrões do Bravo</b><small>desligado, ele continua bravo, mas sem palavrão</small></div>
+                <Switch on={st.swears !== false} onChange={(v) => set('swears', v)} />
+              </div>
+            )}
+            {p.heavy && st.swears !== false && (
+              <div class="settings-row">
+                <div class="lbl"><b>Xingamento pesado (+18)</b><small>sem dó: “seu burro”, “acéfalo”, “tu tá cego?”… nas falas e no chat com IA. desligado por padrão</small></div>
+                <Switch on={!!st.heavySwears} onChange={(v) => set('heavySwears', v)} />
+              </div>
+            )}
+            <div class="settings-row">
+              <div class="lbl"><b>Narrador separado (PC)</b><small>em telas largas, um Clawd de microfone narra os lances do bot e o tutor fica só com as dicas</small></div>
+              <Switch on={st.splitNarrator !== false} onChange={(v) => set('splitNarrator', v)} />
             </div>
-            {dirty && <small class="skin-unsaved">não salvo</small>}
           </div>
-          <div class="grow" style={{ minWidth: 0 }}>
-            <div class="lbl" style={{ marginBottom: 8 }}><b>Skin do {p.name}</b><small> · cada personalidade guarda a sua</small></div>
-            {[['Clássicas', SKINS], [`Coleção nova (${SKINS_NEW.length})`, SKINS_NEW]].map(([title, list]) => (
-              <div key={title as string}>
-                <div class="skin-group">{title as string}</div>
+
+          <div class="card">
+            <h3>Skin do {p.name}</h3>
+            <p class="small muted" style={{ margin: '4px 0 0' }}>Cada personalidade guarda a sua. As clássicas são livres; as da coleção nova você conquista jogando.</p>
+            <div class="skin-shop" style={{ '--who': draft.color }}>
+              <div class={`skin-stage${draftLock ? ' locked' : ''}`} style={draftRar ? { '--rar': draftRar.color } : undefined}>
+                <span class="skin-big"><Clawd mood="happy" color={draft.color} acc={draft.acc} face={p.face} fit="auto" /></span>
+                <b>{ALL_SKINS.find((k) => k.a === draft.acc)?.n ?? ''}</b>
+                {draftRar && <span class="rar-tag">{draftRar.name}</span>}
+                {draftLock ? (
+                  <div class="lock-req">
+                    <span>🔒 {reqText(draftLock)}</span>
+                    {(() => { const [a, b] = progress(draftLock, stats); return <><div class="upd-bar"><i style={{ width: `${Math.min(100, (a / b) * 100)}%` }} /></div><small>{Math.min(a, b)} / {b}</small></>; })()}
+                  </div>
+                ) : (
+                  <div class="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <button class="btn primary sm" disabled={!dirty} onClick={() => { update((x) => { x.settings.skins = { ...(x.settings.skins || {}), [p.id]: { acc: draft.acc, color: draft.color } }; }); toast(`Skin do ${p.name} salva!`); }}>Salvar skin</button>
+                    <button class="btn sm" disabled={!custom && !dirty} onClick={() => { update((x) => { const k = { ...(x.settings.skins || {}) }; delete k[p.id]; x.settings.skins = k; }); setDraft({ acc: p.acc, color: p.color }); }}>Padrão</button>
+                  </div>
+                )}
+                {dirty && !draftLock && <small class="skin-unsaved">não salvo</small>}
+              </div>
+              <div class="grow" style={{ minWidth: 0 }}>
+                <div class="skin-group">Clássicas</div>
                 <div class="skin-row">
-                  {(list as typeof SKINS).map((k) => (
+                  {SKINS.map((k) => (
                     <button key={k.a} class={`acc-btn${draft.acc === k.a ? ' on' : ''}`} title={k.n} aria-label={k.n} onClick={() => setDraft({ ...draft, acc: k.a })}>
-                      <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} fit={title !== 'Clássicas'} />
+                      <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} />
                     </button>
                   ))}
                 </div>
+                <div class="skin-group coll">
+                  <span>Coleção nova</span>
+                  <span class="coll-count">{owned}/{SKINS_NEW.length}</span>
+                </div>
+                <div class="upd-bar coll-bar"><i style={{ width: `${(owned / SKINS_NEW.length) * 100}%` }} /></div>
+                <div class="skin-row">
+                  {SKINS_NEW.map((k) => {
+                    const u = UNLOCKS[k.a], got = isUnlocked(k.a, s);
+                    return (
+                      <button key={k.a} class={`acc-btn rar${got ? '' : ' locked'}${draft.acc === k.a ? ' on' : ''}`} style={{ '--rar': RARITY[u?.r ?? 'comum'].color }}
+                        title={got ? k.n : `${k.n} · 🔒 ${u ? reqText(u) : ''}`} aria-label={got ? k.n : `${k.n}, bloqueada`} onClick={() => setDraft({ ...draft, acc: k.a })}>
+                        <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} fit />
+                        {!got && <i class="lock-ico" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div class="lbl" style={{ margin: '14px 0 8px' }}><b>Cor</b></div>
+                <div class="swatches">
+                  {[p.color, ...LOOK_COLORS.filter((c) => c.toLowerCase() !== p.color.toLowerCase()), '#D9483B', '#A07A4E', '#E7B33C', '#3D3D3A'].filter((c, i, a) => a.indexOf(c) === i).map((c) => (
+                    <button key={c} class={`swatch${draft.color === c ? ' on' : ''}`} style={{ background: c }} aria-label={c === p.color ? 'cor da personalidade' : c} onClick={() => setDraft({ ...draft, color: c })} />
+                  ))}
+                </div>
               </div>
-            ))}
-            <div class="lbl" style={{ margin: '14px 0 8px' }}><b>Cor</b></div>
-            <div class="swatches">
-              {[p.color, ...LOOK_COLORS.filter((c) => c.toLowerCase() !== p.color.toLowerCase()), '#D9483B', '#A07A4E', '#E7B33C', '#3D3D3A'].filter((c, i, a) => a.indexOf(c) === i).map((c) => (
-                <button key={c} class={`swatch${draft.color === c ? ' on' : ''}`} style={{ background: c }} aria-label={c === p.color ? 'cor da personalidade' : c} onClick={() => setDraft({ ...draft, color: c })} />
-              ))}
             </div>
           </div>
         </div>
-        <div class="settings-row">
-          <div class="lbl"><b>Narrador separado (PC)</b><small>em telas largas, um Clawd de microfone narra os lances do bot e o tutor fica só com as dicas</small></div>
-          <Switch on={st.splitNarrator !== false} onChange={(v) => set('splitNarrator', v)} />
-        </div>
-      </div>
+      )}
 
-      <div class="grid c2" style={{ marginTop: 18, alignItems: 'start' }}>
-        <div class="card">
-          <h3>Jogo e tutor</h3>
-          <div class="settings-row">
-            <div class="lbl"><b>Sons</b><small>lances, capturas, xeques</small></div>
-            <Switch on={st.sound} onChange={(v) => { set('sound', v); if (v) setTimeout(() => sfx.move(), 50); }} />
+      {tab === 'tabuleiro' && (
+        <div class="grid c2 set-pane" style={{ alignItems: 'start' }}>
+          <div class="card">
+            <h3>Visual</h3>
+            <div class="settings-row">
+              <div class="lbl"><b>Tema</b><small>claro, escuro ou igual ao sistema</small></div>
+              <Seg<ThemeName> value={st.theme} onChange={(v) => set('theme', v)} options={[{ v: 'auto', label: 'Auto' }, { v: 'light', label: 'Claro' }, { v: 'dark', label: 'Escuro' }]} />
+            </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Tabuleiro</b><small>{BOARDS.find((b) => b.id === st.board)?.name}</small></div>
+              <div class="row" style={{ gap: 8 }}>
+                {BOARDS.map((b) => (
+                  <button key={b.id} class={`board-swatch${st.board === b.id ? ' on' : ''}`} title={b.name} aria-label={b.name} onClick={() => set('board', b.id)}>
+                    <i style={{ background: b.l }} /><i style={{ background: b.d }} /><i style={{ background: b.d }} /><i style={{ background: b.l }} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Coordenadas</b><small>letras e números na borda</small></div>
+              <Switch on={st.coords} onChange={(v) => set('coords', v)} />
+            </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Animação das peças</b></div>
+              <Seg value={st.anim} onChange={(v) => set('anim', v)} options={[{ v: 0, label: 'Sem' }, { v: 120, label: 'Rápida' }, { v: 180, label: 'Normal' }, { v: 300, label: 'Lenta' }]} />
+            </div>
+            <h3 style={{ marginTop: 18 }}>Jogando</h3>
+            <div class="settings-row">
+              <div class="lbl"><b>Mostrar lances possíveis</b><small>pontinhos ao selecionar uma peça</small></div>
+              <Switch on={st.showLegal} onChange={(v) => set('showLegal', v)} />
+            </div>
+            <div class="settings-row">
+              <div class="lbl">
+                <b>Promover sempre a dama<button class={`info-btn${promoInfo ? ' on' : ''}`} aria-label="O que é isso?" onClick={() => setPromoInfo(!promoInfo)}>?</button></b>
+                <small>{st.autoQueen ? 'o peão vira dama na hora' : 'o jogo pergunta qual peça você quer'}</small>
+                {promoInfo && <div class="info-tip">Quando um <b>peão chega na última fileira</b> do tabuleiro, ele se transforma em outra peça: é a <b>promoção</b>. Você pode escolher dama, torre, bispo ou cavalo, e quase sempre a <b>dama</b> é a melhor (é a peça mais forte). Ligado: o peão vira dama na hora. Desligado: aparece um menu para você escolher, útil nos raros casos em que um cavalo dá xeque-mate ou a dama daria empate por afogamento.</div>}
+              </div>
+              <Switch on={st.autoQueen} onChange={(v) => set('autoQueen', v)} />
+            </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Notação</b><small>na lista de lances · <a href="#/licao/notacao">como ler</a></small></div>
+              <Seg<Notation> value={st.notation} onChange={(v) => set('notation', v)} options={[{ v: 'pt', label: 'Cf3 (PT)' }, { v: 'en', label: 'Nf3 (EN)' }, { v: 'fig', label: '♘f3' }]} />
+            </div>
+          </div>
+          <div class="card set-preview">
+            <div style={{ maxWidth: 340, width: '100%', margin: '0 auto' }}>
+              <Board key={boardKey} fen={boardFen} lastMove={boardFen === PREVIEW ? 'd1h5' : null} arrows={boardFen === PREVIEW ? [{ from: 'h5', to: 'f7', color: 'red' }] : []} marks={boardFen === PREVIEW ? { f7: 'mark-target' } : {}} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'leitura' && (
+        <div class="grid c2 set-pane" style={{ alignItems: 'start' }}>
+          <div class="card">
+            <h3>Balões do Clawd</h3>
+            <div class="settings-row">
+              <div class="lbl"><b>Lances nas falas</b><small>{st.moveWords !== false ? 'ex.: "dama captura o peão em h6"' : 'ex.: "Dxh6"'}</small></div>
+              <Seg<string> value={st.moveWords !== false ? 'w' : 'n'} onChange={(v) => set('moveWords', v === 'w')} options={[{ v: 'w', label: 'Por extenso' }, { v: 'n', label: 'Notação' }]} />
+            </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Velocidade do texto</b><small>como o balão vai sendo escrito</small></div>
+              <Seg value={st.typeSpeed} onChange={(v) => set('typeSpeed', v)} options={[{ v: 28, label: 'Calma' }, { v: 14, label: 'Normal' }, { v: 6, label: 'Rápida' }, { v: 0, label: 'Instantânea' }]} />
+            </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Letra dos balões</b><small>a do tutor e do narrador; “Normal” é mais fácil de ler</small></div>
+              <Seg value={st.bubbleFont ?? 'pixel'} onChange={(v) => set('bubbleFont', v)} options={[{ v: 'pixel', label: 'Pixel' }, { v: 'normal', label: 'Normal' }]} />
+            </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Tamanho do texto</b><small>balões, chat e respostas do tutor</small></div>
+              <Seg value={st.textSize ?? 1} onChange={(v) => set('textSize', v)} options={[{ v: 1, label: 'Normal' }, { v: 1.2, label: 'Grande' }, { v: 1.4, label: 'Enorme' }]} />
+            </div>
+          </div>
+          <div class="card set-preview">
+            <div class="small muted" style={{ marginBottom: 8 }}>prévia</div>
+            <div class="row" style={{ alignItems: 'flex-start', gap: 10 }}>
+              <span style={{ width: 54, height: 54, flex: 'none' }}><Clawd mood="think" color={look.color} acc={look.acc} face={look.face} fit="auto" /></span>
+              <div class="grow" style={{ '--who': look.color }}><Bubble key={`${st.typeSpeed}-${st.moveWords}-${st.notation}-${st.persona}`} msg={{ file: 'preview.ts', mood: 'think', lines: previewLines }} onTick={() => typeTick(st.persona)} /></div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'sons' && (
+        <div class="grid c2 set-pane" style={{ alignItems: 'start' }}>
+          <div class="card">
+            <h3>Volume</h3>
+            {sw}
+            {st.sound && vol('volume', 'Volume geral', 'todos os sons do jogo', () => sfx.move())}
+            {st.sound && (
+              <div class="settings-row">
+                <div class="lbl"><b>Voz do tutor</b><small>um resmungo quando fala e o tique baixinho enquanto escreve</small></div>
+                <Switch on={st.tutorVoice !== false} onChange={(v) => { set('tutorVoice', v); if (v) setTimeout(() => tutorVoice(st.persona, 'happy', true), 50); }} />
+              </div>
+            )}
+            {st.sound && st.tutorVoice !== false && vol('tutorVolume', 'Volume da voz', `o resmungo do ${p.name}`, () => tutorVoice(st.persona, 'happy', true))}
+            {st.sound && st.tutorVoice !== false && vol('typeVolume', 'Volume da digitação', 'o tique da caixinha de texto', () => { [0, 70, 140, 210].forEach((t) => setTimeout(() => typeTick(st.persona), t)); })}
+            {!st.sound && <p class="small muted">Com os sons desligados, o jogo fica em silêncio (a voz do adversário no chat de voz online tem controle próprio, na partida).</p>}
           </div>
           {st.sound && (
+            <div class="card">
+              <h3>Testar sons</h3>
+              <div class="sound-test">
+                {([['seu lance', sfx.move], ['adversário', sfx.moveOpp], ['captura', sfx.capture], ['roque', sfx.castle], ['xeque', sfx.check], ['promoção', sfx.promote],
+                  ['ilegal', sfx.illegal], ['notificação', sfx.notify], ['início', sfx.start], ['fim', sfx.end], ['vitória', sfx.win], ['derrota', sfx.lose], ['pouco tempo', sfx.lowTime],
+                  ['skin nova', sfx.star], ['voz do tutor', () => { if (!tutorVoice(st.persona, 'happy', true)) sfx.blip(); }],
+                  ['digitação', () => { [0, 70, 140, 210, 280].forEach((t) => setTimeout(() => typeTick(st.persona), t)); }]] as [string, () => void][])
+                  .map(([n, f]) => <button key={n} class="btn sm ghost" onClick={f}>▶ {n}</button>)}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'conta' && (
+        <div class="grid c2 set-pane" style={{ alignItems: 'start' }}>
+          <div class="card" id="conta">
+            <h3>Conta</h3>
+            <p class="small muted" style={{ margin: '6px 0 10px' }}>Entre com a mesma conta no PC e no celular para ter o mesmo progresso nos dois. Sem conta, tudo continua salvo só neste aparelho.</p>
+            <AccountCard />
             <div class="settings-row">
-              <div class="lbl"><b>Volume</b><small>{Math.round((st.volume ?? 1) * 100)}%</small></div>
-              <input type="range" class="vol" min={0} max={100} step={5} value={Math.round((st.volume ?? 1) * 100)} aria-label="volume dos sons"
-                onInput={(e) => set('volume', +(e.target as HTMLInputElement).value / 100)} onChange={() => sfx.move()} />
+              <div class="lbl"><b>Seu nome</b><small>aparece nas partidas online</small></div>
+              <div class="row" style={{ gap: 6 }}>
+                <input type="text" value={name} maxLength={24} onInput={(e) => setName((e.target as HTMLInputElement).value)} style={{ width: 160 }} />
+                <button class="btn sm" disabled={name.trim() === s.name} onClick={() => { update((x) => { x.name = name.trim(); }); toast('Nome salvo.'); }}>Salvar</button>
+              </div>
             </div>
-          )}
-          {st.sound && (
+          </div>
+
+          <div class="card">
+            <h3>App e atualizações</h3>
+            <UpdateCard />
+            {!isApp && (
+              <div class="settings-row">
+                <div class="lbl"><b>Instalar no computador</b><small>abre em janela própria e funciona offline</small></div>
+                <button class="btn sm" disabled={!canInstall} title={canInstall ? '' : 'Use o menu do navegador: “Instalar app”'} onClick={async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; setCanInstall(false); }}>{canInstall ? 'Instalar' : 'Pelo menu do navegador'}</button>
+              </div>
+            )}
+            <h3 style={{ marginTop: 18 }}>Seus dados</h3>
+            <p class="small muted" style={{ margin: '6px 0 4px' }}>Cópia de segurança em arquivo (funciona com ou sem conta).</p>
             <div class="settings-row">
-              <div class="lbl"><b>Voz do tutor</b><small>{['lorde', 'bravo'].includes(st.persona) ? 'tique baixinho enquanto escreve (o resmungo desta personalidade ainda vem)' : 'um resmungo quando fala e o tique baixinho enquanto escreve'}</small></div>
-              <Switch on={st.tutorVoice !== false} onChange={(v) => { set('tutorVoice', v); if (v) setTimeout(() => tutorVoice(st.persona, 'happy', true), 50); }} />
+              <div class="lbl"><b>Exportar progresso</b><small>{s.games.length} partidas, {s.puzzleHistory.length} puzzles</small></div>
+              <button class="btn sm" onClick={download}>Baixar .json</button>
             </div>
-          )}
-          {st.sound && (
-            <div class="sound-test">
-              {([['seu lance', sfx.move], ['adversário', sfx.moveOpp], ['captura', sfx.capture], ['roque', sfx.castle], ['xeque', sfx.check], ['promoção', sfx.promote],
-                ['ilegal', sfx.illegal], ['notificação', sfx.notify], ['início', sfx.start], ['fim', sfx.end], ['vitória', sfx.win], ['derrota', sfx.lose], ['pouco tempo', sfx.lowTime],
-                ['voz do tutor', () => { if (!tutorVoice(st.persona, 'happy', true)) sfx.blip(); }]] as [string, () => void][])
-                .map(([n, f]) => <button key={n} class="btn sm ghost" onClick={f}>▶ {n}</button>)}
+            <div class="settings-row">
+              <div class="lbl"><b>Importar progresso</b><small>substitui o progresso atual</small></div>
+              <label class="btn sm">Escolher arquivo<input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={upload} /></label>
             </div>
-          )}
-          <div class="settings-row">
-            <div class="lbl">
-              <b>Promover sempre a dama<button class={`info-btn${promoInfo ? ' on' : ''}`} aria-label="O que é isso?" onClick={() => setPromoInfo(!promoInfo)}>?</button></b>
-              <small>{st.autoQueen ? 'o peão vira dama na hora' : 'o jogo pergunta qual peça você quer'}</small>
-              {promoInfo && <div class="info-tip">Quando um <b>peão chega na última fileira</b> do tabuleiro, ele se transforma em outra peça: é a <b>promoção</b>. Você pode escolher dama, torre, bispo ou cavalo, e quase sempre a <b>dama</b> é a melhor (é a peça mais forte). Ligado: o peão vira dama na hora. Desligado: aparece um menu para você escolher, útil nos raros casos em que um cavalo dá xeque-mate ou a dama daria empate por afogamento.</div>}
+            <div class="settings-row">
+              <div class="lbl"><b>Apagar tudo</b><small>zera Elo, partidas, aulas e puzzles</small></div>
+              <button class="btn sm" style={{ color: 'var(--red)' }} onClick={() => setConfirm(true)}>Apagar</button>
             </div>
-            <Switch on={st.autoQueen} onChange={(v) => set('autoQueen', v)} />
           </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Velocidade do Clawd</b><small>texto do balão</small></div>
-            <Seg value={st.typeSpeed} onChange={(v) => set('typeSpeed', v)} options={[{ v: 28, label: 'Calma' }, { v: 14, label: 'Normal' }, { v: 6, label: 'Rápida' }, { v: 0, label: 'Instantânea' }]} />
-          </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Letra dos balões</b><small>a do tutor e do narrador; “Normal” é mais fácil de ler</small></div>
-            <Seg value={st.bubbleFont ?? 'pixel'} onChange={(v) => set('bubbleFont', v)} options={[{ v: 'pixel', label: 'Pixel' }, { v: 'normal', label: 'Normal' }]} />
-          </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Tamanho do texto</b><small>balões, chat e respostas do tutor</small></div>
-            <Seg value={st.textSize ?? 1} onChange={(v) => set('textSize', v)} options={[{ v: 1, label: 'Normal' }, { v: 1.2, label: 'Grande' }, { v: 1.4, label: 'Enorme' }]} />
-          </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Seu nome</b></div>
-            <div class="row" style={{ gap: 6 }}>
-              <input value={name} maxLength={24} onInput={(e) => setName((e.target as HTMLInputElement).value)} style={{ width: 170 }} />
-              <button class="btn sm" disabled={name.trim() === s.name} onClick={() => { update((x) => { x.name = name.trim(); }); toast('Nome salvo.'); }}>Salvar</button>
-            </div>
+
+          <div class="card flat" style={{ gridColumn: '1 / -1' }}>
+            <h3>Sobre</h3>
+            <p class="small muted" style={{ marginTop: 8, lineHeight: 1.7 }}>
+              Motor: <b>Stockfish 18</b> (GPLv3) rodando no seu aparelho via WebAssembly. Peças: <b>cburnett</b> (CC BY-SA 3.0), recoloridas.
+              Puzzles: banco aberto do <b>Lichess</b> (CC0). Fontes: Source Serif 4, Hanken Grotesk, JetBrains Mono, Pixelify Sans, Silkscreen (OFL).
+              Feito para aprender — sem anúncios, sem rastreamento.
+            </p>
           </div>
         </div>
-
-        <div class="card" id="conta">
-          <h3>Conta</h3>
-          <p class="small muted" style={{ margin: '6px 0 10px' }}>Entre com a mesma conta no PC e no celular para ter o mesmo progresso nos dois. Sem conta, tudo continua salvo só neste aparelho.</p>
-          <AccountCard />
-        </div>
-
-        <div class="card">
-          <h3>Seus dados</h3>
-          <p class="small muted" style={{ margin: '6px 0 4px' }}>Cópia de segurança em arquivo (funciona com ou sem conta).</p>
-          <div class="settings-row">
-            <div class="lbl"><b>Exportar progresso</b><small>{s.games.length} partidas, {s.puzzleHistory.length} puzzles</small></div>
-            <button class="btn sm" onClick={download}>Baixar .json</button>
-          </div>
-          <div class="settings-row">
-            <div class="lbl"><b>Importar progresso</b><small>substitui o progresso atual</small></div>
-            <label class="btn sm">Escolher arquivo<input type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={upload} /></label>
-          </div>
-          {!isApp && (
-            <div class="settings-row">
-              <div class="lbl"><b>Instalar no computador</b><small>abre em janela própria e funciona offline</small></div>
-              <button class="btn sm" disabled={!canInstall} title={canInstall ? '' : 'Use o menu do navegador: “Instalar app”'} onClick={async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; setCanInstall(false); }}>{canInstall ? 'Instalar' : 'Pelo menu do navegador'}</button>
-            </div>
-          )}
-          <div class="settings-row">
-            <div class="lbl"><b>Apagar tudo</b><small>zera Elo, partidas, aulas e puzzles</small></div>
-            <button class="btn sm" style={{ color: 'var(--red)' }} onClick={() => setConfirm(true)}>Apagar</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card flat" style={{ marginTop: 18 }}>
-        <h3>Sobre</h3>
-        <p class="small muted" style={{ marginTop: 8, lineHeight: 1.7 }}>
-          Motor: <b>Stockfish 18</b> (GPLv3) rodando no seu aparelho via WebAssembly. Peças: <b>cburnett</b> (CC BY-SA 3.0), recoloridas.
-          Puzzles: banco aberto do <b>Lichess</b> (CC0). Fontes: Source Serif 4, Hanken Grotesk, JetBrains Mono, Pixelify Sans, Silkscreen (OFL).
-          Feito para aprender — sem anúncios, sem rastreamento.
-        </p>
-      </div>
+      )}
 
       {confirm && (
         <Modal onClose={() => setConfirm(false)}>

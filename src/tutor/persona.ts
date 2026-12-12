@@ -4,6 +4,7 @@
 
 import type { Accessory } from '../data/bots';
 import { getState } from '../store';
+import { isUnlocked } from '../data/unlocks';
 
 export type PersonaId = 'gentil' | 'bravo' | 'lorde' | 'animado' | 'zen' | 'sarcastico';
 export type Face = 'normal' | 'angry' | 'calm' | 'smug' | 'sparkle';
@@ -204,8 +205,10 @@ export function persona(id?: PersonaId): Persona {
 /** Skin salva para a personalidade (ou a de fábrica). */
 export function savedSkin(id?: PersonaId): SavedSkin {
   const p = persona(id);
-  const s = getState().settings.skins?.[p.id];
-  return { acc: s?.acc ?? p.acc, color: s?.color || p.color };
+  const st = getState(), s = st.settings.skins?.[p.id];
+  // skin da coleção nova ainda não conquistada: volta para a de fábrica
+  const acc = s?.acc && isUnlocked(s.acc, st) ? s.acc : p.acc;
+  return { acc, color: s?.color || p.color };
 }
 
 /** Aparência do Clawd tutor: rosto da personalidade + a skin salva para ela. */

@@ -58,7 +58,12 @@ export function recordOnlineGame(o: {
     result: o.result, reason: o.reason, rated: false, clock: o.tc ? { base: o.tc.base, inc: o.tc.inc } : undefined,
     online: { code: o.code, name: o.opp.name, rating: o.opp.rating, color: o.opp.look.color, acc: o.opp.look.acc },
   };
-  update((s) => { s.games.unshift(rec); });
+  const sc = userScore(o.result, o.color);
+  update((s) => {
+    s.games.unshift(rec);
+    const os = (s.onlineStats = { ...(s.onlineStats ?? { w: 0, d: 0, l: 0 }) });
+    if (sc === 1) os.w++; else if (sc === 0) os.l++; else os.d++;
+  });
   bumpActivity('games');
   return id;
 }

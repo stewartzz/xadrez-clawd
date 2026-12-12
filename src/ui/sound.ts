@@ -20,7 +20,7 @@ import type { Mood } from './pixel';
 import type { PersonaId } from '../tutor/persona';
 
 const cache = new Map<string, AudioBuffer>();
-function play(name: string, set = SOUNDS, rate = 1) {
+function play(name: string, set = SOUNDS, rate = 1, gain = 1) {
   const a = ac(); if (!a) return;
   let buf = cache.get(name);
   if (!buf) {
@@ -29,7 +29,7 @@ function play(name: string, set = SOUNDS, rate = 1) {
     buf.getChannelData(0).set(d);
     cache.set(name, buf);
   }
-  const vol = getState().settings.volume ?? 1;
+  const vol = (getState().settings.volume ?? 1) * gain;
   if (vol <= 0) return;
   const src = a.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
   const g = a.createGain(); g.gain.value = vol * vol; // curva quadrática: o meio do controle soa como "metade"
@@ -38,19 +38,19 @@ function play(name: string, set = SOUNDS, rate = 1) {
 
 const voiceOn = () => getState().settings.tutorVoice !== false;
 let lastVoice = -Infinity;
-/** O resmungo do tutor no começo da fala. Devolve false se essa personalidade não tem voz (aí toca o tique de sempre). */
+/** O resmungo do tutor no começo da fala. Devolve false se a voz está desligada (aí toca o tique de sempre). */
 export function tutorVoice(p: PersonaId, mood: Mood, force = false): boolean {
   const v = voiceOn() ? voiceFor(p, mood) : null;
   if (!v) return false;
   const now = performance.now();
   if (!force && now - lastVoice < 1500) return true; // falas em sequência: um resmungo só
   lastVoice = now;
-  play(v, VOICE_SET, 0.97 + Math.random() * 0.06);
+  play(v, VOICE_SET, 0.97 + Math.random() * 0.06, getState().settings.tutorVolume ?? 1);
   return true;
 }
 /** Tique baixinho da digitação do balão (a cada 2 letras), no tom do tutor. */
 export function typeTick(p: PersonaId) {
-  if (voiceOn()) play(`tick:${p}`, VOICE_SET, 0.92 + Math.random() * 0.16);
+  if (voiceOn()) play(`tick:${p}`, VOICE_SET, 0.92 + Math.random() * 0.16, getState().settings.typeVolume ?? 1);
 }
 
 export const sfx = {

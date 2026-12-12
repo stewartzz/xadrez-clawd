@@ -27,6 +27,8 @@ android {
         targetSdk 35
         // sempre crescente (minutos desde 1º/jan/2026), para cada APK novo instalar por cima do anterior
         versionCode((int) (System.currentTimeMillis().intdiv(60000L) - 29453760L + 1000L))
+        // versão da parte Android (android/native-version): o jogo baixado pede o APK novo quando ela sobe
+        buildConfigField 'int', 'NATIVE', new File(rootProject.projectDir, 'native-version').text.trim()
         versionName new java.text.SimpleDateFormat('yyyy.MM.dd').with { setTimeZone(TimeZone.getTimeZone('UTC')); format(new Date()) } + '.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
     }
 
@@ -58,6 +60,10 @@ android {
     // o motor (WebAssembly) é grande e já vem comprimido de forma eficiente
     androidResources {
         noCompress 'wasm'
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     compileOptions {

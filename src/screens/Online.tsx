@@ -7,6 +7,7 @@ import { Board } from '../ui/Board';
 import { Tutor, appendMsg, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
 import { SKINS2 } from '../ui/skins2';
+import { UNLOCKS, RARITY, isUnlocked, reqText, shownAcc } from '../data/unlocks';
 import { Captured, Icon, Modal, MoveList, Seg, Switch, go, fmtClock, toast, useInterval, timeAgo } from '../ui/common';
 import { capturedPieces, moveText, playUci } from '../chess/util';
 import { userScore, recordOnlineGame, type Result } from '../chess/session';
@@ -44,7 +45,7 @@ export function myPlayer(): Player {
     s = getState();
   }
   const acct = acctTag();
-  return { id: s.online.id, name: (s.name || 'Jogador').slice(0, 24), rating: s.rating, look: { color: s.online.color, acc: s.online.acc }, ...(acct ? { acct } : {}) };
+  return { id: s.online.id, name: (s.name || 'Jogador').slice(0, 24), rating: s.rating, look: { color: s.online.color, acc: shownAcc(s.online.acc, s) }, ...(acct ? { acct } : {}) };
 }
 
 /** Abas no topo de "Jogar": bots ou online. */
@@ -62,7 +63,7 @@ export function LookPicker({ label = 'Seu nome na partida' }: { label?: string }
   const o = s.online;
   return (
     <div class="card look-card">
-      <div class="look-preview"><Clawd color={o.color} acc={o.acc} mood="happy" fit="auto" /></div>
+      <div class="look-preview"><Clawd color={o.color} acc={shownAcc(o.acc, s)} mood="happy" fit="auto" /></div>
       <div class="grow" style={{ minWidth: 0 }}>
         <label class="small muted" for="on-name">{label}</label>
         <input id="on-name" type="text" maxLength={24} value={s.name} placeholder="Jogador" onInput={(e) => { const v = (e.target as HTMLInputElement).value; update((st) => { st.name = v; }); }} />
@@ -77,13 +78,19 @@ export function LookPicker({ label = 'Seu nome na partida' }: { label?: string }
             </button>
           ))}
         </div>
-        <div class="skin-group">Coleção nova</div>
+        <div class="skin-group">Coleção nova · {SKINS2.filter((k) => isUnlocked(k.id, s)).length}/{SKINS2.length}</div>
         <div class="acc-row">
-          {SKINS2.map((k) => (
-            <button key={k.id} class={`acc-btn${o.acc === k.id ? ' on' : ''}`} title={k.n} aria-label={k.n} onClick={() => update((st) => { st.online.acc = k.id; })}>
-              <Clawd color={o.color} acc={k.id} fit />
-            </button>
-          ))}
+          {SKINS2.map((k) => {
+            const u = UNLOCKS[k.id], got = isUnlocked(k.id, s);
+            return (
+              <button key={k.id} class={`acc-btn rar${got ? '' : ' locked'}${o.acc === k.id ? ' on' : ''}`} style={{ '--rar': RARITY[u?.r ?? 'comum'].color }}
+                title={got ? k.n : `${k.n} · 🔒 ${u ? reqText(u) : ''}`} aria-label={got ? k.n : `${k.n}, bloqueada`}
+                onClick={() => (got ? update((st) => { st.online.acc = k.id; }) : toast(`🔒 ${k.n}: ${u ? reqText(u) : 'bloqueada'}`))}>
+                <Clawd color={o.color} acc={k.id} fit />
+                {!got && <i class="lock-ico" aria-hidden="true" />}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -741,7 +748,7 @@ function ChatPanel({ lines, me, nameOf, canWrite, oppName, onSend, onQuick }: {
 export function OnlineBanner() {
   const s = useStore();
   const room = s.online.room;
-  const look = useMemo(() => ({ color: s.online.color, acc: s.online.acc }), [s.online.color, s.online.acc]);
+  const look = useMemo(() => ({ color: s.online.color, acc: shownAcc(s.online.acc, s) }), [s.online.color, s.online.acc, s.unlocked]);
   return (
     <a class="card hover online-banner fade-in d2" href={room ? '#/online/' + room : '#/online'}>
       <span class="ob-av"><Clawd color={look.color} acc={look.acc} mood="happy" /></span>

@@ -63,3 +63,15 @@ test('lixeira: partida apagada não volta, salva fica, velha some sozinha', () =
   assert.equal(daysLeft(solta as any), 30);
   assert.equal(recycle(base({ games: [solta] })).games.length, 1);
 });
+
+test('skins conquistadas e placar online nunca se perdem ao juntar', () => {
+  const pc = base({ unlocked: { oculos: 50, festa: 70 }, onlineStats: { w: 3, d: 1, l: 2 }, savedAt: 10 });
+  const cel = base({ unlocked: { festa: 60, pato: 80 }, onlineStats: { w: 1, d: 4, l: 0 }, savedAt: 20 });
+  const m = mergeSaves(pc, cel);
+  assert.deepEqual(m.unlocked, { oculos: 50, festa: 60, pato: 80 });
+  assert.deepEqual(m.onlineStats, { w: 3, d: 4, l: 2 });
+  // save antigo, sem os campos novos
+  const old = mergeSaves(base(), base({ savedAt: 5 }));
+  assert.deepEqual(old.unlocked, {});
+  assert.deepEqual(old.onlineStats, { w: 0, d: 0, l: 0 });
+});

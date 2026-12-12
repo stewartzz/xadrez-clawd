@@ -59,8 +59,15 @@ export function mergeSaves(local: State, remote: Partial<State> | null | undefin
   const lessons: Record<string, number> = { ...(local.lessons || {}) };
   for (const [k, v] of Object.entries(r.lessons || {})) lessons[k] = Math.max(lessons[k] ?? 0, v);
 
+  const unlocked: Record<string, number> = { ...(local.unlocked ?? {}) };
+  for (const [id, t] of Object.entries(r.unlocked ?? {})) if (typeof t === 'number') unlocked[id] = Math.min(unlocked[id] ?? t, t);
+  const os = (x?: State['onlineStats']) => x ?? { w: 0, d: 0, l: 0 };
+  const lo = os(local.onlineStats), ro = os(r.onlineStats);
+
   return recycle({
     ...local,
+    unlocked,
+    onlineStats: { w: Math.max(lo.w, ro.w), d: Math.max(lo.d, ro.d), l: Math.max(lo.l, ro.l) },
     name: local.name || r.name || '',
     onboarded: local.onboarded || !!r.onboarded,
     rating: ratingSrc.rating, rd: ratingSrc.rd,
