@@ -50,3 +50,75 @@ begin
 end; $$;
 revoke execute on function public.ai_take(uuid, int, int) from public, anon, authenticated;
 grant execute on function public.ai_take(uuid, int, int) to service_role;
+
+-- 3) Recuperação de senha por código (não há e-mail de verdade): o jogo mostra um código ao criar a conta;
+-- aqui fica só o hash (bcrypt). A função "recover" confere o código e troca a senha.
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.recovery (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  code_hash text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.recovery enable row level security;
+revoke all on public.recovery from anon, authenticated;
+
+-- tentativas (para frear quem tenta adivinhar códigos)
+create table if not exists public.recovery_tries (
+  id bigserial primary key,
+  uname text not null,
+  at timestamptz not null default now()
+);
+alter table public.recovery_tries enable row level security;
+revoke all on public.recovery_tries from anon, authenticated;
+
+-- a própria conta grava (ou troca) o seu código
+create or replace function public.set_recovery(code text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'sem login'; end if;
+  if code !~ '^[0-9A-Z]{12}$' then raise exception 'código inválido'; end if;
+  insert into public.recovery(user_id, code_hash) values (auth.uid(), extensions.crypt(code, extensions.gen_salt('bf', 8)))
+    on conflict (user_id) do update set code_hash = excluded.code_hash, created_at = now();
+end; $$;
+revoke execute on function public.set_recovery(text) from public, anon;
+grant execute on function public.set_recovery(text) to authenticated;
+
+-- quando a conta gravou o código (null = ainda não tem)
+create or replace function public.has_recovery() returns timestamptz
+language sql security definer set search_path = '' stable as $$
+  select created_at from public.recovery where user_id = auth.uid();
+$$;
+revoke execute on function public.has_recovery() from public, anon;
+grant execute on function public.has_recovery() to authenticated;
+
+-- só para a função "recover" (service_role): conta tentativas, confere o código, grava um código novo
+create or replace function public.recovery_try(uname text) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  delete from public.recovery_tries where at < now() - interval '1 day';
+  insert into public.recovery_tries(uname) values (uname);
+  select count(*) into n from public.recovery_tries where recovery_tries.uname = recovery_try.uname and at > now() - interval '1 hour';
+  return n;
+end; $$;
+
+create or replace function public.recover_check(uname text, code text) returns uuid
+language sql security definer set search_path = '' stable as $$
+  select r.user_id from public.recovery r join auth.users u on u.id = r.user_id
+  where u.email = lower(uname) || '@xadrez-clawd.invalid' and r.code_hash = extensions.crypt(code, r.code_hash);
+$$;
+
+create or replace function public.recovery_for(uid uuid, code text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.recovery(user_id, code_hash) values (uid, extensions.crypt(code, extensions.gen_salt('bf', 8)))
+    on conflict (user_id) do update set code_hash = excluded.code_hash, created_at = now();
+end; $$;
+
+revoke execute on function public.recovery_try(text) from public, anon, authenticated;
+revoke execute on function public.recover_check(text, text) from public, anon, authenticated;
+revoke execute on function public.recovery_for(uuid, text) from public, anon, authenticated;
+grant execute on function public.recovery_try(text) to service_role;
+grant execute on function public.recover_check(text, text) to service_role;
+grant execute on function public.recovery_for(uuid, text) to service_role;

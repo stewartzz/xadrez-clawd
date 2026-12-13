@@ -1276,16 +1276,6 @@ export const SKINS2 = [
       'D........................GD',
       '.........................GD',
     ] },
-  { id: 'zenix', n: 'Bandeira da Zenix', x: 1, y: 3, p: { A: '#1C2D9A', B: '#FFE8F1', C: '#040923', D: '#B184BF', E: '#673E9C', F: '#0F1855', G: '#433EB8', H: '#9362BB', Z: '#F3ECFB', z: '#B79BE0' },
-    r: [
-      '.FC...................FC.',
-      '.AA........ZZZZZ......AA.',
-      'CGAAAAAAAAAAAAZzAAAAAAAAC',
-      'CAAAAAAAAAAAAZzAAAAAAAAAF',
-      '..AAAAAAAAAAZzAAAAAAAAAAF',
-      '..AAAAAAAAAZZZZZAAAAAAAA.',
-      '..GEEEEEEEEEEEEEEEEEEEEEF',
-    ] },
   { id: 'clone', n: 'Clone do Claude', x: 5, y: -2, p: { A: '#B48A3A', B: '#1E1309', C: '#F4D8B0', D: '#5A4426', E: '#FEE27C', F: '#312513', G: '#C2AE91', H: '#877246', I: '#F4C050', b: 'BODY' },
     r: [
       '.........................FD..',

@@ -955,3 +955,13 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .update-banner span { flex: 1; min-width: 0; }
 .update-x { border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 4px 6px; cursor: pointer; }
 @media (min-width: 861px) { .update-banner { bottom: 24px; } }
+
+/* ---------- recuperação de senha ---------- */
+.link-btn { background: none; border: 0; padding: 6px 0 0; color: var(--clay-d); font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+:root[data-theme='dark'] .link-btn { color: var(--clay); }
+.recovery { display: grid; gap: 12px; text-align: center; max-width: 380px; }
+.recovery h3 { margin: 0; }
+.rec-code { font-family: var(--mono); font-size: clamp(18px, 5.4vw, 24px); font-weight: 600; letter-spacing: .06em; padding: 14px 10px; border-radius: 12px; border: 2px dashed var(--clay); background: color-mix(in oklab, var(--clay) 9%, var(--card)); user-select: all; word-break: break-all; }
+.rec-ok { display: flex; gap: 8px; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+.rec-warn { background: color-mix(in oklab, var(--gold) 12%, transparent); border-radius: 10px; padding-left: 10px; padding-right: 10px; }
+.update-banner + .update-banner { bottom: calc(136px + env(safe-area-inset-bottom)); } @media (min-width: 861px) { .update-banner + .update-banner { bottom: 80px; } }

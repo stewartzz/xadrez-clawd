@@ -74,6 +74,7 @@ async function call(path: string, init: RequestInit & { auth?: boolean } = {}): 
 
 function friendly(body: any, code: number): string {
   const m = String(body?.msg || body?.message || body?.error_description || body?.error || '');
+  if (/same_password/.test(String(body?.error_code || '')) || /different from the old/i.test(m)) return 'A senha nova precisa ser diferente da atual.';
   const c = String(body?.error_code || body?.code || '');
   if (c === 'user_already_exists' || /already registered/i.test(m)) return 'Esse nome de usuário já existe. Escolha outro ou entre com ele.';
   if (c === 'invalid_credentials' || /invalid login/i.test(m)) return 'Usuário ou senha errados.';
@@ -128,6 +129,40 @@ export async function signIn(username: string, password: string) {
   writeSession(toSession(b, cleanUsername(username)));
   writeRev(null);
   await syncNow();
+}
+
+// ------------------------------------------------------------ recuperação de senha
+
+const ALPHA = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // sem 0/O, 1/I/L: fácil de copiar à mão
+/** Código de recuperação novo (12 caracteres, ~59 bits). */
+export function newRecoveryCode(): string {
+  const b = crypto.getRandomValues(new Uint8Array(12));
+  return [...b].map((x) => ALPHA[x % ALPHA.length]).join('');
+}
+/** CLAWD-XXXX-XXXX-XXXX */
+export const showRecovery = (c: string) => `CLAWD-${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8, 12)}`;
+
+/** Grava (ou troca) o código de recuperação da conta. Só o hash fica no servidor. */
+export async function setRecovery(code: string) {
+  await call('/rest/v1/rpc/set_recovery', { method: 'POST', auth: true, body: JSON.stringify({ code }) });
+}
+/** Quando a conta gravou o código (null = ainda não tem). */
+export async function hasRecovery(): Promise<string | null> {
+  return (await call('/rest/v1/rpc/has_recovery', { method: 'POST', auth: true, body: '{}' })) || null;
+}
+
+/** "Esqueci a senha": troca a senha com o código, entra na conta e devolve o código NOVO. */
+export async function recoverPassword(username: string, code: string, password: string): Promise<string> {
+  const b = await call('/functions/v1/recover', { method: 'POST', body: JSON.stringify({ username: cleanUsername(username), code, password }) });
+  if (!b?.ok || !b.code) throw new CloudError(b?.error || 'Não deu para recuperar agora.');
+  await signIn(username, password);
+  return b.code;
+}
+
+/** Troca a senha de quem está logado. */
+export async function changePassword(password: string) {
+  if (password.length < 6) throw new CloudError('A senha precisa de pelo menos 6 caracteres.');
+  await call('/auth/v1/user', { method: 'PUT', auth: true, body: JSON.stringify({ password }) });
 }
 
 /** Sai da conta. O progresso continua neste aparelho. */

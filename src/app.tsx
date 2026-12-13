@@ -1,4 +1,4 @@
-import { useCloud } from './ui/Account';
+import { useCloud, RecoveryNudge } from './ui/Account';
 import { UnlockHost } from './ui/Unlocks';
 import { UpdateBanner } from './ui/Update';
 import { shownAcc } from './data/unlocks';
@@ -138,6 +138,7 @@ export function App() {
       <ToastHost />
       <UnlockHost />
       <UpdateBanner />
+      <RecoveryNudge />
     </div>
   );
 }

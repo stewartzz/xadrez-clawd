@@ -12,8 +12,13 @@ import { mv, pvText, explainMistake, classify, bestHint, type PosEval } from '..
 import { tutorEngine } from '../engine/engine';
 import { playUci, colorName } from '../chess/util';
 import { sfx } from '../ui/sound';
+import { say, mistakeLine } from '../tutor/persona';
+import { AskTutor } from '../ui/AskTutor';
+import { positionFacts } from '../tutor/facts';
 
 const BOX_DAYS = [1, 3, 7, 16, 35, 90];
+/** fala da personalidade, se houver */
+const opt = (x?: string) => (x ? [x] : []);
 
 export function Puzzles({ mode, arg }: { mode?: string; arg?: string }) {
   const s = useStore();
@@ -51,6 +56,11 @@ function ThemePicker({ all }: { all: Puzzle[] }) {
   );
 }
 
+function solutionText(pz: Puzzle) {
+  const c = new Chess(pz.fen); playUci(c, pz.moves[0]);
+  return pvText(c.fen(), pz.moves.slice(1), 9);
+}
+
 function PuzzleTrainer({ all, theme }: { all: Puzzle[]; theme?: string }) {
   const s = useStore();
   const seen = useMemo(() => new Set(s.puzzleHistory.slice(-1500).map((h) => h.id)), []);
@@ -66,7 +76,7 @@ function PuzzleTrainer({ all, theme }: { all: Puzzle[]; theme?: string }) {
     if (!pz) return;
     setRated({ done: false, hinted: false }); setArrows([]); setPulse([]);
     const side = colorName(P.solver);
-    setMsg({ file: 'puzzle.ts', mood: 'think', lines: [`> sua vez: jogue com as *${side}*.`, theme ? `// tema: ${themeName(theme)}` : '// encontre o melhor lance.', `// rating do puzzle: ${pz.rating}`] });
+    setMsg({ file: 'puzzle.ts', mood: 'think', lines: [...(n === 0 ? opt(say('greet')) : []), `> sua vez: jogue com as *${side}*.`, theme ? `// tema: ${themeName(theme)}` : '// encontre o melhor lance.', `// rating do puzzle: ${pz.rating}`] });
   }, [pz?.id, n]);
 
   function rate(ok: boolean) {
@@ -95,10 +105,11 @@ function PuzzleTrainer({ all, theme }: { all: Puzzle[]; theme?: string }) {
     else if (r === 'solved') {
       sfx.good(); rate(true); setArrows([]); setPulse([]);
       const tips = pz.themes.map((t) => THEMES[t]).filter((t) => t?.tip).slice(0, 1);
-      setMsg({ file: 'resolvido.ts', mood: 'cheer', lines: [`+ ${mv(before, uci)} resolvido!`, `// temas: ${pz.themes.filter((t) => THEMES[t] && !['short', 'long', 'oneMove', 'veryLong', 'advantage', 'crushing', 'middlegame', 'opening', 'endgame', 'master'].includes(t)).map(themeName).join(', ') || '—'}`, ...tips.map((t) => `// ${t!.name.toLowerCase()}: ${t!.tip}`)], actions: [{ label: 'próximo →', onClick: next }] });
+      setMsg({ file: 'resolvido.ts', mood: 'cheer', lines: [`+ ${mv(before, uci)} resolvido!`, ...opt(say('praise')), `// temas: ${pz.themes.filter((t) => THEMES[t] && !['short', 'long', 'oneMove', 'veryLong', 'advantage', 'crushing', 'middlegame', 'opening', 'endgame', 'master'].includes(t)).map(themeName).join(', ') || '—'}`, ...tips.map((t) => `// ${t!.name.toLowerCase()}: ${t!.tip}`)], actions: [{ label: 'próximo →', onClick: next }] });
     } else if (r === 'wrong') {
       sfx.bad(); rate(false);
-      setMsg({ file: 'puzzle.ts', mood: 'sad', lines: [`! ${mv(before, uci)} não é a solução.`, '// deixa eu ver por quê...'] });
+      const scold = say('mistake', mv(before, uci)) ?? `! ${mv(before, uci)} não é a solução.`;
+      setMsg({ file: 'puzzle.ts', mood: 'sad', lines: [scold, '// deixa eu ver por quê...'] });
       // refutação com o motor
       const c = new Chess(before); playUci(c, uci);
       const after = await tutorEngine().search(c.fen(), { depth: 11 }, 'pz');
@@ -106,7 +117,7 @@ function PuzzleTrainer({ all, theme }: { all: Puzzle[]; theme?: string }) {
       const pe: PosEval = { cp: 300, mate: null, best: exp, pv: pz.moves.slice(P.idx) };
       const ex = explainMistake(before, uci, pe, { cp: after.lines[0]?.cp ?? 0, mate: after.lines[0]?.mate ?? null, best: after.best, pv: after.lines[0]?.pv ?? [] });
       setArrows(ex.arrows.filter((a) => a.color === 'red'));
-      setMsg({ file: 'puzzle.ts', mood: 'sad', lines: [`! ${mv(before, uci)} não é a solução.`, ...ex.lines.filter((l) => !l.startsWith('> melhor') && !l.startsWith('! Você podia') && !l.startsWith('// linha: ' + pvText(before, pz.moves.slice(P.idx), 5))).slice(0, 2)], actions: [{ label: 'tentar de novo', onClick: () => { P.retry(); setArrows([]); setMsg({ file: 'puzzle.ts', mood: 'think', lines: ['> de novo! (agora sem pontos)'] }); } }, { label: 'ver solução', kind: 'ghost', onClick: showSol }] });
+      setMsg({ file: 'puzzle.ts', mood: 'sad', lines: [scold, '// não é a solução.', ...ex.lines.filter((l) => !l.startsWith('> melhor') && !l.startsWith('! Você podia') && !l.startsWith('// linha: ' + pvText(before, pz.moves.slice(P.idx), 5))).slice(0, 2)], actions: [{ label: 'tentar de novo', onClick: () => { P.retry(); setArrows([]); setMsg({ file: 'puzzle.ts', mood: 'think', lines: [say('takeback') ?? '> de novo!', '// (agora sem pontos)'] }); } }, { label: 'ver solução', kind: 'ghost', onClick: showSol }] });
     }
   }
 
@@ -118,7 +129,7 @@ function PuzzleTrainer({ all, theme }: { all: Puzzle[]; theme?: string }) {
     const from = P.expectedNow.slice(0, 2);
     if (pulse.length === 0) {
       setPulse([from]);
-      setMsg({ file: 'dica.ts', mood: 'think', lines: [`> olhe para a peça em ${from}.${bestHint(P.fen, P.expectedNow) ? '' : ''}`, '// (com dica o puzzle não conta pontos)'] });
+      setMsg({ file: 'dica.ts', mood: 'think', lines: [...opt(say('hint')), `> olhe para a peça em ${from}.${bestHint(P.fen, P.expectedNow) ? '' : ''}`, '// (com dica o puzzle não conta pontos)'] });
     } else {
       setArrows([{ from, to: P.expectedNow.slice(2, 4), color: 'sky' }]);
       setMsg({ file: 'dica.ts', mood: 'happy', lines: [`> jogue ${mv(P.fen, P.expectedNow)}${bestHint(P.fen, P.expectedNow)}`] });
@@ -167,6 +178,8 @@ function PuzzleTrainer({ all, theme }: { all: Puzzle[]; theme?: string }) {
           <button class="btn" onClick={() => go('puzzles/erros')}><Icon name="retry" /> Meus erros ({s.mistakes.filter((m) => m.due <= Date.now()).length})</button>
           {theme ? <button class="btn" onClick={() => go('puzzles')}>Todos os temas</button> : <button class="btn" onClick={() => go('aprender')}><Icon name="learn" /> Aulas de tática</button>}
         </div>
+        <AskTutor suggestions={P.status === 'play' || P.status === 'intro' ? ['Me dá uma pista?', 'O que eu devo procurar aqui?'] : ['Por que essa é a solução?', 'Por que o meu lance não funciona?']}
+          facts={async () => `Puzzle tático (rating ${pz.rating}). Temas: ${pz.themes.map(themeName).join(', ')}.\n` + (P.status === 'solved' || P.status === 'shown' ? `Solução: ${solutionText(pz)}.\n` : '') + '\n' + await positionFacts(P.fen, P.solver, { engine: P.status !== 'play', title: 'POSIÇÃO DO PUZZLE' + (P.status === 'play' ? ' (o aluno ainda está resolvendo: NÃO diga o lance da solução, dê só uma pista)' : '') })} />
         <p class="small muted">Puzzle #{pz.id} · rating {pz.rating}{P.status === 'solved' || P.status === 'shown' || P.status === 'wrong' ? ' · ' + pz.themes.map(themeName).slice(0, 4).join(', ') : ''}</p>
       </div>
     </div>
@@ -259,7 +272,7 @@ function MistakeTrainer() {
     if (!card) return;
     setFen(card.fen); setState('try'); setArrows([]); setLast(null);
     const c = new Chess(card.fen);
-    setMsg({ file: 'meus_erros.ts', mood: 'think', lines: ['> posição de uma partida sua.', `// você jogou ${mv(card.fen, card.played)} aqui. foi um erro.`, `? qual é o melhor lance para as ${colorName(c.turn())}?`] });
+    setMsg({ file: 'meus_erros.ts', mood: 'think', lines: ['> posição de uma partida sua.', mistakeLine('mistake', 0, false, mv(card.fen, card.played)), `// você jogou isso aqui na partida.`, `? qual é o melhor lance para as ${colorName(c.turn())}?`] });
   }, [card?.id]);
 
   function schedule(ok: boolean) {
@@ -286,13 +299,13 @@ function MistakeTrainer() {
       if (!ok) {
         const ex = explainMistake(card.fen, uci, before, after);
         setArrows(ex.arrows);
-        setMsg({ file: 'meus_erros.ts', mood: 'sad', lines: [`! ${mv(card.fen, uci)} ainda não.`, ...ex.lines.slice(0, 3)], actions: [{ label: 'próximo →', onClick: nextCard }] });
+        setMsg({ file: 'meus_erros.ts', mood: 'sad', lines: [say('mistake', mv(card.fen, uci)) ?? `! ${mv(card.fen, uci)} ainda não.`, ...ex.lines.slice(0, 3)], actions: [{ label: 'próximo →', onClick: nextCard }] });
         setState('no'); schedule(false); sfx.bad();
         return;
       }
     }
     sfx.good(); setState('ok'); schedule(true);
-    setMsg({ file: 'meus_erros.ts', mood: 'cheer', lines: [`+ ${mv(card.fen, uci)}! agora sim.`, uci !== card.best ? `// o motor sugere ${mv(card.fen, card.best)}${bestHint(card.fen, card.best)}` : `// ${bestHint(card.fen, card.best).replace(' — ', '') || 'o melhor lance da posição.'}`, '// essa posição volta daqui a alguns dias.'], actions: [{ label: 'próximo →', onClick: nextCard }] });
+    setMsg({ file: 'meus_erros.ts', mood: 'cheer', lines: [`+ ${mv(card.fen, uci)}! agora sim.`, ...opt(say('praise')), uci !== card.best ? `// o motor sugere ${mv(card.fen, card.best)}${bestHint(card.fen, card.best)}` : `// ${bestHint(card.fen, card.best).replace(' — ', '') || 'o melhor lance da posição.'}`, '// essa posição volta daqui a alguns dias.'], actions: [{ label: 'próximo →', onClick: nextCard }] });
   }
 
   function nextCard() {
@@ -329,6 +342,8 @@ function MistakeTrainer() {
           <button class="btn sm primary" onClick={nextCard}>Próximo <Icon name="next" /></button>
           <button class="btn sm ghost" onClick={() => go('analise/' + card.gameId)}>Ver partida</button>
         </div>
+        <AskTutor suggestions={state === 'try' ? ['Me dá uma pista?', `Por que ${mv(card.fen, card.played)} foi um erro?`] : ['Por que esse é o melhor lance?', 'Como eu evito esse erro na partida?']}
+          facts={async () => `Revisão de um erro de uma partida do aluno. Na partida ele jogou ${mv(card.fen, card.played)}, que foi um erro.` + (state !== 'try' ? ` O melhor lance é ${mv(card.fen, card.best)}.` : '') + '\n\n' + await positionFacts(card.fen, turn, { engine: state !== 'try', title: 'POSIÇÃO DO ERRO' + (state === 'try' ? ' (o aluno ainda está tentando achar o melhor lance: NÃO diga o lance, dê só uma pista)' : '') })} />
       </div>
     </div>
   );
