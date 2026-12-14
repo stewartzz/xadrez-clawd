@@ -18,6 +18,8 @@ import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 import { Room, takeRoom, parseCode, showCode, brokerFor, REACTIONS, CHAT_MAX, cleanChat, type ChatLine, type RoomSnap, type RoomEvent, type Player, type TC, type LobbyEntry } from '../online/room';
 import { LobbyWatch } from '../online/lobby';
 import { acctTag } from '../sync/cloud';
+import { TimePicker } from '../ui/TimePicker';
+import { parseClock, clockLabel, clockExplain } from '../data/clocks';
 import { randomId } from '../online/mqtt';
 import { shareText, copyText, siteLink } from '../native';
 
@@ -26,15 +28,9 @@ import { shareText, copyText, siteLink } from '../native';
 export const LOOK_COLORS = ['#D97757', '#E8B04B', '#788C5D', '#6A9BCC', '#9B7EC8', '#D46A8A', '#4FA3A0', '#8C8A80'];
 export const LOOK_ACCS: Accessory[] = ['none', 'sprout', 'bow', 'cap', 'glasses', 'headband', 'beret', 'hat', 'tophat', 'crown', 'mustache', 'gentleman', 'sunglasses', 'bowtie', 'santa', 'wizard', 'grad', 'headphones', 'pirate', 'viking', 'chef'];
 
-const TCS: { v: string; label: string; tc: TC | null }[] = [
-  { v: 'none', label: 'Sem relógio', tc: null },
-  { v: '3+2', label: '3+2', tc: { base: 180e3, inc: 2e3 } },
-  { v: '5+3', label: '5+3', tc: { base: 300e3, inc: 3e3 } },
-  { v: '10+5', label: '10+5', tc: { base: 600e3, inc: 5e3 } },
-  { v: '15+10', label: '15+10', tc: { base: 900e3, inc: 10e3 } },
-  { v: '30+0', label: '30 min', tc: { base: 1800e3, inc: 0 } },
-];
-export const tcLabel = (tc: TC | null) => (tc ? `${Math.round(tc.base / 60000)}+${Math.round(tc.inc / 1000)}` : 'sem relógio');
+/** "10+5" → relógio da sala (em ms); "none" → sem relógio. */
+const tcOf = (v: string): TC | null => { const c = parseClock(v); return c ? { base: c.min * 60e3, inc: c.inc * 1e3 } : null; };
+export const tcLabel = (tc: TC | null) => (tc ? clockLabel(Math.round(tc.base / 60000), Math.round(tc.inc / 1000)) : 'sem relógio');
 
 /** O seu jogador online (cria o id deste aparelho na primeira vez). */
 export function myPlayer(): Player {
@@ -134,7 +130,7 @@ export function OnlineHome() {
     if (busy) return;
     setBusy(true); setErr(null);
     try {
-      const tc = TCS.find((t) => t.v === o.tc)?.tc ?? null;
+      const tc = tcOf(o.tc);
       const room = await Room.create(myPlayer(), { tc, color: o.side, listed: !o.private }, () => { /* a tela da sala assume */ });
       update((st) => { st.online.room = room.code; });
       go('online/' + room.code);
@@ -187,7 +183,7 @@ export function OnlineHome() {
           <div class="card">
             <h3>Criar sala</h3>
             <div class="small muted" style={{ margin: '12px 0 6px' }}>Relógio</div>
-            <Seg value={o.tc} onChange={(v) => update((st) => { st.online.tc = v; })} options={TCS.map((t) => ({ v: t.v, label: t.label }))} />
+            <TimePicker value={o.tc} onChange={(v) => update((st) => { st.online.tc = v; })} />
             <div class="small muted" style={{ margin: '14px 0 6px' }}>Você joga de</div>
             <Seg value={o.side} onChange={(v) => update((st) => { st.online.side = v; })} options={[{ v: 'w', label: '♔ Brancas' }, { v: 'r', label: 'Aleatório' }, { v: 'b', label: '♚ Pretas' }]} />
             <div class="row" style={{ marginTop: 14, gap: 12 }}>
@@ -571,7 +567,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
       <div class="side-col">
         <div class="online-head">
           <span class="chip sky mono">sala {showCode(snap.code)}</span>
-          <span class="chip">{tcLabel(meta.tc)}</span>
+          <span class="chip" title={meta.tc ? clockExplain(`${Math.round(meta.tc.base / 60000)}+${Math.round(meta.tc.inc / 1000)}`) : ''}>{tcLabel(meta.tc)}</span>
           <span class={`conn ${snap.conn}`}>{snap.conn === 'online' ? 'conectado' : snap.conn === 'connecting' ? 'conectando…' : 'sem conexão'}</span>
         </div>
         {res && !resultOpen && player && res.r !== '*' && (

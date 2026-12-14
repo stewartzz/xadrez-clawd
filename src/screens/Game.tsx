@@ -16,6 +16,7 @@ import { openingName } from '../data/openings';
 import { moveSound, sfx } from '../ui/sound';
 import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 import { say as voice, persona, mistakeLine } from '../tutor/persona';
+import { clockLabel } from '../data/clocks';
 import { AskTutor } from '../ui/AskTutor';
 import { positionFacts, movesText } from '../tutor/facts';
 
@@ -440,7 +441,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         )}
         <MoveList sans={g.sans} cur={view == null ? g.sans.length - 1 : view - 1} onPick={(p) => setView(p + 1 >= g.fens.length - 1 ? null : p + 1)} />
         <div class="row" style={{ justifyContent: 'space-between' }}>
-          <span class="small muted">{cur.rated ? '🏆 Valendo Elo' : '🎓 Treino'}{cur.clock ? ` · ${cur.clock.base / 60000}+${cur.clock.inc / 1000}` : ''}</span>
+          <span class="small muted">{cur.rated ? '🏆 Valendo Elo' : '🎓 Treino'}{cur.clock ? ` · ${clockLabel(cur.clock.base / 60000, cur.clock.inc / 1000)}` : ''}</span>
           <span class="small muted"><kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>f</kbd> virar</span>
         </div>
       </div>

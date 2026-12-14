@@ -7,14 +7,9 @@ import { START_FEN } from '../chess/util';
 import { useRoute } from '../ui/common';
 import { finishGame } from '../chess/session';
 import { PlayTabs } from './Online';
+import { TimePicker } from '../ui/TimePicker';
+import { parseClock } from '../data/clocks';
 
-const CLOCKS = [
-  { v: 'none', label: 'Sem relógio', base: 0, inc: 0 },
-  { v: '30+0', label: '30 min', base: 30, inc: 0 },
-  { v: '15+10', label: '15+10', base: 15, inc: 10 },
-  { v: '10+0', label: '10 min', base: 10, inc: 0 },
-  { v: '5+3', label: '5+3', base: 5, inc: 3 },
-];
 
 export function PlaySetup() {
   const s = useStore();
@@ -36,12 +31,12 @@ export function PlaySetup() {
       finishGame(cur, cur.color === 'w' ? '0-1' : '1-0', 'abandono');
       toast(`Partida contra ${botById(cur.botId).name} abandonada.`);
     }
-    const c = CLOCKS.find((x) => x.v === clock)!;
+    const c = parseClock(clock) ?? { min: 0, inc: 0 };
     const col = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
     update((st) => {
       st.current = {
         id: newId(), botId: bot.id, color: col, startFen: START_FEN, moves: [], rated: mode === 'rated', coach: mode === 'coach',
-        clock: c.base ? { base: c.base * 60000, inc: c.inc * 1000, w: c.base * 60000, b: c.base * 60000 } : undefined,
+        clock: c.min ? { base: c.min * 60000, inc: c.inc * 1000, w: c.min * 60000, b: c.min * 60000 } : undefined,
         hintsUsed: 0, takebacks: 0,
       };
     });
@@ -109,7 +104,7 @@ export function PlaySetup() {
             <div class="small muted" style={{ margin: '14px 0 6px' }}>Cor</div>
             <Seg value={color} onChange={setColor} options={[{ v: 'w', label: '♔ Brancas' }, { v: 'r', label: 'Aleatório' }, { v: 'b', label: '♚ Pretas' }]} />
             <div class="small muted" style={{ margin: '14px 0 6px' }}>Relógio</div>
-            <Seg value={clock} onChange={setClock} options={CLOCKS.map((c) => ({ v: c.v, label: c.label }))} />
+            <TimePicker value={clock} onChange={setClock} />
             <button class="btn primary lg block" style={{ marginTop: 18 }} onClick={start}>Jogar contra {bot.name}</button>
           </div>
         </div>

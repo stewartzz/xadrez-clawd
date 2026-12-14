@@ -973,3 +973,9 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 
 /* tabuleiro de análise aberto a partir da revisão */
 .from-review { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+
+/* escolha do relógio */
+.tc-pick { display: grid; gap: 8px; }
+.tc-row { display: grid; gap: 4px; justify-items: start; }
+.tc-k { font-size: 12px; font-weight: 600; color: var(--ink2); }
+.tc-help { margin: 2px 0 0; line-height: 1.4; }

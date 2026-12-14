@@ -1,3 +1,4 @@
+import { parseClock, clockLabel, clockExplain, PLAIN } from '../src/data/clocks';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deriveGame, colorOf, canMate, parseCode, showCode, parseState, parseMeta, type Meta, type PState } from '../src/online/room';
@@ -88,4 +89,15 @@ test('online: o dono escolhe quem joga (lugares e partida g0)', async () => {
   assert.equal(parseMeta(JSON.stringify({ ...m, p: [P('a'), P('a')] })), null);
   assert.equal(parseMeta(JSON.stringify({ ...base, host: P('dono', 'XYZ!') })), null);
   assert.ok(parseMeta(JSON.stringify({ ...base, host: P('dono', 'abc123') })));
+});
+
+test('relógio: "10+5" tem acréscimo, "10+0" não, "none" é sem relógio', () => {
+  assert.deepEqual(parseClock('10+5'), { min: 10, inc: 5 });
+  assert.deepEqual(parseClock('3+0'), { min: 3, inc: 0 });
+  assert.equal(parseClock('none'), null);
+  assert.equal(clockLabel(5, 0), '5 min');
+  assert.equal(clockLabel(10, 5), '10+5');
+  assert.match(clockExplain('10+5'), /\+5 segundos/);
+  assert.match(clockExplain('3+0'), /só diminui/);
+  assert.ok(PLAIN.some((c) => c.v === '3+0') && PLAIN.some((c) => c.v === '5+0') && PLAIN.some((c) => c.v === '10+0'));
 });
