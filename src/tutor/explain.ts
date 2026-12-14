@@ -71,14 +71,47 @@ const targetsText = (ts: Target[], mine: boolean) => {
   return names.length > 1 ? names.slice(0, -1).join(', ') + ' e ' + names[names.length - 1] : names[0];
 };
 
+/**
+ * Quanto material o lance entrega DE VERDADE (em pontos): a peça movida pode ser capturada
+ * e perde mais do que ela mesma capturou, ou o lance deixa outra peça pendurada.
+ * Trocas (BxC, recaptura) e capturas de peça mais valiosa dão 0: não são sacrifício.
+ */
+export function sacrificeValue(fen: string, uci: string, f: MoveFacts | null = moveFacts(fen, uci)): number {
+  if (!f || f.piece === 'k') return 0;
+  const gained = (f.captured ? VALUE[f.captured] : 0) + (f.promotion ? VALUE[f.promotion] - 1 : 0);
+  // a peça já estava perdida onde estava? então levá-la para outro lugar não é sacrifício
+  const pre = hangingPieces(fen, f.color).find((h) => h.sq === f.from)?.loss ?? 0;
+  const moved = f.hangsSelf - gained - pre;
+  const other = Math.max(0, ...f.newlyHanging.map((h) => h.loss));
+  return Math.max(0, moved, other);
+}
+
+/** O que o sacrifício entrega e quem pode capturar (para explicar o "!!"). */
+export function sacrificeInfo(fen: string, uci: string): { value: number; piece: PieceSymbol; sq: string; by: { type: PieceSymbol; sq: string }[] } | null {
+  const f = moveFacts(fen, uci);
+  if (!f) return null;
+  const value = sacrificeValue(fen, uci, f);
+  if (value < 2) return null;
+  const c = new Chess(fen); playUci(c, uci);
+  const gained = (f.captured ? VALUE[f.captured] : 0) + (f.promotion ? VALUE[f.promotion] - 1 : 0);
+  const movedLoss = f.hangsSelf - gained;
+  const other = f.newlyHanging[0];
+  const sq = movedLoss >= 2 || !other ? f.to : other.sq;
+  const piece = (c.get(sq as any)?.type ?? f.piece) as PieceSymbol;
+  const by = c.attackers(sq as any, f.color === 'w' ? 'b' : 'w').map((a) => ({ type: c.get(a)!.type, sq: a }))
+    .sort((a, b) => (a.type === 'k' ? 99 : VALUE[a.type]) - (b.type === 'k' ? 99 : VALUE[b.type]));
+  return { value, piece, sq, by };
+}
+
 /** Classificação de um lance pelo quanto a chance de vitória caiu. */
-export function classify(fen: string, uci: string, before: PosEval, after: PosEval, opts: { book?: boolean; legal?: number } = {}): { cls: Cls; drop: number; wpBefore: number; wpAfter: number } {
+export function classify(fen: string, uci: string, before: PosEval, after: PosEval, opts: { book?: boolean; legal?: number } = {}): { cls: Cls; drop: number; wpBefore: number; wpAfter: number; sac: number } {
   const sB = scoreOf(before);
   const sA = -scoreOf(after);
   const wpBefore = winPct(sB), wpAfter = winPct(sA);
   let drop = Math.max(0, wpBefore - wpAfter);
   if (uci === before.best) drop = Math.min(drop, 1);
   let cls: Cls;
+  let sac = 0;
   if (opts.legal === 1) cls = 'forced';
   else if (drop >= 30) cls = 'blunder';
   else if (drop >= 18) cls = 'mistake';
@@ -89,17 +122,18 @@ export function classify(fen: string, uci: string, before: PosEval, after: PosEv
   else cls = 'good';
   // mate perdido conta como erro
   if (before.mate != null && before.mate > 0 && !(after.mate != null && after.mate < 0) && cls !== 'forced' && wpAfter < 90) cls = drop >= 30 ? 'blunder' : 'mistake';
-  if ((cls === 'best' || cls === 'excellent') && !opts.book) {
+  if (cls === 'best') {
     const f = moveFacts(fen, uci);
-    // brilhante: sacrifício de verdade (a peça fica pendurada) e ainda assim é o melhor lance
-    if (f && f.hangsSelf >= 2 && f.piece !== 'p' && wpBefore < 92 && wpAfter > 40 && !f.mate) cls = 'brilliant';
-    // ótimo: único lance que mantém a posição
-    else if (before.second && uci === before.best && wpBefore > 20 && wpBefore < 96) {
-      const w2 = winPct(scoreOf(before.second));
-      if (wpBefore - w2 >= 18) cls = 'great';
-    }
+    sac = sacrificeValue(fen, uci, f);
+    // a 2ª melhor opção: se ela também ganha fácil, achar o lance não fazia diferença
+    const alt = before.second ? winPct(scoreOf(before.second)) : wpBefore;
+    // brilhante: o melhor lance E um sacrifício de verdade (entrega pelo menos uma peça menor
+    // ou a qualidade), sem já estar ganhando de qualquer jeito e sem ficar pior depois
+    if (f && !f.mate && sac >= 2 && alt < 90 && wpAfter >= 45) cls = 'brilliant';
+    // ótimo: o único lance que mantém a posição (e não uma recaptura ou peça de graça, que são óbvias)
+    else if (f && before.second && wpBefore > 20 && wpBefore < 96 && !(f.captured && f.capturedFree) && wpBefore - alt >= 18) cls = 'great';
   }
-  return { cls, drop, wpBefore, wpAfter };
+  return { cls, drop, wpBefore, wpAfter, sac };
 }
 
 /** Precisão de um lance (0..100) a partir da queda na chance de vitória (fórmula do Lichess). */
@@ -231,7 +265,11 @@ export function praise(fen: string, uci: string, cls: Cls): string[] {
   const m = mv(fen, uci);
   if (!f) return [];
   if (f.mate) return [`+ ${m} Xeque-mate! 🏁`];
-  if (cls === 'brilliant') return [`+ ${m}!! *Brilhante*! Sacrifício que funciona.`, '// o motor confirma: é o melhor lance'];
+  if (cls === 'brilliant') {
+    const si = sacrificeInfo(fen, uci);
+    const what = si ? `${si.sq === f.to ? 'Entregou ' + yourPiece(si.piece) : 'Deixou ' + yourPiece(si.piece) + ' em ' + si.sq} ${si.by[0] ? '(' + byPiece(si.by[0].type).replace(/^pel/, 'pode ser capturad' + (si.piece === 'r' || si.piece === 'q' ? 'a' : 'o') + ' pel') + ' ' + si.by[0].sq + ')' : ''}`.trim() : 'Sacrifício que funciona';
+    return [`+ ${m}!! *Brilhante*! ${what}.`, '// e mesmo assim é o melhor lance: aceitar o sacrifício custa caro.'];
+  }
   if (cls === 'great') return [`+ ${m}! Ótimo: era o *único* lance bom aqui.`];
   if (f.fork.length >= 2) return [`+ ${m} *Garfo*! Ataca ${targetsText(f.fork, false)}.`];
   if (f.captured && f.capturedFree) return [`+ ${m} Ganhou ${the(f.captured)} (${VALUE[f.captured]} ${VALUE[f.captured] === 1 ? 'ponto' : 'pontos'}).`];

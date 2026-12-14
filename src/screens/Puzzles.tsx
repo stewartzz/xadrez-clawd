@@ -340,7 +340,7 @@ function MistakeTrainer() {
           <button class="btn sm" onClick={() => { setFen(card.fen); setState('try'); setArrows([]); setLast(null); }} disabled={state === 'try' || state === 'busy'}><Icon name="retry" /> De novo</button>
           <button class="btn sm" onClick={() => { setArrows([{ from: card.best.slice(0, 2), to: card.best.slice(2, 4), color: 'olive' }]); if (state === 'try') { schedule(false); setState('no'); } }}><Icon name="eye" /> Resposta</button>
           <button class="btn sm primary" onClick={nextCard}>Próximo <Icon name="next" /></button>
-          <button class="btn sm ghost" onClick={() => go('analise/' + card.gameId)}>Ver partida</button>
+          <button class="btn sm ghost" onClick={() => go(`analise/${card.gameId}/${card.ply + 1}`)}>Ver partida</button>
         </div>
         <AskTutor suggestions={state === 'try' ? ['Me dá uma pista?', `Por que ${mv(card.fen, card.played)} foi um erro?`] : ['Por que esse é o melhor lance?', 'Como eu evito esse erro na partida?']}
           facts={async () => `Revisão de um erro de uma partida do aluno. Na partida ele jogou ${mv(card.fen, card.played)}, que foi um erro.` + (state !== 'try' ? ` O melhor lance é ${mv(card.fen, card.best)}.` : '') + '\n\n' + await positionFacts(card.fen, turn, { engine: state !== 'try', title: 'POSIÇÃO DO ERRO' + (state === 'try' ? ' (o aluno ainda está tentando achar o melhor lance: NÃO diga o lance, dê só uma pista)' : '') })} />

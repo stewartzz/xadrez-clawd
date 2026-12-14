@@ -965,3 +965,11 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .rec-ok { display: flex; gap: 8px; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
 .rec-warn { background: color-mix(in oklab, var(--gold) 12%, transparent); border-radius: 10px; padding-left: 10px; padding-right: 10px; }
 .update-banner + .update-banner { bottom: calc(136px + env(safe-area-inset-bottom)); } @media (min-width: 861px) { .update-banner + .update-banner { bottom: 80px; } }
+
+/* contador da revisão: lance na notação + contador de meios-lances */
+.ply-count { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 84px; line-height: 1.15; font-family: var(--mono); }
+.ply-count b { font-size: 13px; color: var(--ink); white-space: nowrap; }
+.ply-count small { font-size: 10.5px; color: var(--muted); }
+
+/* tabuleiro de análise aberto a partir da revisão */
+.from-review { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }

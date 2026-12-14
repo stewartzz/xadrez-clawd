@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { moveFacts, see, hangingPieces } from '../src/tutor/tactics';
-import { classify, praise, explainMistake } from '../src/tutor/explain';
+import { classify, praise, explainMistake, sacrificeValue } from '../src/tutor/explain';
 import { openingName } from '../src/data/openings';
 
 test('garfo de cavalo: Cc7+ ataca rei e torre', () => {
@@ -67,4 +67,50 @@ test('lances por extenso nas falas do Clawd', async () => {
   assert.equal(pvText(START, ['e2e4', 'e7e5', 'g1f3', 'b8c6']), '{peão para e4} → {peão para e5} → {cavalo para f3}');
   setWords(false);
   assert.equal(mv(START, 'g1f3'), '{Cf3}');
+});
+
+// ---- brilhante: só sacrifício de verdade (trocas e capturas de peça maior não contam) ----
+test('cavalo captura a dama e pode ser recapturado: não é sacrifício, não é brilhante', () => {
+  const fen = 'r1b2r2/pp1q1pkp/2p2N2/4p3/7R/3P1N2/PP1K4/Q4B2 w - - 1 18';
+  assert.equal(sacrificeValue(fen, 'f6d7'), 0);
+  const r = classify(fen, 'f6d7', { cp: 400, mate: null, best: 'f6d7', pv: ['f6d7'], second: { cp: 300, mate: null, pv: [] } }, { cp: -400, mate: null, best: null, pv: [] });
+  assert.notEqual(r.cls, 'brilliant');
+});
+
+test('troca de bispo por cavalo com recaptura: sacrifício 0', () => {
+  // Bxc6 bxc6
+  assert.equal(sacrificeValue('r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', 'b5c6'), 0);
+});
+
+test('Cxe6!! entrega o cavalo (se fxe6, Dxe7 é mate): brilhante', () => {
+  const fen = '3rk2r/Q3bp2/1pq1p3/2ppP1Np/P2P3B/2P2P2/6PP/RN3RK1 w - - 1 20';
+  assert.ok(sacrificeValue(fen, 'g5e6') >= 2);
+  const r = classify(fen, 'g5e6', { cp: 520, mate: null, best: 'g5e6', pv: ['g5e6'], second: { cp: 500, mate: null, pv: [] } }, { cp: -520, mate: null, best: null, pv: [] });
+  assert.equal(r.cls, 'brilliant');
+});
+
+test('sacrifício que não é o melhor lance não é brilhante', () => {
+  const fen = '3rk2r/Q3bp2/1pq1p3/2ppP1Np/P2P3B/2P2P2/6PP/RN3RK1 w - - 1 20';
+  const r = classify(fen, 'g5e6', { cp: 520, mate: null, best: 'a7a8', pv: ['a7a8'], second: { cp: 500, mate: null, pv: [] } }, { cp: -515, mate: null, best: null, pv: [] });
+  assert.notEqual(r.cls, 'brilliant');
+});
+
+test('já ganhando de qualquer jeito (2ª opção também ganha fácil): não é brilhante', () => {
+  const fen = '3rk2r/Q3bp2/1pq1p3/2ppP1Np/P2P3B/2P2P2/6PP/RN3RK1 w - - 1 20';
+  const r = classify(fen, 'g5e6', { cp: 1200, mate: null, best: 'g5e6', pv: ['g5e6'], second: { cp: 1100, mate: null, pv: [] } }, { cp: -1200, mate: null, best: null, pv: [] });
+  assert.notEqual(r.cls, 'brilliant');
+});
+
+test('recapturar a dama é óbvio: não é "ótimo"', () => {
+  // depois de ...Dxd4 Dxd4? não: as brancas recapturam a dama em d4
+  const fen = 'rn2kbnr/ppp1pp2/6p1/7p/b2q4/2NQ4/PPPP1PPP/R1B1KB1R w KQkq - 0 8';
+  const r = classify(fen, 'd3d4', { cp: 600, mate: null, best: 'd3d4', pv: ['d3d4'], second: { cp: -400, mate: null, pv: [] } }, { cp: -600, mate: null, best: null, pv: [] });
+  assert.equal(r.cls, 'best');
+});
+
+test('o elogio do brilhante diz o que foi entregue e quem pode capturar', () => {
+  const fen = '3rk2r/Q3bp2/1pq1p3/2ppP1Np/P2P3B/2P2P2/6PP/RN3RK1 w - - 1 20';
+  const p = praise(fen, 'g5e6', 'brilliant').join(' ');
+  assert.match(p, /Entregou seu cavalo/);
+  assert.match(p, /pelo peão f7/);
 });

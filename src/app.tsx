@@ -72,13 +72,13 @@ export function App() {
     case 'jogar': screen = <PlaySetup />; break;
     case 'partida': screen = <Game />; break;
     case 'online': screen = r1 ? <OnlineRoomScreen code={r1} /> : <OnlineHome />; break;
-    case 'analise': screen = <Review id={r1} />; break;
+    case 'analise': screen = <Review id={r1} ply={route[2]} />; break;
     case 'puzzles': screen = <Puzzles mode={r1} arg={route[2]} />; break;
     case 'aprender': screen = <Learn />; break;
     case 'licao': screen = <LessonPlayer id={r1} />; break;
     case 'progresso': screen = <Progress />; break;
     case 'ajustes': screen = <SettingsScreen />; break;
-    case 'tabuleiro': screen = <AnalysisBoard fen={r1} />; break;
+    case 'tabuleiro': screen = <AnalysisBoard fen={r1} from={route[2]} />; break;
     default: screen = <Home />;
   }
   const active = (p: string) => (p === '' ? r0 === '' : r0 === p || (p === 'jogar' && r0 === 'partida') || (p === 'aprender' && r0 === 'licao') || (p === 'progresso' && r0 === 'analise'));

@@ -1,6 +1,6 @@
 // "Pergunte ao tutor": o aluno escreve uma dúvida e o Clawd (com a personalidade escolhida)
 // responde usando a IA, com os fatos da posição/partida que o jogo calcula.
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { askTutor, type QA } from '../sync/ask';
 import { useCloud } from './Account';
 import { Clawd } from './pixel';
@@ -13,19 +13,50 @@ function rich(t: string) {
   return clean.split(/(\*\*[^*\n]+\*\*)/g).map((part, i) => (part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <b key={i}>{part.slice(2, -2)}</b> : part.replace(/\*\*/g, '')));
 }
 
-export function AskTutor({ facts, placeholder = 'Ex.: por que isso é mate? dava pra ganhar mais rápido?', suggestions = [] }: {
+// Conversas guardadas por assunto (ex.: uma partida), enquanto o app está aberto:
+// assim o papo continua quando o aluno vai da revisão para o tabuleiro de análise e volta.
+type Entry = QA & { err?: boolean };
+const chats = new Map<string, Entry[]>();
+const opened = new Set<string>();
+const contexts = new Map<string, string>();
+const subs = new Map<string, Set<() => void>>();
+let lastLeft: number | null = null;
+/** Fatos de fundo de uma conversa (ex.: o resumo da partida), para outras telas usarem. */
+export const setChatContext = (key: string, facts: string) => contexts.set(key, facts);
+export const chatContext = (key: string) => contexts.get(key) ?? '';
+export const chatLength = (key: string) => chats.get(key)?.length ?? 0;
+
+export function AskTutor({ facts, placeholder = 'Ex.: por que isso é mate? dava pra ganhar mais rápido?', suggestions = [], chatKey }: {
   /** monta os fatos na hora da pergunta (posição atual, partida...) */
   facts: () => Promise<string> | string;
   placeholder?: string;
   suggestions?: string[];
+  /** mesma chave = mesma conversa, mesmo trocando de tela */
+  chatKey?: string;
 }) {
   useStore();
   const c = useCloud();
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(() => !!chatKey && opened.has(chatKey));
+  const setOpen = (v: boolean) => { setOpenState(v); if (chatKey) { if (v) opened.add(chatKey); else opened.delete(chatKey); } };
   const [q, setQ] = useState('');
-  const [log, setLog] = useState<(QA & { err?: boolean })[]>([]);
+  const [log, setLogState] = useState<Entry[]>(() => (chatKey && chats.get(chatKey)) || []);
+  // a resposta pode chegar depois que o aluno trocou de tela: guarda na conversa e avisa quem estiver aberto
+  useEffect(() => {
+    if (!chatKey) return;
+    const f = () => setLogState(chats.get(chatKey) ?? []);
+    let set = subs.get(chatKey);
+    if (!set) subs.set(chatKey, (set = new Set()));
+    set.add(f);
+    return () => { set!.delete(f); };
+  }, [chatKey]);
+  const setLog = (f: (l: Entry[]) => Entry[]) => {
+    if (!chatKey) { setLogState(f); return; }
+    chats.set(chatKey, f(chats.get(chatKey) ?? []));
+    subs.get(chatKey)?.forEach((g) => g());
+  };
   const [busy, setBusy] = useState(false);
-  const [left, setLeft] = useState<number | null>(null);
+  const [left, setLeftState] = useState<number | null>(lastLeft);
+  const setLeft = (n: number) => { lastLeft = n; setLeftState(n); };
   const listRef = useRef<HTMLDivElement>(null);
   const look = tutorLook();
   useLayoutEffect(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; }, [log.length, busy]);

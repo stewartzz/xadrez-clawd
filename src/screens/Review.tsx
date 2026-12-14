@@ -11,24 +11,25 @@ import { CLS_INFO, explainMistake, praise, mv, evalNum, evalWords, scoreOf, clas
 import { tutorEngine } from '../engine/engine';
 import { playUci } from '../chess/util';
 import { moveSound, sfx } from '../ui/sound';
-import { AskTutor } from '../ui/AskTutor';
 import { KeepButton, DeleteButton, leftText } from '../ui/GameKeep';
-import { positionFacts, reviewFacts, movesText } from '../tutor/facts';
+import { positionFacts, reviewFacts, movesText, selectedMoveFacts, moveNum } from '../tutor/facts';
+import { AskTutor, setChatContext } from '../ui/AskTutor';
+import { fmt } from '../chess/util';
 
 const BAD: Cls[] = ['inaccuracy', 'mistake', 'blunder', 'miss'];
 
-export function Review({ id }: { id?: string }) {
+export function Review({ id, ply }: { id?: string; ply?: string }) {
   const s = useStore();
   const rec = s.games.find((g) => g.id === id);
   if (!rec) return <div class="empty" style={{ marginTop: 40 }}>Partida não encontrada. <a href="#/progresso">Ver histórico</a></div>;
-  return <ReviewInner key={rec.id} rec={rec} />;
+  return <ReviewInner key={rec.id} rec={rec} startPly={Math.max(0, parseInt(ply ?? '0', 10) || 0)} />;
 }
 
-function ReviewInner({ rec }: { rec: GameRecord }) {
+function ReviewInner({ rec, startPly }: { rec: GameRecord; startPly: number }) {
   const bot = opponentOf(rec);
   const [rv, setRv] = useState<GameReview | null>(null);
   const [prog, setProg] = useState(0);
-  const [sel, setSel] = useState(0);
+  const [sel, setSel] = useState(startPly);
   const [retry, setRetry] = useState<{ fen: string; mr: MoveReview; state: 'try' | 'ok' | 'no'; arrows?: Arrow[]; tries: number } | null>(null);
   const [retryMsg, setRetryMsg] = useState<TutorMsg | null>(null);
   const [orientation, setOrientation] = useState<'w' | 'b'>(rec.color);
@@ -39,6 +40,8 @@ function ReviewInner({ rec }: { rec: GameRecord }) {
       const r = await reviewGame(rec.startFen, rec.moves, { depth: 12, cache: rec.review, onProgress: (d, t) => alive && setProg(d / t), tag: 'review' });
       if (!alive || !r) return;
       setRv(r);
+      setSel((x) => Math.min(x, r.moves.length));
+      setChatContext('jogo:' + rec.id, gameFactsOf(rec, r));
       // salva a análise e coleta seus erros para treinar depois
       update((st) => {
         const g = st.games.find((x) => x.id === rec.id);
@@ -65,6 +68,13 @@ function ReviewInner({ rec }: { rec: GameRecord }) {
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [rv, retry]);
+
+  // a URL guarda o lance que o aluno está vendo: voltar da Análise cai no mesmo lugar
+  useEffect(() => {
+    if (!rv) return;
+    const h = `#/analise/${rec.id}${sel ? '/' + sel : ''}`;
+    if (location.hash !== h) history.replaceState(history.state, '', h);
+  }, [sel, rv]);
 
   const won = (rec.result === '1-0' && rec.color === 'w') || (rec.result === '0-1' && rec.color === 'b');
   const resultText = rec.result === '1/2-1/2' ? 'Empate' : won ? 'Vitória' : 'Derrota';
@@ -200,7 +210,10 @@ function ReviewInner({ rec }: { rec: GameRecord }) {
               <>
                 <button class="btn icon" onClick={() => setSel(0)} aria-label="início"><Icon name="first" /></button>
                 <button class="btn icon" onClick={() => setSel(Math.max(0, sel - 1))} aria-label="anterior"><Icon name="prev" /></button>
-                <span class="mono small muted" style={{ minWidth: 70, textAlign: 'center' }}>{sel}/{rv.moves.length}</span>
+                <span class="ply-count" title="lance na notação · posição no contador (meios-lances)">
+                  <b>{cur ? `${moveNum(cur.fenBefore).replace('...', '…')} ${fmt(cur.san)}` : 'início'}</b>
+                  <small>{sel}/{rv.moves.length}</small>
+                </span>
                 <button class="btn icon" onClick={() => setSel(Math.min(rv.moves.length, sel + 1))} aria-label="próximo"><Icon name="next" /></button>
                 <button class="btn icon" onClick={() => setSel(rv.moves.length)} aria-label="fim"><Icon name="last" /></button>
                 <button class="btn icon" onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')} aria-label="virar"><Icon name="flip" /></button>
@@ -210,22 +223,33 @@ function ReviewInner({ rec }: { rec: GameRecord }) {
         </div>
         <div class="side-col">
           <Tutor msg={retry ? retryMsg : msg} />
-          <AskTutor
+          <AskTutor chatKey={'jogo:' + rec.id}
             suggestions={['Onde eu errei mais?', 'Dava pra ganhar mais rápido?', 'O que eu devia ter jogado neste lance?']}
             facts={async () => [
-              `Partida contra ${bot.name} (aluno de ${rec.color === 'w' ? 'brancas' : 'pretas'}). Resultado: ${resultText} — ${rec.reason}.`,
-              reviewFacts(rv, rec.color, rec.result, rec.reason),
-              movesText(rec.startFen, rec.moves),
-              await positionFacts(shownFen, rec.color, { lastMove: cur?.san, title: `Posição que o aluno está vendo agora (após o lance ${sel} de ${rv.moves.length}${cur ? `, ${cur.san}` : ''})` }),
+              retry ? `O aluno está no modo "tentar de novo" do lance ${moveNum(retry.mr.fenBefore)} (contador ${retry.mr.ply}/${rv.moves.length}): ele procura um lance melhor que ${mv(retry.mr.fenBefore, retry.mr.uci)}.` : await selectedMoveFacts(rv, sel, rec.color),
+              await positionFacts(shownFen, rec.color, { lastMove: retry ? null : cur?.san, title: retry ? 'Posição do treino que o aluno vê agora' : `Posição que o aluno está vendo agora (contador ${sel}/${rv.moves.length}${cur ? `, depois de ${moveNum(cur.fenBefore)} ${cur.san}` : ', início'})` }),
+              gameFactsOf(rec, rv),
             ].join('\n\n')} />
           {graph}
           <MoveList sans={rv.moves.map((m) => m.san)} cur={sel - 1} onPick={(p) => { setRetry(null); setSel(p + 1); }} cls={rv.moves.map((m) => m.cls)} />
           <Summary rv={rv} userColor={rec.color} botName={bot.name} onPick={(cls) => { const m = rv.moves.find((x) => x.color === rec.color && x.cls === cls && x.ply + 1 > sel) ?? rv.moves.find((x) => x.color === rec.color && x.cls === cls); if (m) setSel(m.ply + 1); }} />
-          <button class="btn" onClick={() => go('tabuleiro/' + encodeURIComponent(shownFen))}>Abrir esta posição no tabuleiro de análise</button>
+          <button class="btn" onClick={() => go(`tabuleiro/${encodeURIComponent(shownFen)}/${rec.id}.${retry ? retry.mr.ply : sel}`)}>Abrir esta posição no tabuleiro de análise</button>
         </div>
       </div>
     </div>
   );
+}
+
+/** Resumo da partida para o tutor com IA (também usado no tabuleiro de análise aberto daqui). */
+function gameFactsOf(rec: GameRecord, rv: GameReview): string {
+  const bot = opponentOf(rec);
+  const won = (rec.result === '1-0' && rec.color === 'w') || (rec.result === '0-1' && rec.color === 'b');
+  const resultText = rec.result === '1/2-1/2' ? 'Empate' : won ? 'Vitória' : 'Derrota';
+  return [
+    `Partida contra ${bot.name} (aluno de ${rec.color === 'w' ? 'brancas' : 'pretas'}). Resultado: ${resultText} — ${rec.reason}.`,
+    reviewFacts(rv, rec.color, rec.result, rec.reason),
+    movesText(rec.startFen, rec.moves),
+  ].join('\n\n');
 }
 
 function Summary({ rv, userColor, botName, onPick }: { rv: GameReview; userColor: 'w' | 'b'; botName: string; onPick: (c: Cls) => void }) {

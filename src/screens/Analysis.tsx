@@ -9,6 +9,10 @@ import { classify, explainMistake, praise, bestHint, evalWords, mv, CLS_INFO, ty
 import { openingName, bookDepth } from '../data/openings';
 import { copyText } from '../native';
 import { moveSound } from '../ui/sound';
+import { AskTutor, chatContext } from '../ui/AskTutor';
+import { positionFacts, movesText, moveNum } from '../tutor/facts';
+import { useStore } from '../store';
+import { opponentOf } from '../chess/session';
 
 const TAG = 'analysis';
 
@@ -22,11 +26,31 @@ const toEval = (lines: PvLine[], best: string | null): PosEval => ({
   second: lines[1] ? { cp: lines[1].cp, mate: lines[1].mate, pv: lines[1].pv } : null,
 });
 
-export function AnalysisBoard({ fen }: { fen?: string }) {
+/** "id.ply": a partida e o lance de onde o aluno veio (revisão). */
+function useFromReview(from?: string) {
+  const s = useStore();
+  if (!from) return null;
+  const [id, p] = from.split('.');
+  const rec = s.games.find((g) => g.id === id);
+  if (!rec) return null;
+  const ply = Math.max(0, Math.min(rec.moves.length, parseInt(p, 10) || 0));
+  // o lance que leva a essa posição, para mostrar no botão de voltar
+  let label = 'início da partida';
+  if (ply > 0) {
+    const c = new Chess(rec.startFen || START_FEN);
+    let before = c.fen(); let san = '';
+    for (let i = 0; i < ply; i++) { before = c.fen(); const m = playUci(c, rec.moves[i]); if (!m) break; san = m.san; }
+    label = `${moveNum(before).replace('...', '…')} ${fmt(san)}`;
+  }
+  return { rec, ply, label, bot: opponentOf(rec) };
+}
+
+export function AnalysisBoard({ fen, from }: { fen?: string; from?: string }) {
+  const link = useFromReview(from);
   const [root, setRoot] = useState(() => parseFenParam(fen));
   const [moves, setMoves] = useState<string[]>([]);
   const [ply, setPly] = useState(0);
-  const [orientation, setOrientation] = useState<'w' | 'b'>(() => (parseFenParam(fen).split(' ')[1] === 'b' ? 'b' : 'w'));
+  const [orientation, setOrientation] = useState<'w' | 'b'>(() => link?.rec.color ?? (parseFenParam(fen).split(' ')[1] === 'b' ? 'b' : 'w'));
   const [engineOn, setEngineOn] = useState(true);
   const [lines, setLines] = useState<PvLine[]>([]);
   const [depth, setDepth] = useState(0);
@@ -158,6 +182,12 @@ export function AnalysisBoard({ fen }: { fen?: string }) {
 
   return (
     <div>
+      {link && (
+        <div class="from-review">
+          <button class="btn sm primary" onClick={() => go(`analise/${link.rec.id}/${link.ply}`)}>← Voltar à revisão</button>
+          <span class="small muted">partida contra {link.bot.name} · você veio do lance <b>{link.label}</b> ({link.ply}/{link.rec.moves.length})</span>
+        </div>
+      )}
       <div class="row wrap" style={{ marginBottom: 12, gap: 10 }}>
         <div class="grow">
           <div class="kicker">análise</div>
@@ -202,6 +232,21 @@ export function AnalysisBoard({ fen }: { fen?: string }) {
               </div>
             )}
           </div>
+          <AskTutor chatKey={link ? 'jogo:' + link.rec.id : 'analise'}
+            suggestions={link ? ['O que acontece se eu jogar o lance do motor aqui?', 'Por que esse lance é o melhor?'] : ['Quem está melhor aqui e por quê?', 'Qual é o plano para quem joga?']}
+            facts={async () => {
+              const me = link ? link.rec.color : orientation;
+              const tested = moves.slice(0, ply);
+              const testedTxt = tested.length ? movesText(root, tested).replace(/^LANCES DA PARTIDA[^:]*:/, '').replace(/ \[\d+\]/g, '') : '';
+              return [
+                link
+                  ? `O aluno abriu no TABULEIRO DE ANÁLISE a posição da partida no contador ${link.ply}/${link.rec.moves.length} (depois de ${link.label}). Aqui ele mexe as peças dos dois lados para testar ideias; isto NÃO muda a partida.`
+                  : 'O aluno está no TABULEIRO DE ANÁLISE livre, mexendo as peças dos dois lados para estudar.',
+                testedTxt ? `Lances que o aluno testou no tabuleiro de análise a partir dali: ${testedTxt}.` : 'O aluno ainda não testou lances: a posição é a mesma que ele abriu.',
+                await positionFacts(cur, me, { lastMove: ply > 0 ? line.sans[ply - 1] : null, title: 'Posição no tabuleiro de análise agora' }),
+                link ? (chatContext('jogo:' + link.rec.id) || movesText(link.rec.startFen, link.rec.moves)) : '',
+              ].filter(Boolean).join('\n\n');
+            }} />
           <MoveList sans={line.sans} cur={ply - 1} onPick={(p) => setPly(p + 1)} cls={line.sans.map((_, i) => clsMap[i] ?? null)} />
           <p class="small muted">Mova as peças dos dois lados. Clique numa linha do motor para jogá-la; <span class="kbd">←</span> <span class="kbd">→</span> navegam, <span class="kbd">espaço</span> joga o melhor lance.</p>
         </div>
