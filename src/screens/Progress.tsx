@@ -3,9 +3,10 @@ import { useStore, streakDays, deleteGames, RECYCLE_DAYS, type State } from '../
 import { BOTS, botById, RANKS, rankFor } from '../data/bots';
 import { CHAPTERS } from '../data/lessons';
 import { go, Seg, Icon, Modal, timeAgo, toast, useWidth } from '../ui/common';
-import { KeepButton, DeleteButton, leftText } from '../ui/GameKeep';
+import { KeepButton, DeleteButton, PublishButton, leftText } from '../ui/GameKeep';
 import { Clawd } from '../ui/pixel';
 import { Tutor } from '../ui/Tutor';
+import { useCloud } from '../ui/Account';
 import { userScore, opponentOf } from '../chess/session';
 
 type Series = 'jogos' | 'puzzles';
@@ -43,6 +44,7 @@ function seriesPoints(s: State, which: Series): Pt[] {
 }
 
 export function Progress() {
+  const cloud = useCloud();
   const s = useStore();
   const [which, setWhich] = useState<Series>('jogos');
   const [range, setRange] = useState<Range>(0);
@@ -93,6 +95,10 @@ export function Progress() {
         <div class="grow">
           <div class="kicker">progresso</div>
           <h1 style={{ margin: '6px 0 0' }}>Sua trajetória</h1>
+          <div class="row wrap" style={{ gap: 8, marginTop: 10 }}>
+            <a class="btn sm" href="#/ranking"><Icon name="trophy" /> Ranking</a>
+            {cloud.session && <a class="btn sm ghost" href={'#/jogador/' + cloud.session.username}>Meu perfil público</a>}
+          </div>
         </div>
         <div style={{ maxWidth: 460, width: '100%' }}><Tutor msg={msg} /></div>
       </div>
@@ -214,6 +220,7 @@ export function Progress() {
                   <div class="small muted">{timeAgo(g.date)} · {Math.ceil(g.moves.length / 2)} lances{g.accuracy != null ? ` · precisão ${g.accuracy.toFixed(0)}%` : ''} · <span class={g.keep ? 'kept' : ''}>{leftText(g)}</span></div>
                 </div>
                 {d != null && <span class="mono small" style={{ color: d > 0 ? 'var(--olive)' : d < 0 ? 'var(--red)' : 'var(--muted)' }}>{d > 0 ? '+' : ''}{d}</span>}
+                <PublishButton g={g} compact />
                 <KeepButton g={g} compact />
                 <DeleteButton g={g} compact />
               </div>

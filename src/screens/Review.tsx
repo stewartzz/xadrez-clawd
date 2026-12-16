@@ -11,7 +11,8 @@ import { CLS_INFO, explainMistake, praise, mv, evalNum, evalWords, scoreOf, clas
 import { tutorEngine } from '../engine/engine';
 import { playUci } from '../chess/util';
 import { moveSound, sfx } from '../ui/sound';
-import { KeepButton, DeleteButton, leftText } from '../ui/GameKeep';
+import { KeepButton, DeleteButton, PublishButton, leftText } from '../ui/GameKeep';
+import { fetchPublished, type PublishedFull } from '../sync/social';
 import { positionFacts, reviewFacts, movesText, selectedMoveFacts, moveNum } from '../tutor/facts';
 import { AskTutor, setChatContext } from '../ui/AskTutor';
 import { fmt } from '../chess/util';
@@ -20,12 +21,26 @@ const BAD: Cls[] = ['inaccuracy', 'mistake', 'blunder', 'miss'];
 
 export function Review({ id, ply }: { id?: string; ply?: string }) {
   const s = useStore();
+  const startPly = Math.max(0, parseInt(ply ?? '0', 10) || 0);
+  if (id?.startsWith('pub-')) return <PublishedReview key={id} pid={id.slice(4)} startPly={startPly} />;
   const rec = s.games.find((g) => g.id === id);
   if (!rec) return <div class="empty" style={{ marginTop: 40 }}>Partida não encontrada. <a href="#/progresso">Ver histórico</a></div>;
-  return <ReviewInner key={rec.id} rec={rec} startPly={Math.max(0, parseInt(ply ?? '0', 10) || 0)} />;
+  return <ReviewInner key={rec.id} rec={rec} startPly={startPly} />;
 }
 
-function ReviewInner({ rec, startPly }: { rec: GameRecord; startPly: number }) {
+interface Ext { owner: string | null; ownerName: string | null; title: string }
+
+/** Partida que alguém publicou no perfil: mesma análise, sem mexer no seu histórico. */
+function PublishedReview({ pid, startPly }: { pid: string; startPly: number }) {
+  const [pub, setPub] = useState<PublishedFull | null | undefined>(undefined);
+  useEffect(() => { fetchPublished(pid).then(setPub).catch(() => setPub(null)); }, [pid]);
+  if (pub === undefined) return <div class="empty" style={{ marginTop: 40 }}><span class="thinking"><i /><i /><i /></span></div>;
+  if (!pub || !Array.isArray(pub.game?.moves)) return <div class="empty" style={{ marginTop: 40 }}>Essa partida não está mais publicada. <a href="#/ranking">Ver o ranking</a></div>;
+  const rec: GameRecord = { ...pub.game, id: 'pub-' + pid, review: undefined, keep: true };
+  return <ReviewInner rec={rec} startPly={startPly} ext={{ owner: pub.owner, ownerName: pub.owner_name, title: pub.title }} />;
+}
+
+function ReviewInner({ rec, startPly, ext }: { rec: GameRecord; startPly: number; ext?: Ext }) {
   const bot = opponentOf(rec);
   const [rv, setRv] = useState<GameReview | null>(null);
   const [prog, setProg] = useState(0);
@@ -42,8 +57,8 @@ function ReviewInner({ rec, startPly }: { rec: GameRecord; startPly: number }) {
       setRv(r);
       setSel((x) => Math.min(x, r.moves.length));
       setChatContext('jogo:' + rec.id, gameFactsOf(rec, r));
-      // salva a análise e coleta seus erros para treinar depois
-      update((st) => {
+      // salva a análise e coleta seus erros para treinar depois (partida de outra pessoa: só mostra)
+      if (!ext) update((st) => {
         const g = st.games.find((x) => x.id === rec.id);
         if (g) { g.review = r.cache; g.accuracy = r.accuracy[rec.color]; }
         for (const m of r.moves) {
@@ -107,7 +122,7 @@ function ReviewInner({ rec, startPly }: { rec: GameRecord; startPly: number }) {
       file: 'resumo.ts', mood: acc >= 80 ? 'cheer' : acc >= 60 ? 'happy' : 'think',
       lines: [
         `> ${resultText} contra ${bot.name} — ${rec.reason}`,
-        `// sua precisão: ${acc.toFixed(1).replace('.', ',')}%`,
+        `// ${ext ? `precisão de ${ext.ownerName || ext.owner || 'quem publicou'}` : 'sua precisão'}: ${acc.toFixed(1).replace('.', ',')}%`,
         rv.opening ? `// abertura: ${rv.opening}` : '',
         c.blunder + c.mistake + c.miss === 0 ? '+ nenhum erro grave. muito bem!' : `! ${c.blunder} capivarada(s), ${c.mistake} erro(s), ${c.miss} chance(s) perdida(s)`,
         keyMoments.length ? '// use "próximo erro" para ver cada um.' : '// avance com → para ver cada lance.',
@@ -187,9 +202,16 @@ function ReviewInner({ rec, startPly }: { rec: GameRecord; startPly: number }) {
       <div class="row wrap review-top">
         <button class="back-link" onClick={() => history.length > 1 ? history.back() : go('progresso')}>← voltar</button>
         <span class="grow" />
-        <span class={`small ${rec.keep ? 'kept' : 'muted'}`}>{leftText(rec)}</span>
-        <KeepButton g={rec} />
-        <DeleteButton g={rec} onDone={() => go('progresso')} />
+        {ext ? (
+          <span class="pub-by small">{ext.title && <b>{ext.title} · </b>}publicada por {ext.owner ? <a href={'#/jogador/' + ext.owner}>{ext.ownerName || '@' + ext.owner} (@{ext.owner})</a> : 'alguém'}</span>
+        ) : (
+          <>
+            <span class={`small ${rec.keep ? 'kept' : 'muted'}`}>{leftText(rec)}</span>
+            <PublishButton g={rec} />
+            <KeepButton g={rec} />
+            <DeleteButton g={rec} onDone={() => go('progresso')} />
+          </>
+        )}
       </div>
       <div class="game-layout">
         <div class="board-col">
@@ -233,7 +255,7 @@ function ReviewInner({ rec, startPly }: { rec: GameRecord; startPly: number }) {
             ].join('\n\n')} />
           {graph}
           <MoveList sans={rv.moves.map((m) => m.san)} cur={sel - 1} onPick={(p) => { setRetry(null); setSel(p + 1); }} cls={rv.moves.map((m) => m.cls)} />
-          <Summary rv={rv} userColor={rec.color} botName={bot.name} onPick={(cls) => { const m = rv.moves.find((x) => x.color === rec.color && x.cls === cls && x.ply + 1 > sel) ?? rv.moves.find((x) => x.color === rec.color && x.cls === cls); if (m) setSel(m.ply + 1); }} />
+          <Summary rv={rv} userColor={rec.color} botName={bot.name} meLabel={ext ? `precisão de ${ext.ownerName || ext.owner || 'quem publicou'}` : undefined} onPick={(cls) => { const m = rv.moves.find((x) => x.color === rec.color && x.cls === cls && x.ply + 1 > sel) ?? rv.moves.find((x) => x.color === rec.color && x.cls === cls); if (m) setSel(m.ply + 1); }} />
           <button class="btn" onClick={() => go(`tabuleiro/${encodeURIComponent(shownFen)}/${rec.id}.${retry ? retry.mr.ply : sel}`)}>Abrir esta posição no tabuleiro de análise</button>
         </div>
       </div>
@@ -253,13 +275,13 @@ function gameFactsOf(rec: GameRecord, rv: GameReview): string {
   ].join('\n\n');
 }
 
-function Summary({ rv, userColor, botName, onPick }: { rv: GameReview; userColor: 'w' | 'b'; botName: string; onPick: (c: Cls) => void }) {
+function Summary({ rv, userColor, botName, onPick, meLabel = 'sua precisão' }: { rv: GameReview; userColor: 'w' | 'b'; botName: string; onPick: (c: Cls) => void; meLabel?: string }) {
   const opp = userColor === 'w' ? 'b' : 'w';
   const rows: Cls[] = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
   return (
     <div class="card">
       <div class="row" style={{ justifyContent: 'space-around', marginBottom: 10 }}>
-        <div class="center"><div class="acc-ring" style={{ color: 'var(--clay-d)' }}>{rv.accuracy[userColor].toFixed(1).replace('.', ',')}</div><span class="small muted">sua precisão</span></div>
+        <div class="center"><div class="acc-ring" style={{ color: 'var(--clay-d)' }}>{rv.accuracy[userColor].toFixed(1).replace('.', ',')}</div><span class="small muted">{meLabel}</span></div>
         <div class="center"><div class="acc-ring">{rv.accuracy[opp].toFixed(1).replace('.', ',')}</div><span class="small muted">{botName}</span></div>
       </div>
       <table class="cls-table">

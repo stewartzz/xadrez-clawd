@@ -17,7 +17,8 @@ import { VoiceBar, voiceVolume } from '../ui/VoiceBar';
 import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 import { Room, takeRoom, parseCode, showCode, brokerFor, REACTIONS, CHAT_MAX, cleanChat, type ChatLine, type RoomSnap, type RoomEvent, type Player, type TC, type LobbyEntry } from '../online/room';
 import { LobbyWatch } from '../online/lobby';
-import { acctTag } from '../sync/cloud';
+import { acctTag, cloudInfo } from '../sync/cloud';
+import { onlineRatingCached, reportOnline, reportStart, useMyOnline } from '../sync/social';
 import { TimePicker } from '../ui/TimePicker';
 import { parseClock, clockLabel, clockExplain } from '../data/clocks';
 import { randomId } from '../online/mqtt';
@@ -41,7 +42,9 @@ export function myPlayer(): Player {
     s = getState();
   }
   const acct = acctTag();
-  return { id: s.online.id, name: (s.name || 'Jogador').slice(0, 24), rating: s.rating, look: { color: s.online.color, acc: shownAcc(s.online.acc, s) }, ...(acct ? { acct } : {}) };
+  const user = cloudInfo().session?.username;
+  const or = onlineRatingCached();
+  return { id: s.online.id, name: (s.name || 'Jogador').slice(0, 24), rating: s.rating, look: { color: s.online.color, acc: shownAcc(s.online.acc, s) }, ...(acct ? { acct } : {}), ...(user ? { user } : {}), ...(or ? { or } : {}) };
 }
 
 /** Abas no topo de "Jogar": bots ou online. */
@@ -117,6 +120,7 @@ export function OnlineHome() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [lobby, setLobby] = useState<LobbyEntry[]>([]);
+  const myOr = useMyOnline();
   const [servers, setServers] = useState(-1);
   const [, setTick] = useState(0);
 
@@ -155,6 +159,12 @@ export function OnlineHome() {
       <div class="kicker" style={{ marginTop: 18 }}>jogar · online</div>
       <h1 style={{ margin: '6px 0 6px' }}>Jogue com um amigo</h1>
       <p class="muted" style={{ maxWidth: '62ch' }}>Crie uma sala e mande o link (ou o código de 6 letras). Funciona entre o APK, o PC e o navegador do celular, sem conta e sem cadastro.</p>
+      <div class="row wrap online-elo">
+        {cloudInfo().session
+          ? <span class="chip sky mono" title="Sobe e desce só em partidas entre duas contas">Elo online {myOr ?? '…'}</span>
+          : <span class="small muted">Com conta, as partidas contra outras contas valem <b>Elo online</b> e entram no ranking.</span>}
+        <a class="btn sm" href="#/ranking"><Icon name="trophy" /> Ranking</a>
+      </div>
 
       {o.room && (
         <div class="card row wrap" style={{ marginTop: 16, borderColor: 'var(--clay)' }}>
@@ -211,7 +221,7 @@ export function OnlineHome() {
                     <div class="item" key={e.code}>
                       <span class="lobby-avs">{who.map((p) => <span key={p.id}><Clawd color={p.look.color} acc={p.look.acc} fit="auto" /></span>)}</span>
                       <span class="grow" style={{ minWidth: 0 }}>
-                        {full ? <><b>{e.players![0].name}</b> <span class="muted small">x</span> <b>{e.players![1].name}</b></> : <><b>{e.host.name}</b> <span class="muted small mono">{e.host.rating}</span></>}<br />
+                        {full ? <><b>{e.players![0].name}</b> <span class="muted small">x</span> <b>{e.players![1].name}</b></> : <><b>{e.host.name}</b> <span class="muted small mono">{e.host.or ?? e.host.rating}</span></>}<br />
                         <span class="small muted">{tcLabel(e.tc)} · {full ? 'jogando agora' : `esperando · você de ${e.color === 'w' ? 'brancas' : e.color === 'b' ? 'pretas' : 'cor aleatória'}`} · <span class="mono">{showCode(e.code)}</span></span>
                       </span>
                       <button class={`btn sm${mine || !full ? ' primary' : ''}`} onClick={() => join(e.code)}>{mine ? 'Voltar' : full ? '👁 Assistir' : 'Entrar'}</button>
@@ -462,6 +472,12 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
     if (snap.rematch === 'theirs') { sfx.notify(); say({ file: 'online.ts', mood: 'happy', lines: [`? ${opp?.name} quer *revanche*!`], actions: [{ label: 'aceitar revanche', onClick: () => room.rematch() }] }); }
   }, [snap.rematch]);
 
+  // começo da partida (1º lance): avisa o servidor, para o Elo online valer mesmo se alguém sumir
+  const gameKey = `${snap.code}-${meta.created}-${game.g}`.replace(/[^A-Za-z0-9-]/g, '');
+  useEffect(() => {
+    if (player && opp?.user && game.moves.length > 0 && !game.result) void reportStart(gameKey, myColor, opp.user);
+  }, [gameKey, game.moves.length > 0, opp?.user]);
+
   // fim da partida: guarda no histórico e comenta
   const res = game.result;
   useEffect(() => {
@@ -472,6 +488,17 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
     recorded.current = true;
     const sc = userScore(res.r as Result, myColor);
     const id = recordOnlineGame({ code: snap.code, g: game.g, color: myColor, moves: game.moves, result: res.r as Result, reason: res.why, opp: opp!, tc: meta.tc });
+    // Elo online (só entre duas contas): o servidor confere com o que o outro aparelho mandou
+    if (opp?.user && cloudInfo().session) {
+      void reportOnline({ key: gameKey, color: myColor, opp: opp.user, result: res.r, reason: res.why, moves: game.moves, tc: meta.tc }).then((r) => {
+        if (!r) return;
+        if (r.status === 'rated' && r.before != null && r.after != null) {
+          const d = r.after - r.before;
+          say({ file: 'ranking.ts', mood: d >= 0 ? 'happy' : 'idle', lines: [`> Elo online: ${r.before} → *${r.after}* (${d >= 0 ? '+' : ''}${d})`, '// veja sua posição em Ranking.'], quiet: true });
+        } else if (r.status === 'pending') say({ file: 'ranking.ts', mood: 'idle', lines: ['// Elo online: esperando o aparelho do adversário confirmar o resultado.'], quiet: true });
+        else say({ file: 'ranking.ts', mood: 'sad', lines: ['! os dois aparelhos mandaram resultados diferentes: essa partida não conta no ranking.'], quiet: true });
+      });
+    }
     if (sc === 1) sfx.win(); else if (sc === 0) sfx.lose(); else sfx.draw();
     say({
       file: 'fim.ts', mood: sc === 1 ? 'cheer' : sc === 0 ? 'sad' : 'idle',
@@ -535,7 +562,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
         <div class="avatar"><Clawd color={p?.look.color} acc={p?.look.acc} mood={res ? 'idle' : game.turn === color ? 'think' : 'idle'} fit="auto" /></div>
         <div class="grow">
           <div class="pname">
-            {p?.id === snap.me.id ? `${p.name} (você)` : p?.name ?? '…'}<small>{p?.rating}</small>
+            {p?.id === snap.me.id ? `${p.name} (você)` : p?.name ?? '…'}<small title={p?.or ? 'Elo online' : 'Elo contra os bots (sem conta, não tem Elo online)'}>{p?.or ?? p?.rating}</small>
             {isOpp && <span class={`presence${snap.oppOnline ? ' on' : ''}`} title={snap.oppOnline ? 'online' : 'offline'}>{snap.oppOnline ? 'online' : 'offline'}</span>}
           </div>
           <Captured pieces={pcs} color={color === 'w' ? 'b' : 'w'} adv={adv} />

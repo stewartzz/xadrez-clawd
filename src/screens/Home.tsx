@@ -62,6 +62,7 @@ export function Home() {
               : <button class="btn primary" onClick={() => go(`jogar/${challenge.id}`)}>Jogar contra {challenge.name}</button>}
             {lesson && <button class="btn" onClick={() => go('licao/' + lesson.id)}>Aula: {lesson.title}</button>}
             {due > 0 && <button class="btn" onClick={() => go('puzzles/erros')}>Revisar erros</button>}
+            <button class="btn" onClick={() => go('ranking')}>🏆 Ranking</button>
           </div>
         </div>
       </section>

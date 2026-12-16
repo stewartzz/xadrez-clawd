@@ -20,6 +20,7 @@ import { SettingsScreen } from './screens/Settings';
 import { AnalysisBoard } from './screens/Analysis';
 import { Onboarding } from './screens/Onboarding';
 import { OnlineHome, OnlineRoomScreen, LookPicker } from './screens/Online';
+import { Ranking, PlayerScreen } from './screens/Ranking';
 
 const NAV = [
   { path: '', label: 'Início', icon: 'home' },
@@ -29,6 +30,7 @@ const NAV = [
   { path: 'puzzles', label: 'Puzzles', icon: 'puzzle' },
   { path: 'tabuleiro', label: 'Análise', icon: 'search' },
   { path: 'progresso', label: 'Progresso', icon: 'chart' },
+  { path: 'ranking', label: 'Ranking', icon: 'trophy' },
   { path: 'ajustes', label: 'Ajustes', icon: 'gear' },
 ];
 const TABS = ['', 'jogar', 'aprender', 'puzzles', 'progresso', 'ajustes'];
@@ -77,13 +79,15 @@ export function App() {
     case 'aprender': screen = <Learn />; break;
     case 'licao': screen = <LessonPlayer id={r1} />; break;
     case 'progresso': screen = <Progress />; break;
+    case 'ranking': screen = <Ranking kind={r1} />; break;
+    case 'jogador': screen = <PlayerScreen uname={r1} />; break;
     case 'ajustes': screen = <SettingsScreen />; break;
     case 'tabuleiro': screen = <AnalysisBoard fen={r1} from={route[2]} />; break;
     default: screen = <Home />;
   }
-  const active = (p: string) => (p === '' ? r0 === '' : r0 === p || (p === 'jogar' && r0 === 'partida') || (p === 'aprender' && r0 === 'licao') || (p === 'progresso' && r0 === 'analise'));
+  const active = (p: string) => (p === '' ? r0 === '' : r0 === p || (p === 'jogar' && r0 === 'partida') || (p === 'aprender' && r0 === 'licao') || (p === 'progresso' && r0 === 'analise') || (p === 'ranking' && r0 === 'jogador'));
   // no celular não há aba "Online": ela fica dentro de "Jogar"
-  const activeTab = (p: string) => active(p) || (p === 'jogar' && r0 === 'online');
+  const activeTab = (p: string) => active(p) || (p === 'jogar' && r0 === 'online') || (p === 'progresso' && (r0 === 'ranking' || r0 === 'jogador'));
   const rank = rankFor(s.rating);
   const mini = s.settings.navMini === true;
   const toggleNav = () => update((st) => { st.settings.navMini = !mini; });

@@ -60,7 +60,10 @@ export const showCode = (c: string) => `${c.slice(0, 3)}-${c.slice(3)}`;
 // ---------------------------------------------------------------- tipos
 
 export interface Look { color: string; acc: Accessory }
-export interface Player { id: string; name: string; rating: number; look: Look; /** marca da conta (mesma em todos os aparelhos) */ acct?: string }
+export interface Player {
+  id: string; name: string; rating: number; look: Look; /** marca da conta (mesma em todos os aparelhos) */ acct?: string;
+  /** nome de usuário da conta (perfil público e Elo online) */ user?: string; /** Elo online */ or?: number;
+}
 export interface TC { base: number; inc: number } // ms
 export interface Meta {
   v: 1; code: string; host: Player; guest: Player | null; tc: TC | null;
@@ -103,7 +106,9 @@ const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFin
 const okAcc = (a: unknown) => isStr(a, 24) && /^[a-z][a-z0-9-]*$/.test(a);
 function okPlayer(p: any): p is Player {
   return !!p && isStr(p.id, 40) && isStr(p.name, 40) && isNum(p.rating) && !!p.look && isStr(p.look.color, 7) && /^#[0-9a-fA-F]{6}$/.test(p.look.color) && okAcc(p.look.acc)
-    && (p.acct === undefined || (isStr(p.acct, 24) && /^[0-9a-f]+$/.test(p.acct)));
+    && (p.acct === undefined || (isStr(p.acct, 24) && /^[0-9a-f]+$/.test(p.acct)))
+    && (p.user === undefined || (isStr(p.user, 20) && /^[a-z0-9._]{3,20}$/.test(p.user)))
+    && (p.or === undefined || (isNum(p.or) && p.or > 0 && p.or < 5000));
 }
 function okTc(t: any): t is TC | null { return t === null || (t && isNum(t.base) && isNum(t.inc) && t.base > 0 && t.base <= 3 * 3600e3 && t.inc >= 0 && t.inc <= 60e3); }
 export function parseMeta(s: string): Meta | null {

@@ -57,7 +57,7 @@ const emailOf = (u: string) => `${cleanUsername(u)}@${EMAIL_DOMAIN}`;
 
 class CloudError extends Error { constructor(msg: string, public code = 0) { super(msg); } }
 
-async function call(path: string, init: RequestInit & { auth?: boolean } = {}): Promise<any> {
+export async function call(path: string, init: RequestInit & { auth?: boolean } = {}): Promise<any> {
   const headers: Record<string, string> = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(init.headers as Record<string, string> || {}) };
   if (init.auth) {
     const s = await fresh();
