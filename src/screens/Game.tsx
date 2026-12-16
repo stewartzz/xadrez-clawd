@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
 import { useStore, update, getState, type CurrentGame } from '../store';
 import { botById, type Bot } from '../data/bots';
-import { Board, type Arrow } from '../ui/Board';
+import { Board, DrawTools, type Arrow } from '../ui/Board';
 import { Tutor, appendMsg, readingTime, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
 import { Captured, EvalBar, Icon, Modal, MoveList, go, fmtClock, useInterval, toast } from '../ui/common';
@@ -427,6 +427,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
           {coach && <button class="btn sm" onClick={() => takeback()} disabled={moves.length === 0 || !!over}><Icon name="undo" /> Voltar</button>}
           {coach && <button class={`btn sm${showEval ? ' dark' : ''}`} onClick={() => { setShowEval(!showEval); getPre(fen); }}><Icon name="eye" /> Avaliação</button>}
           <button class="btn sm" onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}><Icon name="flip" /> Virar</button>
+          <DrawTools />
           {!over && <button class="btn sm" onClick={offerDraw}>½ Empate</button>}
           {!over && <button class="btn sm" onClick={() => setConfirmResign(true)}><Icon name="flag" /> Desistir</button>}
         </div>

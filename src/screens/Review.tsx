@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
 import { useStore, update, newId, type GameRecord } from '../store';
 import { opponentOf } from '../chess/session';
-import { Board, type Arrow, type Badge } from '../ui/Board';
+import { Board, DrawTools, type Arrow, type Badge } from '../ui/Board';
 import { Tutor, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
 import { EvalBar, Icon, MoveList, go, useWidth } from '../ui/common';
@@ -203,7 +203,7 @@ function ReviewInner({ rec, startPly }: { rec: GameRecord; startPly: number }) {
             <Board fen={shownFen} orientation={orientation} movable={retry && retry.state === 'try' ? rec.color : 'none'} onMove={onRetryMove}
               lastMove={retry ? null : cur?.uci} arrows={retry ? retry.arrows ?? [] : arrows} marks={retry ? {} : marks} badges={retry ? undefined : badges} />
           </div>
-          <div class="row" style={{ justifyContent: 'center', gap: 6 }}>
+          <div class="row" style={{ justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
             {retry ? (
               <button class="btn" onClick={() => { setRetry(null); setRetryMsg(null); }}>Sair do treino</button>
             ) : (
@@ -217,6 +217,7 @@ function ReviewInner({ rec, startPly }: { rec: GameRecord; startPly: number }) {
                 <button class="btn icon" onClick={() => setSel(Math.min(rv.moves.length, sel + 1))} aria-label="próximo"><Icon name="next" /></button>
                 <button class="btn icon" onClick={() => setSel(rv.moves.length)} aria-label="fim"><Icon name="last" /></button>
                 <button class="btn icon" onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')} aria-label="virar"><Icon name="flip" /></button>
+                <DrawTools size="icon" />
               </>
             )}
           </div>

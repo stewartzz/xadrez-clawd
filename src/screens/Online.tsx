@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { Chess } from 'chess.js';
 import { useStore, update, getState } from '../store';
 import type { Accessory } from '../data/bots';
-import { Board } from '../ui/Board';
+import { Board, DrawTools } from '../ui/Board';
 import { Tutor, appendMsg, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
 import { SKINS2 } from '../ui/skins2';
@@ -603,6 +603,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
           onSend={(t) => room.send(t)} onQuick={(i) => room.say(i)} />
         <div class="toolbar">
           <button class="btn sm" onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}><Icon name="flip" /> Virar</button>
+          <DrawTools />
           {player && !res && (canAbort
             ? <button class="btn sm" onClick={() => room.abort()}><Icon name="x" /> Cancelar partida</button>
             : <>

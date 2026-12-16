@@ -283,7 +283,12 @@ input:focus, textarea:focus, select:focus { outline: 2px solid color-mix(in okla
 .piece, .star, .badge-pos { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; will-change: transform; }
 .piece { transition: transform var(--anim, 180ms) cubic-bezier(.25, .8, .35, 1); z-index: 2; }
 .piece svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .18)); }
-.piece.dragging { transition: none; z-index: 9; }
+.piece.dragging { transition: none; z-index: 9; transform-origin: 50% 22%; }
+/* peça capturada: fica um instante e some enquanto a outra chega */
+.piece.ghost { z-index: 1; transition: none; }
+.piece.ghost svg { animation: ghost-out var(--anim, 180ms) ease-in forwards; }
+@keyframes ghost-out { 0%, 45% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.82); } }
+.board.pen { cursor: crosshair; }
 .piece.dragging svg { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .3)); }
 .star { display: grid; place-items: center; z-index: 3; animation: starIn .35s both; }
 .star .pixel-star { width: 56%; height: 56%; animation: bob 1.6s steps(2) infinite; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .25)); }
@@ -301,6 +306,14 @@ input:focus, textarea:focus, select:focus { outline: 2px solid color-mix(in okla
 .arrow.red { stroke: #D2453B; } .ah.red { fill: #D2453B; }
 .arrow.ink { stroke: #141413; } .ah.ink { fill: #141413; }
 .arrow.gold { stroke: #E0A81E; } .ah.gold { fill: #E0A81E; }
+.arrow.drawn { fill: none; stroke-width: 17; stroke-linejoin: round; stroke-linecap: butt; opacity: .8; }
+.arrow.ring { fill: none; stroke-width: 7; opacity: .85; }
+.draw-tools { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.draw-colors { display: inline-flex; align-items: center; gap: 6px; }
+.draw-colors .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); padding: 0; cursor: pointer; }
+.draw-colors .dot.sel { border-color: var(--ink); box-shadow: 0 0 0 2px var(--bg); outline: 2px solid var(--ink); }
+.draw-colors .dot.gold { background: #E0A81E; } .draw-colors .dot.olive { background: #6F9A4A; }
+.draw-colors .dot.red { background: #D2453B; } .draw-colors .dot.sky { background: #4E86C1; }
 .promo { position: absolute; inset: 0; background: rgba(20, 20, 19, .45); z-index: 10; }
 .promo-piece { position: absolute; width: 12.5%; height: 12.5%; border: 0; padding: 4%; background: var(--bg2); border-radius: 50%; box-shadow: 0 0 0 3px var(--clay); }
 .promo-piece:hover { background: var(--manilla); border-radius: 12%; }

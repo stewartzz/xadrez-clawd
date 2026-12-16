@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStore, update, exportData, importData, resetAll, type BoardTheme, type ThemeName } from '../store';
 import { AccountCard } from '../ui/Account';
 import { overwriteCloud } from '../sync/cloud';
-import { Board } from '../ui/Board';
+import { Board, DRAW_COLORS, type DrawColor } from '../ui/Board';
 import { Seg, Switch, Modal, toast, Icon, useRoute } from '../ui/common';
 import { Clawd } from '../ui/pixel';
 import { Bubble } from '../ui/Tutor';
@@ -253,6 +253,14 @@ export function SettingsScreen() {
               <div class="lbl"><b>Animação das peças</b></div>
               <Seg value={st.anim} onChange={(v) => set('anim', v)} options={[{ v: 0, label: 'Sem' }, { v: 120, label: 'Rápida' }, { v: 180, label: 'Normal' }, { v: 300, label: 'Lenta' }]} />
             </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Peça balança ao arrastar</b><small>{st.anim === 0 ? 'precisa da animação ligada' : 'fica pendurada no dedo/mouse, balançando'}</small></div>
+              <Switch on={st.sway ?? true} onChange={(v) => set('sway', v)} />
+            </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Cor das setas</b><small>botão direito arrastando desenha · Shift verde · Ctrl vermelha · Alt azul · no celular, use o botão “Setas”</small></div>
+              <Seg<DrawColor> value={st.arrowColor ?? 'gold'} onChange={(v) => set('arrowColor', v)} options={DRAW_COLORS.map((k) => ({ v: k.c, label: k.label[0].toUpperCase() + k.label.slice(1) }))} />
+            </div>
             <h3 style={{ marginTop: 18 }}>Jogando</h3>
             <div class="settings-row">
               <div class="lbl"><b>Mostrar lances possíveis</b><small>pontinhos ao selecionar uma peça</small></div>
@@ -304,7 +312,7 @@ export function SettingsScreen() {
             <div class="small muted" style={{ marginBottom: 8 }}>prévia</div>
             <div class="row" style={{ alignItems: 'flex-start', gap: 10 }}>
               <span style={{ width: 54, height: 54, flex: 'none' }}><Clawd mood="think" color={look.color} acc={look.acc} face={look.face} fit="auto" /></span>
-              <div class="grow" style={{ '--who': look.color }}><Bubble key={`${st.typeSpeed}-${st.moveWords}-${st.notation}-${st.persona}`} msg={{ file: 'preview.ts', mood: 'think', lines: previewLines }} onTick={() => typeTick(st.persona)} /></div>
+              <div class="grow" style={{ '--who': look.color }}><Bubble key={`${st.typeSpeed}-${st.typeTicks}-${st.moveWords}-${st.notation}-${st.persona}`} msg={{ file: 'preview.ts', mood: 'think', lines: previewLines }} onTick={() => typeTick(st.persona)} /></div>
             </div>
           </div>
         </div>
@@ -323,7 +331,13 @@ export function SettingsScreen() {
               </div>
             )}
             {st.sound && st.tutorVoice !== false && vol('tutorVolume', 'Volume da voz', `o resmungo do ${p.name}`, () => tutorVoice(st.persona, 'happy', true))}
-            {st.sound && st.tutorVoice !== false && vol('typeVolume', 'Volume da digitação', 'o tique da caixinha de texto', () => { [0, 70, 140, 210].forEach((t) => setTimeout(() => typeTick(st.persona), t)); })}
+            {st.sound && st.tutorVoice !== false && (
+              <div class="set-row">
+                <div class="grow"><b>Som da digitação</b><span class="small muted">quando o texto do tutor aparece. Com o texto instantâneo, toca uma vez só.</span></div>
+                <Seg value={st.typeTicks ?? 'word'} onChange={(v) => set('typeTicks', v)} options={[{ v: 'word', label: 'A cada palavra' }, { v: 'letter', label: 'A cada letra' }, { v: 'off', label: 'Sem som' }]} />
+              </div>
+            )}
+            {st.sound && st.tutorVoice !== false && (st.typeTicks ?? 'word') !== 'off' && vol('typeVolume', 'Volume da digitação', 'o tique da caixinha de texto', () => { [0, 70, 140, 210].forEach((t) => setTimeout(() => typeTick(st.persona), t)); })}
             {!st.sound && <p class="small muted">Com os sons desligados, o jogo fica em silêncio (a voz do adversário no chat de voz online tem controle próprio, na partida).</p>}
           </div>
           {st.sound && (

@@ -66,7 +66,7 @@ function tokenize(line: string): { kind: string; toks: Tok[] } {
 const PREFIX: Record<string, string> = { prompt: '$', warn: '!', good: '+', ask: '?' };
 
 export function Bubble({ msg, onDone, onSkip, onTick, tail = 'left' }: { msg: TutorMsg; onDone?: () => void; onSkip?: () => void; onTick?: () => void; tail?: 'left' | 'bottom' | 'none' }) {
-  const speed = useStore().settings.typeSpeed;
+  const { typeSpeed: speed, typeTicks: ticks = 'word' } = useStore().settings;
   const parsed = useMemo(() => msg.lines.map(tokenize), [msg]);
   const lineLen = (l: { toks: Tok[] }) => l.toks.reduce((a, t) => a + t.text.length, 0) + 1;
   const total = useMemo(() => parsed.reduce((n, l) => n + lineLen(l), 0), [parsed]);
@@ -77,16 +77,24 @@ export function Bubble({ msg, onDone, onSkip, onTick, tail = 'left' }: { msg: Tu
   const codeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (msg.instant || speed <= 0) { setShown(total); onDone?.(); return; }
+    // texto instantâneo: um tique só
+    if (msg.instant || speed <= 0) { setShown(total); if (!msg.instant && onTick && total > kept && ticks !== 'off') onTick(); onDone?.(); return; }
     setShown(kept);
     let n = kept;
+    const flat = parsed.map((l) => l.toks.map((t) => t.text).join('') + '\n').join('');
     const step = Math.max(1, Math.round(16 / Math.max(1, speed)));
     clearInterval(timer.current);
     timer.current = window.setInterval(() => {
       const before = n;
       n += step;
       setShown(n);
-      if (onTick && n < total && Math.floor(n / 2) > Math.floor(before / 2)) onTick(); // tique a cada 2 letras
+      if (onTick && n < total && ticks !== 'off') {
+        if (ticks === 'letter') { if (Math.floor(n / 2) > Math.floor(before / 2)) onTick(); } // a cada 2 letras
+        else {
+          // a cada palavra: quando começa uma palavra nova
+          for (let i = before; i < n; i++) if (/\S/.test(flat[i] ?? '') && (i === 0 || /\s/.test(flat[i - 1]))) { onTick(); break; }
+        }
+      }
       if (n >= total) { clearInterval(timer.current); onDone?.(); }
     }, Math.max(8, speed));
     return () => clearInterval(timer.current);

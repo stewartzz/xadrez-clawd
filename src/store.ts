@@ -16,6 +16,12 @@ export interface Settings {
   autoQueen: boolean;
   anim: number; // ms
   typeSpeed: number; // velocidade do texto do tutor (ms por caractere)
+  /** som da digitação do tutor: a cada palavra (padrão), a cada 2 letras ou desligado */
+  typeTicks?: 'word' | 'letter' | 'off';
+  /** cor das setas que o jogador desenha (botão direito / caneta) */
+  arrowColor?: 'gold' | 'olive' | 'red' | 'sky';
+  /** a peça arrastada balança pendurada no dedo/mouse (padrão: sim) */
+  sway?: boolean;
   /** lances escritos por extenso nas falas do Clawd ("cavalo para f3") em vez da notação ("Cf3") */
   moveWords: boolean;
   /** personalidade do Clawd tutor */

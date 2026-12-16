@@ -2,9 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { Chess } from 'chess.js';
 import { pieceSvg } from './pieces';
 import { FILES, looseChess, sqToXY, xyToSq } from '../chess/util';
-import { useStore } from '../store';
+import { useStore, update } from '../store';
 import { PixelStar } from './pixel';
 import { sfx } from './sound';
+import { Icon } from './common';
 
 export type ArrowColor = 'clay' | 'olive' | 'sky' | 'red' | 'ink' | 'gold';
 export interface Arrow { from: string; to: string; color?: ArrowColor }
@@ -32,6 +33,28 @@ export interface BoardProps {
 }
 
 interface PieceItem { id: number; sq: string; color: 'w' | 'b'; type: string }
+interface Ghost extends PieceItem { key: string }
+
+// ---- setas e círculos desenhados pelo jogador ----
+// No computador: botão direito arrastando = seta; botão direito numa casa = círculo; clique esquerdo apaga.
+// Shift = verde, Ctrl = vermelho, Alt = azul (sem tecla: a cor escolhida em Ajustes).
+// No celular (ou com o botão esquerdo): liga a "caneta" (DrawTools) e arrasta o dedo.
+export type DrawColor = 'gold' | 'olive' | 'red' | 'sky';
+export const DRAW_COLORS: { c: DrawColor; label: string }[] = [
+  { c: 'gold', label: 'amarela' }, { c: 'olive', label: 'verde' }, { c: 'red', label: 'vermelha' }, { c: 'sky', label: 'azul' },
+];
+interface Ring { sq: string; color: ArrowColor }
+let penOn = false;
+let clearTick = 0;
+const drawSubs = new Set<() => void>();
+const drawEmit = () => drawSubs.forEach((f) => f());
+export function setPen(v: boolean) { if (penOn !== v) { penOn = v; drawEmit(); } }
+export function clearDrawings() { clearTick++; drawEmit(); }
+export function useDrawState() {
+  const [, force] = useState(0);
+  useEffect(() => { const f = () => force((x) => x + 1); drawSubs.add(f); return () => { drawSubs.delete(f); }; }, []);
+  return { pen: penOn, clearTick };
+}
 
 function parse(fen: string) {
   const out: Omit<PieceItem, 'id'>[] = [];
@@ -55,13 +78,26 @@ export function Board(props: BoardProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
-  const drag = useRef<{ sq: string; id: number; x0: number; y0: number; started: boolean; toggle: boolean } | null>(null);
+  const drag = useRef<{
+    sq: string; id: number; x0: number; y0: number; started: boolean; toggle: boolean;
+    /** posição do ponteiro e "pêndulo": a peça balança pendurada enquanto é arrastada */
+    cx: number; cy: number; touch: boolean; px: number; vx: number; th: number; om: number; raf: number;
+  } | null>(null);
+  const drawBus = useDrawState();
+  const [drawn, setDrawn] = useState<{ arrows: Arrow[]; rings: Ring[] }>({ arrows: [], rings: [] });
+  const drawing = useRef<{ from: string; to: string; color: ArrowColor; pid: number } | null>(null);
+  const [drawPreview, setDrawPreview] = useState<{ from: string; to: string; color: ArrowColor } | null>(null);
+  useEffect(() => { setDrawn((d) => d.arrows.length || d.rings.length ? { arrows: [], rings: [] } : d); }, [fen, drawBus.clearTick]);
   const dropped = useRef<{ id: number; fen: string } | null>(null);
   const [hover, setHover] = useState<string | null>(null);
 
   // ---- identidade das peças entre posições (para animar o movimento) ----
   const prevRef = useRef<PieceItem[]>([]);
   const nextId = useRef(1);
+  // peça capturada: continua um instante na casa e some (fade) enquanto a outra chega
+  const ghostsRef = useRef<Ghost[]>([]);
+  const ghostSeq = useRef(0);
+  const [, ghostTick] = useState(0);
   const pieces = useMemo(() => {
     const now = parse(fen);
     const prev = prevRef.current;
@@ -80,8 +116,17 @@ export function Board(props: BoardProps) {
       }
       if (best) { used.add(best.id); result.push({ ...p, id: best.id }); } else result.push({ ...p, id: nextId.current++ });
     }
+    const gone = prev.filter((q) => !used.has(q.id));
+    // só num lance normal (1 peça sai); pulos grandes de posição (nova partida, navegar na revisão) não deixam fantasma
+    ghostsRef.current = st.anim > 0 && prev.length > 0 && gone.length === 1 && result.length === prev.length - 1
+      ? gone.map((g) => ({ ...g, key: 'g' + ghostSeq.current++ })) : [];
     prevRef.current = result;
     return result;
+  }, [fen]);
+  useEffect(() => {
+    if (!ghostsRef.current.length) return;
+    const t = setTimeout(() => { ghostsRef.current = []; ghostTick((x) => x + 1); }, st.anim + 80);
+    return () => clearTimeout(t);
   }, [fen]);
 
   // ---- lances legais ----
@@ -143,15 +188,71 @@ export function Board(props: BoardProps) {
     if (!animate) { void el.offsetWidth; el.style.transition = ''; }
   }
 
+  /** desenha a peça arrastada sob o ponteiro, inclinada pelo pêndulo */
+  function paintDrag() {
+    const d = drag.current; if (!d || !d.started || !ref.current) return;
+    const el = ref.current.querySelector<HTMLElement>(`[data-id="${d.id}"]`); if (!el) return;
+    const r = ref.current.getBoundingClientRect();
+    const size = r.width / 8;
+    el.classList.add('dragging');
+    const tilt = Math.abs(d.th) > 0.05 ? ` rotate(${d.th.toFixed(2)}deg)` : '';
+    el.style.transform = `translate(${d.cx - r.left - size / 2}px, ${d.cy - r.top - size / 2 - (d.touch ? size * 0.4 : 0)}px)${tilt} scale(${d.touch ? 1.35 : 1.08})`;
+  }
+  function swayLoop() {
+    const d = drag.current; if (!d) return;
+    // velocidade horizontal suavizada → ângulo-alvo; mola amortecida dá o balanço (passa do ponto e volta)
+    const dx = d.cx - d.px; d.px = d.cx;
+    d.vx = d.vx * 0.7 + dx * 0.3;
+    const target = Math.max(-26, Math.min(26, d.vx * 1.7));
+    d.om = (d.om + (target - d.th) * 0.14) * 0.82;
+    d.th += d.om;
+    paintDrag();
+    d.raf = requestAnimationFrame(swayLoop);
+  }
+  function stopSway() { const d = drag.current; if (d?.raf) cancelAnimationFrame(d.raf); }
+
   useLayoutEffect(() => {
     const d = dropped.current;
     if (d && d.fen !== fen) { clearDragStyle(d.id, false); dropped.current = null; }
   }, [fen]);
 
+  const drawColor = (e: PointerEvent): ArrowColor =>
+    e.ctrlKey || e.metaKey ? 'red' : e.altKey ? 'sky' : e.shiftKey ? 'olive' : (st.arrowColor ?? 'gold');
+
+  function finishDraw(to: string | null) {
+    const dw = drawing.current; drawing.current = null; setDrawPreview(null);
+    if (!dw) return;
+    const end = to ?? dw.to;
+    setDrawn((d) => {
+      if (end === dw.from) {
+        const old = d.rings.find((r) => r.sq === end);
+        const rings = d.rings.filter((r) => r.sq !== end);
+        if (!old || old.color !== dw.color) rings.push({ sq: end, color: dw.color });
+        return { ...d, rings };
+      }
+      const old = d.arrows.find((a) => a.from === dw.from && a.to === end);
+      const arrows = d.arrows.filter((a) => !(a.from === dw.from && a.to === end));
+      if (!old || old.color !== dw.color) arrows.push({ from: dw.from, to: end, color: dw.color });
+      return { ...d, arrows };
+    });
+  }
+
   function onDown(e: PointerEvent) {
-    if (promo || dim) return;
+    if (promo) return;
+    const rightBtn = e.pointerType === 'mouse' && e.button === 2;
+    if ((rightBtn || (drawBus.pen && e.button === 0)) && !drag.current) {
+      const sq = squareAt(e.clientX, e.clientY); if (!sq) return;
+      const color = drawColor(e);
+      drawing.current = { from: sq, to: sq, color, pid: e.pointerId };
+      setDrawPreview({ from: sq, to: sq, color });
+      setSelected(null);
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+      return;
+    }
+    if (dim) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     const sq = squareAt(e.clientX, e.clientY); if (!sq) return;
+    if (drawn.arrows.length || drawn.rings.length) setDrawn({ arrows: [], rings: [] });
     props.onSquareClick?.(sq);
     if (movable === 'none') return;
     if (selected && sq !== selected && (dests.get(selected) || []).includes(sq)) { tryMove(selected, sq); return; }
@@ -159,26 +260,33 @@ export function Board(props: BoardProps) {
     if (p && canMoveColor(p.color)) {
       const toggle = selected === sq;
       setSelected(sq);
-      drag.current = { sq, id: p.id, x0: e.clientX, y0: e.clientY, started: false, toggle };
+      drag.current = { sq, id: p.id, x0: e.clientX, y0: e.clientY, started: false, toggle, cx: e.clientX, cy: e.clientY, touch: e.pointerType === 'touch', px: e.clientX, vx: 0, th: 0, om: 0, raf: 0 };
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     } else setSelected(null);
   }
 
   function onMovePtr(e: PointerEvent) {
+    const dw = drawing.current;
+    if (dw && e.pointerId === dw.pid) {
+      const sq = squareAt(e.clientX, e.clientY);
+      if (sq && sq !== dw.to) { dw.to = sq; setDrawPreview({ from: dw.from, to: sq, color: dw.color }); }
+      return;
+    }
     const d = drag.current; if (!d) return;
     if (!d.started && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 5) return;
-    d.started = true;
-    const r = ref.current!.getBoundingClientRect();
-    const size = r.width / 8;
-    const el = ref.current!.querySelector<HTMLElement>(`[data-id="${d.id}"]`);
-    if (el) {
-      el.classList.add('dragging');
-      el.style.transform = `translate(${e.clientX - r.left - size / 2}px, ${e.clientY - r.top - size / 2 - (e.pointerType === 'touch' ? size * 0.4 : 0)}px) scale(${e.pointerType === 'touch' ? 1.35 : 1.08})`;
+    d.cx = e.clientX; d.cy = e.clientY;
+    if (!d.started) {
+      d.started = true; d.px = e.clientX;
+      if ((st.sway ?? true) && st.anim > 0) d.raf = requestAnimationFrame(swayLoop);
     }
-    setHover(squareAt(e.clientX, e.clientY - (e.pointerType === 'touch' ? size * 0.4 : 0)));
+    paintDrag();
+    const size = ref.current!.getBoundingClientRect().width / 8;
+    setHover(squareAt(e.clientX, e.clientY - (d.touch ? size * 0.4 : 0)));
   }
 
   function onUp(e: PointerEvent) {
+    if (drawing.current && e.pointerId === drawing.current.pid) { finishDraw(squareAt(e.clientX, e.clientY)); return; }
+    stopSway();
     const d = drag.current; drag.current = null; setHover(null);
     if (!d) return;
     if (!d.started) { if (d.toggle) setSelected(null); return; }
@@ -208,6 +316,21 @@ export function Board(props: BoardProps) {
     if (dropped.current) setTimeout(() => { if (dropped.current) { clearDragStyle(dropped.current.id, true); dropped.current = null; } }, 60);
   }
 
+  // seta desenhada: reta, ou em "L" no salto do cavalo
+  function drawnPath(from: string, to: string) {
+    const [x1, y1] = toXY(from); const [x2, y2] = toXY(to);
+    const ax = x1 * 100 + 50, ay = y1 * 100 + 50, bx = x2 * 100 + 50, by = y2 * 100 + 50;
+    const dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+    const knight = (dx === 1 && dy === 2) || (dx === 2 && dy === 1);
+    const [kx, ky] = knight ? (dy > dx ? [ax, by] : [bx, ay]) : [ax, ay];
+    const len = Math.hypot(bx - kx, by - ky) || 1;
+    const ex = bx - ((bx - kx) / len) * 32, ey = by - ((by - ky) / len) * 32;
+    return knight ? `M${ax},${ay} L${kx},${ky} L${ex},${ey}` : `M${ax},${ay} L${ex},${ey}`;
+  }
+  const allDrawn = drawPreview && drawPreview.from !== drawPreview.to
+    ? { rings: drawn.rings, arrows: [...drawn.arrows.filter((a) => !(a.from === drawPreview.from && a.to === drawPreview.to)), { from: drawPreview.from, to: drawPreview.to, color: drawPreview.color }] }
+    : drawn;
+
   const lm = lastMove ? [lastMove.slice(0, 2), lastMove.slice(2, 4)] : [];
   const selDests = selected ? dests.get(selected) || [] : [];
   const squares = [];
@@ -235,17 +358,18 @@ export function Board(props: BoardProps) {
   return (
     <div
       ref={ref}
-      class={`board theme-${st.board}${dim ? ' dim' : ''}${movable !== 'none' ? ' interactive' : ''}`}
+      class={`board theme-${st.board}${dim ? ' dim' : ''}${movable !== 'none' ? ' interactive' : ''}${drawBus.pen ? ' pen' : ''}`}
       style={{ '--anim': `${st.anim}ms` } as any}
       onPointerDown={onDown as any}
       onPointerMove={onMovePtr as any}
       onPointerUp={onUp as any}
-      onPointerCancel={() => { if (drag.current) clearDragStyle(drag.current.id, true); drag.current = null; }}
+      onPointerCancel={() => { if (drawing.current) { drawing.current = null; setDrawPreview(null); } stopSway(); if (drag.current) clearDragStyle(drag.current.id, true); drag.current = null; }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div class="squares">{squares}</div>
       {stars?.map((s) => { const [x, y] = toXY(s); return <div key={'star' + s} class="star" style={{ transform: `translate(${x * 100}%, ${y * 100}%)` }}><PixelStar /></div>; })}
       <div class="pieces">
+        {ghostsRef.current.map((g) => { const [x, y] = toXY(g.sq); return <div key={g.key} class={`piece ghost ${g.color}`} style={{ transform: `translate(${x * 100}%, ${y * 100}%)` }} dangerouslySetInnerHTML={{ __html: pieceSvg(g.color, g.type) }} />; })}
         {/* ordem fixa (por id): se o DOM reordenar as peças, o navegador reinsere o elemento e a animação some */}
         {[...pieces].sort((a, b) => a.id - b.id).map((p) => {
           const [x, y] = toXY(p.sq);
@@ -253,14 +377,14 @@ export function Board(props: BoardProps) {
         })}
       </div>
       {badges && Object.entries(badges).map(([sq, b]) => { const [x, y] = toXY(sq); return <div key={'b' + sq} class="badge-pos" style={{ transform: `translate(${x * 100}%, ${y * 100}%)` }}><span class={'sq-badge ' + b.cls}>{b.text}</span></div>; })}
-      {arrows && arrows.length > 0 && (
+      {((arrows && arrows.length > 0) || allDrawn.arrows.length > 0 || allDrawn.rings.length > 0) && (
         <svg class="arrows" viewBox="0 0 800 800">
           <defs>
             {(['clay', 'olive', 'sky', 'red', 'ink', 'gold'] as ArrowColor[]).map((c) => (
               <marker key={c} id={`ah-${c}`} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0,0 L10,5 L0,10 z" class={`ah ${c}`} /></marker>
             ))}
           </defs>
-          {arrows.map((a, i) => {
+          {arrows?.map((a, i) => {
             const [x1, y1] = toXY(a.from); const [x2, y2] = toXY(a.to);
             const cx1 = x1 * 100 + 50, cy1 = y1 * 100 + 50, cx2 = x2 * 100 + 50, cy2 = y2 * 100 + 50;
             const len = Math.hypot(cx2 - cx1, cy2 - cy1) || 1;
@@ -268,6 +392,8 @@ export function Board(props: BoardProps) {
             const c = a.color ?? 'clay';
             return <line key={i} x1={cx1} y1={cy1} x2={ex} y2={ey} class={`arrow ${c}`} marker-end={`url(#ah-${c})`} />;
           })}
+          {allDrawn.rings.map((r) => { const [x, y] = toXY(r.sq); return <circle key={'r' + r.sq} cx={x * 100 + 50} cy={y * 100 + 50} r={45} class={`arrow ring ${r.color}`} />; })}
+          {allDrawn.arrows.map((a) => <path key={'d' + a.from + a.to} d={drawnPath(a.from, a.to)} class={`arrow drawn ${a.color ?? 'gold'}`} marker-end={`url(#ah-${a.color ?? 'gold'})`} />)}
         </svg>
       )}
       {promo && (
@@ -283,5 +409,29 @@ export function Board(props: BoardProps) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Caneta para desenhar setas com o dedo / botão esquerdo, escolha de cor e "apagar". */
+export function DrawTools({ size = 'sm' }: { size?: 'sm' | 'icon' }) {
+  const { pen } = useDrawState();
+  const color = useStore().settings.arrowColor ?? 'gold';
+  useEffect(() => () => setPen(false), []);
+  return (
+    <span class={`draw-tools${pen ? ' on' : ''}`}>
+      <button class={`btn ${size}${pen ? ' dark' : ''}`} aria-pressed={pen} onClick={() => setPen(!pen)}
+        title="Desenhar setas: arraste de uma casa a outra (toque numa casa para marcar com um círculo). No computador também dá com o botão direito, sem ligar a caneta.">
+        <Icon name="arrow" />{size === 'sm' && ' Setas'}
+      </button>
+      {pen && (
+        <span class="draw-colors" role="group" aria-label="cor da seta">
+          {DRAW_COLORS.map((k) => (
+            <button key={k.c} class={`dot ${k.c}${color === k.c ? ' sel' : ''}`} aria-label={`seta ${k.label}`} aria-pressed={color === k.c}
+              onClick={() => update((s) => { s.settings.arrowColor = k.c; })} />
+          ))}
+          <button class="btn icon ghost" aria-label="apagar setas" title="Apagar setas" onClick={clearDrawings}><Icon name="trash" /></button>
+        </span>
+      )}
+    </span>
   );
 }

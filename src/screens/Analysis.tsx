@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
-import { Board, type Arrow } from '../ui/Board';
+import { Board, DrawTools, type Arrow } from '../ui/Board';
 import { Tutor, type TutorMsg } from '../ui/Tutor';
 import { EvalBar, Icon, Modal, MoveList, Switch, go, toast } from '../ui/common';
 import { START_FEN, playUci, pvToSan, fmt, colorName } from '../chess/util';
@@ -205,13 +205,14 @@ export function AnalysisBoard({ fen, from }: { fen?: string; from?: string }) {
             <EvalBar cp={top && top.mate == null ? wScore : top ? null : 0} mate={top?.mate != null ? top.mate * sign : null} orientation={orientation} />
             <Board fen={cur} orientation={orientation} movable="both" onMove={onMove} lastMove={ply > 0 ? moves[ply - 1] : null} arrows={arrows} marks={explainMarks} />
           </div>
-          <div class="row" style={{ justifyContent: 'center', gap: 6 }}>
+          <div class="row" style={{ justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
             <button class="btn icon" onClick={() => setPly(0)} aria-label="início"><Icon name="first" /></button>
             <button class="btn icon" onClick={() => setPly(Math.max(0, ply - 1))} aria-label="anterior"><Icon name="prev" /></button>
             <span class="mono small muted" style={{ minWidth: 64, textAlign: 'center' }}>{ply}/{moves.length}</span>
             <button class="btn icon" onClick={() => setPly(Math.min(line.fens.length - 1, ply + 1))} aria-label="próximo"><Icon name="next" /></button>
             <button class="btn icon" onClick={() => setPly(line.fens.length - 1)} aria-label="fim"><Icon name="last" /></button>
             <button class="btn icon" onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')} aria-label="virar"><Icon name="flip" /></button>
+            <DrawTools size="icon" />
           </div>
         </div>
         <div class="side-col">

@@ -59,6 +59,7 @@ const ICONS: Record<string, string[]> = {
   sun: ['....X....', '.X.....X.', '...XXX...', '..XXXXX..', 'X.XXXXX.X', '..XXXXX..', '...XXX...', '.X.....X.', '....X....'],
   globe: ['..XXXXX..', '.X..X..X.', 'X..X.X..X', 'XXXXXXXXX', 'X..X.X..X', 'XXXXXXXXX', 'X..X.X..X', '.X..X..X.', '..XXXXX..'],
   pin: ['XXXXXXX', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', 'XXX.XXX', 'XX...XX', 'X.....X'],
+  arrow: ['...XXXXX', '.....XXX', '....XXXX', '...XXX.X', '..XXX...', '.XXX....', 'XXX.....', 'XX......'],
   pinOff: ['XXXXXXX', 'X.....X', 'X.....X', 'X.....X', 'X.....X', 'X..X..X', 'X.X.X.X', 'XX...XX'],
   trash: ['..XXX..', 'XXXXXXX', '.......', '.XXXXX.', '.X.X.X.', '.X.X.X.', '.X.X.X.', '.XXXXX.'],
   moon: ['...XXX...', '.XXXX..X.', '.XXX..XXX', 'XXXX...X.', 'XXXX.....', 'XXXXX...X', '.XXXXXXXX', '.XXXXXXX.', '...XXX...'],
