@@ -8,6 +8,7 @@ import { go, Icon, timeAgo, ThemeToggle } from '../ui/common';
 import { pieceSvg } from '../ui/pieces';
 import { opponentOf } from '../chess/session';
 import { OnlineBanner } from './Online';
+import { homeHello } from '../tutor/persona';
 
 export function Home() {
   const s = useStore();
@@ -21,7 +22,8 @@ export function Home() {
   const hello = hour < 12 ? 'bom dia' : hour < 18 ? 'boa tarde' : 'boa noite';
 
   const msg: TutorMsg = useMemo(() => {
-    const lines: string[] = [`> ${hello}${s.name ? ', ' + s.name : ''}!`, '// plano de treino de hoje:'];
+    const hh = homeHello(hello, s.name);
+    const lines: string[] = [`> ${hh.hi}`, hh.plan];
     const steps: string[] = [];
     if (s.current) steps.push(`continuar a partida contra *${botById(s.current.botId).name}*`);
     if (lesson && ALL_LESSONS.indexOf(lesson) < ALL_LESSONS.length) steps.push(`aula: *${lesson.title}*`);
@@ -30,7 +32,7 @@ export function Home() {
     steps.push(`partida: vencer *${challenge.name}* (${challenge.elo})`);
     steps.slice(0, 4).forEach((t, i) => lines.push(`${i + 1}. ${t}`));
     return { file: 'plano.ts', mood: 'happy', lines };
-  }, [s.current, lesson?.id, due, todayAct.puzzles, challenge.id]);
+  }, [s.current, lesson?.id, due, todayAct.puzzles, challenge.id, s.settings.persona, s.settings.swears, s.settings.heavySwears, s.name]);
 
   const recent = s.games.slice(0, 4);
   const streak = streakDays(s);
@@ -109,7 +111,7 @@ export function Home() {
         <p class="muted small" style={{ marginTop: 8 }}>{rank.desc}</p>
       </div>
 
-      <div class="section-title"><h2>Partidas recentes</h2>{s.games.length > 0 && <a href="#/progresso" class="small">ver todas</a>}</div>
+      <div class="section-title"><h2>Partidas recentes</h2>{s.games.length > 0 && <span class="row" style={{ gap: 12 }}>{s.games.some((g) => g.keep) && <a href="#/progresso/salvas" class="small">salvas ({s.games.filter((g) => g.keep).length})</a>}<a href="#/progresso/partidas" class="small">ver todas</a></span>}</div>
       {recent.length === 0 ? (
         <div class="empty"><span style={{ display: 'inline-block', width: 64, height: 64 }}><Clawd mood="sleep" /></span><p style={{ marginTop: 8 }}>Nenhuma partida ainda. Que tal começar contra a {BOTS[2].name}?</p></div>
       ) : (

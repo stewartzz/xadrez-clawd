@@ -979,3 +979,5 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .tc-row { display: grid; gap: 4px; justify-items: start; }
 .tc-k { font-size: 12px; font-weight: 600; color: var(--ink2); }
 .tc-help { margin: 2px 0 0; line-height: 1.4; }
+.voice-mic.muted { background: var(--red); border-color: var(--red); color: #fff; }
+.voice-mutenote { color: var(--red); }

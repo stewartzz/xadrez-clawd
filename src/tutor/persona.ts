@@ -245,3 +245,31 @@ export function mistakeLine(cls: 'blunder' | 'mistake', drop: number, matedSoon:
   const k: keyof Lines = cls === 'mistake' ? 'mistake' : drop >= 60 || matedSoon ? 'huge' : 'blunder';
   return say(k, m) ?? say('blunder', m)!;
 }
+
+// ---- saudação da tela inicial ({h} = "boa tarde", {H} = "BOA TARDE", {n} = nome) ----
+interface Home { hi: string[]; plan: string[] }
+const HOME: Record<PersonaId, Home & { swear?: Home; heavy?: Home; nick: string }> = {
+  gentil: { nick: 'amigo', hi: ['{h}, {n}! que bom te ver.', '{h}, {n}! pronto pra aprender um pouquinho hoje?', '{h}, {n}! senti sua falta.'], plan: ['// preparei um plano com carinho:', '// sem pressa, olha o que eu pensei pra hoje:'] },
+  bravo: {
+    nick: 'criatura',
+    hi: ['{h}, {n}. ATÉ QUE ENFIM APARECEU.', '{h}, {n}. tava demorando, hein, pangaré.', '{h}, cabeça de bagre. hoje tem treino pesado.', '{h}, {n}. e nada de capivarada hoje!'],
+    plan: ['// o plano de hoje, e sem reclamar:', '// e nada de moleza:'],
+    swear: { hi: ['{h}, seu porra! cadê você, {n}?', '{h}, {n}, caralho! bora treinar essa cabeça oca.', 'porra, {n}, {h}! achei que tinha desistido.', '{h}, {n}, sua anta! hoje tu não me escapa.'], plan: ['// o plano de hoje, e sem merda no tabuleiro:', '// anota aí, porra:'] },
+    heavy: { hi: ['{h}, seu fdp! senta essa bunda aí, {n}.', '{h}, seu burro do caralho! hoje tu vai aprender, {n}.', 'puta que pariu, {n}, {h}! achei que tinha morrido.', '{h}, seu acéfalo! liga essa porra de cérebro, {n}.'], plan: ['// o plano de hoje, e se fizer merda eu te xingo:', '// presta atenção, caralho:'] },
+  },
+  lorde: { nick: 'aprendiz', hi: ['{h}, caro {n}. que honra recebê-lo.', 'ora, ora, {h}, {n}! o tabuleiro aguardava vossa mercê.', '{h}, {n}. ajeite o monóculo: há muito a estudar.'], plan: ['// eis o programa de estudos do dia:', '// permita-me sugerir a agenda de hoje:'] },
+  animado: { nick: 'CAMPEÃO', hi: ['{H}, {n}!!! BORA JOGAR!!!', '{H}, {n}! HOJE VAI SER ÉPICO!', 'EEEEI, {n}! {H}!!!'], plan: ['// OLHA O PLANO DE HOJE:', '// PREPARA QUE LÁ VEM:'] },
+  zen: { nick: 'amigo', hi: ['{h}, {n}. respire fundo.', '{h}, {n}. o tabuleiro te espera, sem pressa.', '{h}, {n}. hoje é um bom dia para aprender.'], plan: ['// o caminho de hoje, passo a passo:', '// uma folha de cada vez:'] },
+  sarcastico: { nick: 'gênio', hi: ['{h}, {n}. veio perder umas peças?', 'ah, {h}, {n}. de novo por aqui?', '{h}, {n}. já preparei a pipoca.', '{h}, {n}. que surpresa. só que não.'], plan: ['// plano de hoje (tenta não estragar):', '// sua agenda, majestade:'] },
+};
+
+/** "boa tarde, Stew!" com a voz do tutor escolhido (palavrões só se estiverem ligados). */
+export function homeHello(hello: string, name: string, id?: PersonaId): { hi: string; plan: string } {
+  const p = persona(id);
+  const st = getState().settings;
+  const h = HOME[p.id];
+  const set = (h.heavy && st.swears !== false && st.heavySwears ? h.heavy : h.swear && st.swears !== false ? h.swear : null) ?? h;
+  const fill = (t: string) => t.replace('{h}', hello).replace('{H}', hello.toUpperCase()).replace('{n}', name || h.nick);
+  const hi = fill(pick(p.id + 'home', set.hi)!);
+  return { hi, plan: pick(p.id + 'plan', set.plan)! };
+}

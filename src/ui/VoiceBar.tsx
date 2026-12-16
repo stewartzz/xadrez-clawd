@@ -17,7 +17,7 @@ export function VoiceBar({ voice, oppName }: { voice: Voice; oppName: string }) 
   else if (s.status === 'waiting') state = <><span class="voice-live wait" />Esperando <b>{oppName}</b> ligar a voz…</>;
   else if (s.status === 'connecting') state = <><span class="voice-live wait" />Conectando com <b>{oppName}</b>…</>;
   else if (s.status === 'failed') state = <><span class="voice-live bad" />Não deu para conectar a voz (a rede de um de vocês bloqueia). Tente desligar e ligar de novo, ou use o chat.</>;
-  else state = <><span class="voice-live" /><span class={`voice-opp${s.oppSpeaking ? ' talk' : ''}`}>{oppName}</span>{s.oppMuted ? ' está no mudo' : s.oppSpeaking ? ' falando…' : ' na voz'}</>;
+  else state = <><span class="voice-live" /><span class={`voice-opp${s.oppSpeaking ? ' talk' : ''}`}>{oppName}</span>{s.oppMuted ? ' está no mudo' : s.oppSpeaking ? ' falando…' : ' na voz'}{s.muted && <span class="voice-mutenote"> · seu microfone está mudo, você continua ouvindo</span>}</>;
 
   return (
     <div class="voice">
@@ -26,8 +26,9 @@ export function VoiceBar({ voice, oppName }: { voice: Voice; oppName: string }) 
         <button class="btn sm primary" disabled={s.status === 'mic'} onClick={() => void voice.join()}>🎙 Ligar voz</button>
       ) : (
         <>
-          <button class={`btn sm voice-mic${s.muted ? ' dark' : ''}${s.meSpeaking ? ' talk' : ''}`} title={s.muted ? 'ligar o microfone' : 'silenciar seu microfone'}
-            onClick={() => voice.setMuted(!s.muted)}>{s.muted ? '🔇 Mudo' : '🎙 Microfone'}</button>
+          <button class={`btn sm voice-mic${s.muted ? ' muted' : ''}${s.meSpeaking ? ' talk' : ''}`} aria-pressed={s.muted}
+            title={s.muted ? 'ligar seu microfone de novo' : `silenciar só o seu microfone (você continua ouvindo ${oppName})`}
+            onClick={() => voice.setMuted(!s.muted)}>{s.muted ? '🔇 Desmutar' : '🎙 Mutar microfone'}</button>
           <label class="voice-vol" title={`volume de ${oppName}`}>
             {s.volume === 0 ? '🔈' : '🔊'}
             <input type="range" class="vol" min={0} max={100} step={5} value={Math.round(s.volume * 100)} aria-label={`volume de ${oppName}`}

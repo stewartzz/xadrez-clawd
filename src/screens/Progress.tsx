@@ -50,6 +50,11 @@ export function Progress() {
   const [showAll, setShowAll] = useState(false);
   const [askAll, setAskAll] = useState(false);
   const unkept = s.games.filter((g) => !g.keep).length;
+  // "#/progresso/partidas" ou "#/progresso/salvas": abre direto na lista de partidas
+  const sub = location.hash.split('/')[2] ?? '';
+  const [filter, setFilter] = useState<'todas' | 'salvas'>(sub === 'salvas' ? 'salvas' : 'todas');
+  const listed = filter === 'salvas' ? s.games.filter((g) => g.keep) : s.games;
+  useEffect(() => { if (sub === 'partidas' || sub === 'salvas') setTimeout(() => document.getElementById('partidas')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }, []);
 
   const all = useMemo(() => seriesPoints(s, which), [s.ratingHistory, s.puzzleHistory, which]);
   const pts = useMemo(() => (range ? all.filter((p) => p.t >= Date.now() - range * DAY) : all), [all, range]);
@@ -178,8 +183,9 @@ export function Progress() {
         </div>
       </div>
 
-      <div class="row wrap games-head">
+      <div class="row wrap games-head" id="partidas">
         <h2 class="grow">Partidas</h2>
+        {s.games.length > 0 && <Seg value={filter} onChange={(v) => { setFilter(v); setShowAll(false); }} options={[{ v: 'todas', label: `Todas (${s.games.length})` }, { v: 'salvas', label: `Salvas (${s.games.length - unkept})` }]} />}
         {unkept > 0 && <button class="btn sm ghost" onClick={() => setAskAll(true)}><Icon name="trash" /> Apagar as não salvas ({unkept})</button>}
       </div>
       {s.games.length > 0 && <p class="small muted" style={{ margin: '-4px 0 12px' }}>Partidas com mais de {RECYCLE_DAYS} dias vão sozinhas para a lixeira. Toque em <Icon name="pinOff" class="icon inline" /> para salvar uma para sempre.</p>}
@@ -193,9 +199,9 @@ export function Progress() {
           </div>
         </Modal>
       )}
-      {s.games.length === 0 ? <div class="empty">Suas partidas aparecem aqui, prontas para análise.</div> : (
+      {s.games.length === 0 ? <div class="empty">Suas partidas aparecem aqui, prontas para análise.</div> : listed.length === 0 ? <div class="empty">Nenhuma partida salva ainda. Toque em <Icon name="pinOff" class="icon inline" /> numa partida para salvá-la para sempre.</div> : (
         <div class="list">
-          {(showAll ? s.games : s.games.slice(0, 15)).map((g) => {
+          {(showAll ? listed : listed.slice(0, 15)).map((g) => {
             const b = opponentOf(g);
             const sc = userScore(g.result as any, g.color);
             const d = g.ratingAfter != null && g.ratingBefore != null ? g.ratingAfter - g.ratingBefore : null;
@@ -215,7 +221,7 @@ export function Progress() {
           })}
         </div>
       )}
-      {!showAll && s.games.length > 15 && <button class="btn ghost" style={{ marginTop: 10 }} onClick={() => setShowAll(true)}>Ver todas ({s.games.length})</button>}
+      {!showAll && listed.length > 15 && <button class="btn ghost" style={{ marginTop: 10 }} onClick={() => setShowAll(true)}>Ver todas ({listed.length})</button>}
       {rated.length > 0 && <p class="small muted" style={{ marginTop: 10 }}>Clique numa partida para a análise completa com o Clawd.</p>}
     </div>
   );
