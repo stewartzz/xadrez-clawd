@@ -316,6 +316,45 @@ function RoomView({ code }: { code: string }) {
   }
 }
 
+/** Canto da tela: o Clawd e o nome de quem está assistindo (quem chega aparece com um "pulo"). */
+function Watchers({ list, meId }: { list: Player[]; meId: string }) {
+  const [open, setOpen] = useState(true);
+  const seen = useRef(new Set<string>());
+  const fresh = new Set(list.filter((p) => !seen.current.has(p.id)).map((p) => p.id));
+  useEffect(() => { for (const p of list) seen.current.add(p.id); });
+  // alguém novo chegou: abre de novo para todo mundo ver quem é
+  const ids = list.map((p) => p.id).join();
+  useEffect(() => { if (fresh.size && !fresh.has(meId)) setOpen(true); }, [ids]);
+  // no celular o canto cobre parte da tela: mostra quem chegou e recolhe sozinho depois de uns segundos
+  useEffect(() => {
+    if (!open || !matchMedia('(max-width: 860px)').matches) return;
+    const t = setTimeout(() => setOpen(false), 7000);
+    return () => clearTimeout(t);
+  }, [open, ids]);
+  if (!list.length) return null;
+  const shown = list.slice(0, 5);
+  const more = list.length - shown.length;
+  return (
+    <aside class={`watchers${open ? ' open' : ''}`} aria-label={`${list.length} ${list.length === 1 ? 'pessoa assistindo' : 'pessoas assistindo'}`}>
+      <button class="watchers-head" onClick={() => setOpen(!open)} title={open ? 'Esconder' : 'Ver quem está assistindo'} aria-expanded={open}>
+        <span aria-hidden="true">👀</span> {list.length} assistindo
+        <span class="watchers-tog" aria-hidden="true">{open ? '–' : '+'}</span>
+      </button>
+      {open && (
+        <div class="watchers-list">
+          {shown.map((p, i) => (
+            <div key={p.id} class={`watcher${fresh.has(p.id) ? ' pop' : ''}`} style={{ '--i': i } as any} title={p.id === meId ? 'você está assistindo' : `${p.name} está assistindo`}>
+              <span class="watcher-av"><Clawd color={p.look.color} acc={p.look.acc} mood="think" fit="auto" /></span>
+              <span class="watcher-name">{p.id === meId ? 'você' : p.name}</span>
+            </div>
+          ))}
+          {more > 0 && <div class="watcher more"><span class="watcher-av more">+{more}</span><span class="watcher-name">outros</span></div>}
+        </div>
+      )}
+    </aside>
+  );
+}
+
 function Connecting({ code, broker }: { code: string; broker?: string }) {
   return (
     <Notice mood="think" title={`Conectando à sala ${showCode(code)}…`} text={`servidor: ${broker ?? brokerFor(code).name}`}>
@@ -415,6 +454,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
   evRef.current = (e) => {
     if (e.k === 'declined') { toast(`${opp?.name ?? 'O adversário'} recusou o empate.`); say({ file: 'online.ts', mood: 'idle', lines: [`> ${opp?.name}: "não, vamos jogar!"`], quiet: true }); }
     else if (e.k === 'left' && e.id === opp?.id) say({ file: 'online.ts', mood: 'sad', lines: [`! ${opp.name} saiu da sala.`] });
+    else if (e.k === 'watch') say({ file: 'online.ts', mood: 'happy', lines: [`> ${e.who.name} está assistindo 👀`], quiet: true });
   };
 
   // saudação
@@ -580,6 +620,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
 
   return (
     <div class="game-layout online-game">
+      <Watchers list={snap.watchers} meId={snap.me.id} />
       <div class="board-col">
         <Bar color={orientation === 'w' ? 'b' : 'w'} />
         <div class="board-with-eval">

@@ -268,6 +268,8 @@ export interface RoomSnap {
   owner: boolean;
   /** para o dono: quem pode jogar a próxima (jogadores, você e quem está assistindo) */
   people: Player[];
+  /** quem está assistindo agora (você incluído, se estiver assistindo) */
+  watchers: Player[];
 }
 
 export const REACTIONS = ['👋 Olá!', 'Boa jogada!', 'Ops…', '😅', 'Boa partida!', 'Obrigado!', 'Revanche?', '🔥'];
@@ -437,8 +439,14 @@ export class Room {
       try {
         const e = JSON.parse(payload);
         if (!e || !isStr(e.from, 40) || e.from === this.me.id) return;
+        const before = this.seen.get(e.from) ?? 0;
         this.seen.set(e.from, e.k === 'bye' ? 0 : Date.now());
-        if (e.k === 'hb' && okPlayer(e.p) && e.p.id === e.from) this.people.set(e.from, e.p);
+        if (e.k === 'hb' && okPlayer(e.p) && e.p.id === e.from) {
+          // alguém começou a assistir agora (não estava na sala há pouco)
+          const fresh = !this.people.has(e.from) || Date.now() - before > ONLINE_MS;
+          this.people.set(e.from, e.p);
+          if (fresh && !this.isPlayer(e.from)) this.onEvent?.({ k: 'watch', who: e.p });
+        }
         if (e.k === 'say' && isNum(e.i) && REACTIONS[e.i]) this.pushChat(e.from, REACTIONS[e.i], true);
         else if (e.k === 'txt' && isStr(e.t, CHAT_MAX * 2) && isStr(e.id, 20) && this.isPlayer(e.from) && !this.chatIds.has(e.id)) {
           // só os dois jogadores escrevem; o QoS 1 pode entregar repetido
@@ -925,7 +933,22 @@ export class Room {
       oppOnline: this.oppOnline(), oppSeen: oppId ? this.seen.get(oppId) ?? 0 : 0,
       drawOffer: game ? this.drawState(game) : 'none', rematch, chat: this.chat, lastMoveAt: this.lastMoveAt,
       owner: this.isOwner(), people: this.isOwner() ? this.candidates() : [],
+      watchers: this.watchers(role),
     };
+  }
+
+  /** Espectadores com sinal de vida recente (a mesma conta em dois aparelhos conta uma vez). */
+  private watchers(role: Role | null): Player[] {
+    if (!this.meta) return [];
+    const now = Date.now();
+    const out = new Map<string, Player>();
+    if (role === 'spectator') out.set(this.me.acct ?? this.me.id, this.me);
+    for (const [id, p] of this.people) {
+      if (this.isPlayer(id) || now - (this.seen.get(id) ?? 0) >= ONLINE_MS) continue;
+      const k = p.acct ?? id;
+      if (!out.has(k)) out.set(k, p);
+    }
+    return [...out.values()];
   }
 
   private emit() {
@@ -933,7 +956,7 @@ export class Room {
   }
 }
 
-export type RoomEvent = { k: 'joined'; who: Player } | { k: 'declined' } | { k: 'left'; id: string };
+export type RoomEvent = { k: 'joined'; who: Player } | { k: 'declined' } | { k: 'left'; id: string } | { k: 'watch'; who: Player };
 
 /** A sala aberta agora (a tela de criar passa a conexão para a tela da sala). */
 let active: Room | null = null;
