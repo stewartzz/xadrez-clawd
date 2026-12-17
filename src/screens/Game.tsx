@@ -18,6 +18,8 @@ import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 import { say as voice, persona, mistakeLine } from '../tutor/persona';
 import { clockLabel } from '../data/clocks';
 import { AskTutor } from '../ui/AskTutor';
+import { useIdle, useGreeting } from '../ui/presence';
+import { shownAcc } from '../data/unlocks';
 import { STAGE, STAGES, awardStage, goalText, myMoveCount, starTexts, starsFor, startStage, isOpen, type Stage, type Chapter } from '../data/journey';
 import { positionFacts, movesText } from '../tutor/facts';
 
@@ -295,7 +297,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         setArrows(ex.arrows.filter((a) => a.color === 'red'));
         setMarks(ex.marks);
         say({
-          file: 'cuidado.ts', mood: 'shock',
+          file: 'cuidado.ts', mood: 'shock', anim: 'error',
           lines: [mistakeLine(cl.cls, cl.drop, after.mate != null && after.mate > 0, mv(fenBefore, uci)), ...ex.lines.filter((l) => !l.startsWith('> melhor')), voice('ask')!],
           actions: [
             { label: '↶ voltar lance', onClick: () => { takeback(1); setPending(false); say({ file: 'tutor.ts', mood: 'think', lines: [voice('takeback')!, '// pergunte: o que meu lance deixa sem defesa?', '// e o que ele ameaça depois?'] }); } },
@@ -309,8 +311,8 @@ function GameInner({ cur }: { cur: CurrentGame }) {
       const advice = openingAdvice(fenBefore, uci, movesRef.current.length - 1, movesRef.current.slice(0, -1));
       const p = praise(fenBefore, uci, cl.cls);
       const special = ['brilliant', 'great'].includes(cl.cls) || /Garfo|Ganhou|Cravou|Espeto|descoberto/.test(p.join(' '));
-      if (special) { sfx.good(); say({ file: 'tutor.ts', mood: cl.cls === 'brilliant' ? 'cheer' : 'happy', lines: [voice('praise') ?? '', ...p].filter(Boolean) }); }
-      else if (cl.cls === 'inaccuracy') say({ file: 'tutor.ts', mood: 'think', lines: [voice('inaccuracy', mv(fenBefore, uci))!, before.best ? `// ideia: ${mv(fenBefore, before.best)}${bestHint(fenBefore, before.best)}` : ''].filter(Boolean) });
+      if (special) { sfx.good(); say({ file: 'tutor.ts', mood: cl.cls === 'brilliant' ? 'cheer' : 'happy', anim: 'yay', lines: [voice('praise') ?? '', ...p].filter(Boolean) }); }
+      else if (cl.cls === 'inaccuracy') say({ file: 'tutor.ts', mood: 'think', anim: 'wait', lines: [voice('inaccuracy', mv(fenBefore, uci))!, before.best ? `// ideia: ${mv(fenBefore, before.best)}${bestHint(fenBefore, before.best)}` : ''].filter(Boolean) });
       else if (advice) say({ file: 'dica.ts', mood: 'think', lines: [`> ${mv(fenBefore, uci)}`, advice] });
       else if (Math.random() < 0.25) say({ file: 'tutor.ts', mood: 'happy', lines: p });
     } finally {
@@ -415,6 +417,11 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   const movable = view == null && !over && !thinking && !pending && turn === me ? me : 'none';
   const endFx = over && view == null ? endVisuals(fen, over.result, over.reason) : null;
 
+  // seu Clawd: acena no começo (saudação da lojinha) e dorme se você sumir na sua vez
+  const greeting = useGreeting(cur.moves.length === 0);
+  const afk = useIdle(moves.length, !over && turn === me && !pending, 60000);
+  const myAnim = afk ? 'asleep' as const : greeting ? 'greet' as const : undefined;
+
   const PlayerBar = ({ who }: { who: 'bot' | 'me' }) => {
     const color = who === 'bot' ? botColor : me;
     const pcs = color === 'w' ? cap.byWhite : cap.byBlack;
@@ -423,7 +430,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     const st = getState();
     return (
       <div class="player-bar">
-        <div class="avatar">{who === 'bot' ? <Clawd color={bot.color} acc={bot.acc} mood={thinking ? 'think' : 'idle'} /> : <Clawd color="#D97757" mood="idle" />}</div>
+        <div class="avatar">{who === 'bot' ? <Clawd color={bot.color} acc={bot.acc} mood={thinking ? 'think' : 'idle'} /> : <Clawd color={S.online.color} acc={shownAcc(S.online.acc, S)} mood="idle" anim={myAnim} fit="auto" />}</div>
         <div class="grow">
           <div class="pname">{who === 'bot' ? bot.name : st.name || 'Você'}<small>{who === 'bot' ? bot.elo : st.rating}</small>{who === 'bot' && thinking && <span class="thinking"><i /><i /><i /></span>}</div>
           <Captured pieces={pcs} color={color === 'w' ? 'b' : 'w'} adv={adv} />

@@ -12,6 +12,7 @@ import { BOTS } from '../data/bots';
 import {
   ITEMS, KINDS, RARITY, COIN, WELCOME, winCoins, coinBalance, coinParts, isOwned, buy, equip, unequip, inUse,
   type ItemKind, type ShopItem,
+  EMOTE_ANIM,
 } from '../data/shop';
 
 const BOARD_PREVIEW: (string | null)[] = [null, 'bn', null, null, null, null, 'bp', null, null, 'wp', null, null, 'wn', null, null, null];
@@ -38,7 +39,9 @@ function Preview({ it, s, playing }: { it: ShopItem | { kind: ItemKind; key: str
         </div>
       );
     case 'emote':
-      return <div class={`emote emote-${it.key}`}><Clawd mood={it.key ? 'happy' : 'cheer'} color={me} acc={s.online.acc} fit="auto" /></div>;
+      return <div class={`emote emote-${it.key}`}><Clawd mood={it.key ? 'happy' : 'cheer'} anim={EMOTE_ANIM[it.key]} color={me} acc={s.online.acc} fit="auto" /></div>;
+    case 'hello':
+      return <div class="emote"><Clawd mood="idle" anim={it.key ? 'greet' : undefined} color={me} acc={s.online.acc} fit="auto" /></div>;
     case 'fx':
       return <div class="fx-box"><WinFx kind={it.key || undefined} contained /></div>;
   }
@@ -51,9 +54,10 @@ const DEFAULTS: Partial<Record<ItemKind, { n: string; d: string }>> = {
   check: { n: 'Clássico', d: 'o xeque de sempre' },
   emote: { n: 'Braços pra cima', d: 'a comemoração de sempre' },
   fx: { n: 'Confete', d: 'o efeito de sempre' },
+  hello: { n: 'Nenhuma', d: 'começa a partida sem acenar' },
 };
 const defaultInUse = (k: ItemKind, s: State) =>
-  k === 'board' ? s.settings.board === 'claude' : k === 'sound' ? !s.settings.soundPack : k === 'check' ? !s.settings.checkPack : k === 'emote' ? !s.settings.emote : k === 'fx' ? !s.settings.winFx : false;
+  k === 'board' ? s.settings.board === 'claude' : k === 'sound' ? !s.settings.soundPack : k === 'check' ? !s.settings.checkPack : k === 'emote' ? !s.settings.emote : k === 'fx' ? !s.settings.winFx : k === 'hello' ? !s.settings.hello : false;
 
 export function Shop({ kind: k }: { kind?: string }) {
   const s = useStore();

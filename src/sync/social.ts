@@ -110,6 +110,9 @@ export async function unpublishGame(localId: string) {
   pubMap!.delete(localId);
   pubEmit();
 }
+export interface FeedItem extends PublishedItem { owner: string; owner_name: string; look: Look }
+/** Últimas partidas publicadas por todo mundo (só de perfis visíveis). */
+export const fetchFeed = (before?: string, lim = 40): Promise<FeedItem[]> => rpc('published_feed', { lim, before: before ?? null }).then((r) => r ?? []);
 export interface PublishedFull { id: string; title: string; created_at: string; game: GameRecord; owner: string | null; owner_name: string | null }
 export async function fetchPublished(id: string): Promise<PublishedFull | null> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;

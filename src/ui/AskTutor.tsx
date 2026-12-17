@@ -108,7 +108,7 @@ export function AskTutor({ facts, placeholder = 'Ex.: por que isso é mate? dava
             ))}
             {busy && (
               <div class="ask-answer">
-                <span class="ask-avatar"><Clawd mood="think" talking color={look.color} acc={look.acc} face={look.face} fit="auto" /></span>
+                <span class="ask-avatar"><Clawd mood="think" anim="think" color={look.color} acc={look.acc} face={look.face} fit="auto" /></span>
                 <span class="chat-text"><span class="thinking"><i /><i /><i /></span></span>
               </div>
             )}

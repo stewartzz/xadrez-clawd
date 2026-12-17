@@ -1382,3 +1382,149 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
   background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.10), transparent 55%), radial-gradient(ellipse at 70% 80%, rgba(255,255,255,.08), transparent 60%); animation: fog-drift 9s ease-in-out infinite alternate; }
 @keyframes fog-drift { from { background-position: 0 0, 0 0; } to { background-position: 40px 10px, -30px -8px; } }
 @media (prefers-reduced-motion: reduce) { .jr-go, .jr-node.cur .jr-disc, .board.fog::after { animation: none; } }
+
+/* mural de partidas publicadas */
+.feed-item { align-items: center; }
+.feed-who { flex: none; }
+.feed-av { display: block; width: 40px; height: 40px; }
+.feed-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ================================================================ Clawd: animações (anim-*) */
+.clawd .eyes-alt { opacity: 0; }
+.clawd[class*='anim-'] .clawd-body, .clawd[class*='anim-'] .fx *, .clawd[class*='anim-'] .arm, .clawd[class*='anim-'] .arm-up, .clawd[class*='anim-'] .leg-a, .clawd[class*='anim-'] .leg-b, .clawd[class*='anim-'] .legs, .clawd[class*='anim-'] .phones { animation-timing-function: steps(1, end) !important; }
+/* ausente: olhos fechados, respira devagar, z e Z subindo */
+.clawd.anim-asleep .eyes { opacity: 0; animation: none; }
+.clawd.anim-asleep .eyes-alt.shut { opacity: 1; }
+.clawd.anim-asleep .clawd-body { animation: an-breathe 2s infinite; }
+.clawd.anim-asleep .z1 { animation: an-z1 2.4s infinite; }
+.clawd.anim-asleep .z2 { animation: an-z2 2.4s infinite; }
+@keyframes an-breathe { 0% { transform: translateY(0); } 50% { transform: translateY(.5px); } }
+@keyframes an-z1 { 0% { opacity: 1; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-.5px); } 70% { opacity: 0; } }
+@keyframes an-z2 { 0% { opacity: 0; } 30% { opacity: 1; transform: translateY(0); } 70% { opacity: 1; transform: translateY(-1px); } 90% { opacity: 0; } }
+/* pensando: três pontinhos acendendo em sequência e o braço batucando */
+.clawd.anim-think .dot { opacity: .3; animation: an-dot 1.2s infinite; }
+.clawd.anim-think .d2 { animation-delay: .4s; }
+.clawd.anim-think .d3 { animation-delay: .8s; }
+.clawd.anim-think .arm.r { animation: an-tap .8s infinite; }
+@keyframes an-dot { 0% { opacity: 1; transform: translateY(-.5px); } 33% { opacity: .3; transform: translateY(0); } }
+@keyframes an-tap { 0% { transform: translateY(-1px); } 50% { transform: translateY(0); } }
+/* questionando: "?" e, de vez em quando, a mão levantada */
+.clawd.anim-wait .q { animation: an-bob 1.6s infinite; }
+.clawd.anim-wait .arm-up.r { animation: an-raise 3.2s infinite; }
+.clawd.anim-wait .arm.r { animation: an-lower 3.2s infinite; }
+@keyframes an-bob { 0% { transform: translateY(0); } 50% { transform: translateY(-.5px); } }
+@keyframes an-raise { 0%, 55% { opacity: 0; } 30% { opacity: 1; } }
+@keyframes an-lower { 0%, 55% { opacity: 1; } 30% { opacity: 0; } }
+/* errou: "!" vermelho, olhos fechados, tremidinha e braços caídos */
+.clawd.anim-error .eyes { opacity: 0; animation: none; }
+.clawd.anim-error .eyes-alt.shut { opacity: 1; }
+.clawd.anim-error .clawd-body { animation: an-shake .16s 6 both; }
+.clawd.anim-error .arm { transform: translateY(1px); }
+.clawd.anim-error .bang2 { animation: an-bang .5s 3 both; }
+@keyframes an-shake { 0% { transform: translateX(-.5px); } 50% { transform: translateX(.5px); } 100% { transform: none; } }
+@keyframes an-bang { 0% { transform: translateY(0); } 50% { transform: translateY(-1px); } 100% { transform: translateY(0); } }
+/* acertou: ✓ e braços pra cima, duas vezes */
+.clawd.anim-yay .eyes { opacity: 0; animation: none; }
+.clawd.anim-yay .eyes-alt.joy { opacity: 1; }
+.clawd.anim-yay .clawd-body { animation: an-hop1 1.2s 2 both; }
+.clawd.anim-yay .arm-up { animation: an-up 1.2s 2 both; }
+.clawd.anim-yay .arm { animation: an-down 1.2s 2 both; }
+.clawd.anim-yay .chk { animation: an-pop 1.2s 2 both; }
+@keyframes an-hop1 { 0% { transform: translateY(0); } 15% { transform: translateY(-1.5px); } 40% { transform: translateY(0); } }
+@keyframes an-up { 0% { opacity: 0; } 15% { opacity: 1; } 55% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes an-down { 0% { opacity: 1; } 15% { opacity: 0; } 55% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes an-pop { 0% { opacity: 0; } 15% { opacity: 1; transform: translateY(-1px); } 30% { transform: translateY(0); } 100% { opacity: 1; } }
+/* vitória com confete: pulinhos alternando os braços */
+.clawd.anim-done .eyes { opacity: 0; animation: none; }
+.clawd.anim-done .eyes-alt.joy { opacity: 1; }
+.clawd.anim-done .clawd-body { animation: an-hop2 .5s infinite; }
+.clawd.anim-done .arm-up.l, .clawd.anim-done .arm.r { animation: an-alt1 1s infinite; }
+.clawd.anim-done .arm-up.r, .clawd.anim-done .arm.l { animation: an-alt2 1s infinite; }
+.clawd.anim-done .cf { animation: an-twinkle .8s infinite; }
+.clawd.anim-done .cf.c1 { animation-delay: .2s; } .clawd.anim-done .cf.c2 { animation-delay: .4s; } .clawd.anim-done .cf.c3 { animation-delay: .6s; }
+.clawd.anim-done .legs { animation: an-hop2 .5s infinite; }
+@keyframes an-hop2 { 0% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+@keyframes an-alt1 { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes an-alt2 { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes an-twinkle { 0% { opacity: 1; transform: translateY(0); } 50% { opacity: .2; transform: translateY(1px); } }
+/* vitória com fone: balança no ritmo, notinhas */
+.clawd.anim-dance .eyes { opacity: 0; animation: none; }
+.clawd.anim-dance .eyes-alt.joy { opacity: 1; }
+.clawd.anim-dance .clawd-body { animation: an-sway .64s infinite; }
+.clawd.anim-dance .arm-up.l, .clawd.anim-dance .arm.r { animation: an-alt1 .64s infinite; }
+.clawd.anim-dance .arm-up.r, .clawd.anim-dance .arm.l { animation: an-alt2 .64s infinite; }
+.clawd.anim-dance .leg-a { animation: legA .32s infinite; }
+.clawd.anim-dance .leg-b { animation: legB .32s infinite; }
+.clawd.anim-dance .n1 { animation: an-twinkle 1.28s infinite; }
+.clawd.anim-dance .n2 { animation: an-twinkle 1.28s .64s infinite; }
+@keyframes an-sway { 0% { transform: translateX(-.5px); } 50% { transform: translateX(.5px); } }
+/* oi: acena com a mão direita */
+.clawd.anim-greet .eyes { opacity: 0; animation: none; }
+.clawd.anim-greet .eyes-alt.joy { opacity: 1; }
+.clawd.anim-greet .arm-up.r { animation: an-alt1 .5s infinite; }
+.clawd.anim-greet .arm.r { animation: an-wave2 .5s infinite; }
+.clawd.anim-greet .clawd-body { animation: an-hop1 2s infinite; }
+@keyframes an-wave2 { 0% { opacity: 0; } 50% { opacity: 1; transform: translateY(-2px); } }
+/* andando */
+.clawd.anim-walk .leg-a { animation: legA .3s infinite; }
+.clawd.anim-walk .leg-b { animation: legB .3s infinite; }
+.clawd.anim-walk .clawd-body { animation: bob .3s infinite; }
+@media (prefers-reduced-motion: reduce) { .clawd[class*='anim-'] * { animation: none !important; } }
+
+/* ================================================================ Jornada: mapa-mundo (8-bit) */
+.jr-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.jr-top h1 { margin: 0; }
+.journey:has(.wm) { max-width: 1100px; }
+.wm-vp { position: relative; overflow: hidden; height: min(76vh, 820px); min-height: 380px; border-radius: 18px; background: #2F78D6; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
+  box-shadow: 0 0 0 3px var(--term), 6px 6px 0 3px color-mix(in oklab, var(--ch, var(--clay)) 55%, transparent); outline: none; }
+.wm-vp:focus-visible { box-shadow: 0 0 0 3px var(--term), 0 0 0 6px var(--sky); }
+@media (max-width: 720px) { .wm-vp { height: calc(100dvh - 250px); border-radius: 14px; } }
+.wm-world { position: absolute; left: 0; top: 0; will-change: transform; }
+.wm-ground { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.wm-frame-b { animation: wm-water 1.4s steps(1, end) infinite; }
+@keyframes wm-water { 0% { opacity: 0; } 50% { opacity: 1; } }
+
+.wm-stage { position: absolute; transform: translate(-50%, -100%); margin-top: 10px; display: flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; z-index: 2; font: inherit; }
+.wm-flag { width: 32px; height: 32px; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+.wm-stage.boss .wm-flag { width: 44px; height: 44px; }
+.wm-stage.locked { cursor: default; }
+.wm-stage.locked .wm-flag { opacity: .75; }
+.wm-num { font-family: var(--pixel2); font-size: 10px; color: #fff; background: rgba(20,20,19,.72); padding: 1px 5px; border-radius: 4px; margin-top: -4px; letter-spacing: .04em; }
+.wm-stars { display: flex; gap: 0; font-size: 10px; line-height: 1; text-shadow: 0 1px 0 rgba(0,0,0,.5); }
+.wm-stars i { font-style: normal; color: rgba(255,255,255,.55); }
+.wm-stars i.on { color: #F5C542; }
+.wm-arrow { position: absolute; top: -18px; color: #fff; font-size: 14px; text-shadow: 0 2px 0 var(--clay), 0 0 4px rgba(0,0,0,.4); animation: wm-bounce .7s steps(2) infinite; }
+@keyframes wm-bounce { 50% { transform: translateY(-4px); } }
+
+.wm-locked { position: absolute; transform: translate(-50%, -50%); z-index: 2; background: rgba(255,255,255,.88); color: #3D3D3A; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 10px; text-align: center; box-shadow: 0 3px 0 rgba(40,60,90,.25); white-space: nowrap; pointer-events: none; }
+.wm-locked small { display: block; font-weight: 500; font-size: 11px; color: #85837B; }
+
+.wm-me { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 4; pointer-events: none; }
+.wm-sprite { position: absolute; width: 48px; height: 44px; left: -24px; top: -40px; }
+.wm-sprite .clawd { filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+.wm-shadow { position: absolute; width: 26px; height: 7px; left: -13px; top: -2px; background: rgba(0,0,0,.22); border-radius: 50%; }
+.wm-pop { pointer-events: auto; position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%); background: var(--card); color: var(--ink); border-radius: 12px; padding: 8px 10px; min-width: 150px; text-align: center;
+  box-shadow: 0 0 0 3px var(--term), 4px 4px 0 3px rgba(0,0,0,.25); animation: wm-pop .25s cubic-bezier(.3,1.5,.5,1) both; cursor: default; }
+.wm-pop::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--term); border-bottom: 0; }
+.wm-pop-t { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.wm-pop-t b { font-family: var(--mono); color: var(--clay); }
+.wm-pop-s { font-size: 14px; margin: 2px 0 6px; }
+.wm-pop-s i { font-style: normal; color: var(--line2); }
+.wm-pop-s i.on { color: var(--gold); }
+@keyframes wm-pop { from { transform: translate(-50%, 8px) scale(.8); opacity: 0; } }
+.wm-mark { position: absolute; left: 0; top: 0; width: 14px; height: 14px; opacity: 0; pointer-events: none; z-index: 3; }
+.wm-mark svg { width: 100%; height: 100%; }
+.wm-mark.on { animation: wm-mark .7s steps(4) both; }
+@keyframes wm-mark { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+.wm-hud { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 5; }
+.wm-place { background: rgba(20,20,19,.78); color: #fff; border-radius: 10px; padding: 6px 12px; border-left: 4px solid var(--ch); }
+.wm-place small { display: block; font-family: var(--pixel2); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.wm-place b { font-size: 15px; }
+.wm-star { background: rgba(20,20,19,.78); color: #F5C542; border-radius: 999px; padding: 5px 14px 5px 10px; font-size: 18px; font-weight: 700; }
+.wm-star b { color: #fff; font-family: var(--mono); }
+.wm-star small { color: rgba(255,255,255,.6); font-size: 12px; }
+.wm-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(20,20,19,.78); color: #fff; font-size: 12px; padding: 5px 12px; border-radius: 999px; pointer-events: none; z-index: 5; white-space: nowrap; animation: wm-hint 1.6s ease-in-out infinite; }
+@keyframes wm-hint { 50% { transform: translate(-50%, -3px); } }
+.wm-center { position: absolute; right: 10px; bottom: 10px; z-index: 5; }
+@media (prefers-reduced-motion: reduce) { .wm-frame-b, .wm-arrow, .wm-hint { animation: none; } }

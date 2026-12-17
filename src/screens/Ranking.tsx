@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { go, Seg, Icon, Switch, toast, timeAgo } from '../ui/common';
 import { Clawd } from '../ui/pixel';
 import { useCloud } from '../ui/Account';
-import { fetchRanking, fetchProfile, setProfile, unpublishGame, loadPublished, type RankKind, type RankRow, type PlayerProfile, type PublishedItem } from '../sync/social';
+import { fetchFeed, type FeedItem, fetchRanking, fetchProfile, setProfile, unpublishGame, loadPublished, type RankKind, type RankRow, type PlayerProfile, type PublishedItem } from '../sync/social';
 import { rankFor } from '../data/bots';
 import { opponentOf, userScore } from '../chess/session';
 import type { GameRecord } from '../store';
@@ -18,6 +18,79 @@ const lances = (n: number) => `${n} ${n === 1 ? 'lance' : 'lances'}`;
 const medal = (i: number) => (i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '');
 
 export function Ranking({ kind: k }: { kind?: string }) {
+  if (k === 'partidas') return <Feed />;
+  return <RankList k={k} />;
+}
+
+function RankHead({ me, feed }: { me?: string; feed?: boolean }) {
+  return (
+    <>
+      <div class="kicker">jogadores</div>
+      <div class="row wrap" style={{ justifyContent: 'space-between', gap: 12 }}>
+        <h1 style={{ margin: '6px 0' }}>{feed ? 'Partidas publicadas' : 'Ranking'}</h1>
+        <span class="row" style={{ gap: 8 }}>
+          {feed ? <a class="btn sm" href="#/ranking"><Icon name="trophy" /> Ranking</a> : <a class="btn sm primary" href="#/ranking/partidas"><Icon name="play" /> Partidas publicadas</a>}
+          {me && <a class="btn sm" href={'#/jogador/' + me}><Icon name="home" /> Meu perfil</a>}
+        </span>
+      </div>
+    </>
+  );
+}
+
+/** Mural com as partidas que os jogadores publicaram (as mais novas primeiro). */
+function Feed() {
+  const cloud = useCloud();
+  const me = cloud.session?.username;
+  const [items, setItems] = useState<FeedItem[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [more, setMore] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const load = async (before?: string) => {
+    setBusy(true); setErr(null);
+    try {
+      const r = await fetchFeed(before);
+      setItems((old) => (before && old ? [...old, ...r] : r));
+      setMore(r.length >= 40);
+    } catch (e: any) { setErr(e?.message || 'Não deu para carregar as partidas.'); }
+    setBusy(false);
+  };
+  useEffect(() => { void load(); }, []);
+  return (
+    <div class="ranking">
+      <RankHead me={me} feed />
+      <p class="small muted" style={{ margin: '4px 0 14px', maxWidth: '62ch' }}>Partidas que os jogadores escolheram mostrar. Toque numa para rever lance a lance com o Clawd.</p>
+      {err ? <div class="empty">{err} <button class="btn sm" onClick={() => load()}>Tentar de novo</button></div>
+        : !items ? <div class="empty"><span class="thinking"><i /><i /><i /></span></div>
+        : items.length === 0 ? <div class="empty">Ninguém publicou uma partida ainda. Abra uma sua em <a href="#/progresso/partidas">Progresso</a> e toque em Publicar!</div>
+        : (
+          <div class="list feed-list">
+            {items.map((it) => {
+              const g = it.game as GameRecord;
+              let opp = { name: '?', color: '#D97757', acc: 'none' as any, elo: 0, online: false };
+              try { opp = opponentOf(g); } catch { /* partida de versão antiga */ }
+              const r = g.result && g.color ? resText(g.result, g.color) : 'E';
+              return (
+                <div class="item feed-item" key={it.id} tabIndex={0} onClick={() => go('analise/pub-' + it.id)} onKeyDown={(e) => { if (e.key === 'Enter') go('analise/pub-' + it.id); }}>
+                  <a class="feed-who" href={'#/jogador/' + it.owner} onClick={(e) => e.stopPropagation()} title={'@' + it.owner}>
+                    <span class="feed-av"><Clawd color={it.look?.color} acc={it.look?.acc} fit="auto" /></span>
+                  </a>
+                  <div class="grow" style={{ minWidth: 0 }}>
+                    <b class="feed-title">{it.title || `contra ${opp.name}`}</b>
+                    <div class="small muted"><a href={'#/jogador/' + it.owner} onClick={(e) => e.stopPropagation()}>{it.owner_name || '@' + it.owner}</a> contra {opp.name}{opp.elo ? ` (${opp.elo})` : ''}{opp.online ? ' · online' : ''}</div>
+                    <div class="small muted">{g.reason ?? ''} · {lances(Math.ceil((it.game.plies ?? 0) / 2))} · {timeAgo(new Date(it.at).getTime())}</div>
+                  </div>
+                  <span class={`res ${r === 'V' ? 'w' : r === 'D' ? 'l' : 'd'}`}>{r}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      {items && more && items.length > 0 && <div style={{ textAlign: 'center', marginTop: 12 }}><button class="btn" disabled={busy} onClick={() => load(items[items.length - 1].at)}>{busy ? 'Carregando...' : 'Ver mais'}</button></div>}
+    </div>
+  );
+}
+
+function RankList({ k }: { k?: string }) {
   const kind: RankKind = k === 'bot' || k === 'puzzle' ? k : 'online';
   const cloud = useCloud();
   const me = cloud.session?.username;
@@ -35,11 +108,7 @@ export function Ranking({ kind: k }: { kind?: string }) {
   const myPos = rows && me ? rows.findIndex((r) => r.username === me) : -1;
   return (
     <div class="ranking">
-      <div class="kicker">jogadores</div>
-      <div class="row wrap" style={{ justifyContent: 'space-between', gap: 12 }}>
-        <h1 style={{ margin: '6px 0' }}>Ranking</h1>
-        {me && <a class="btn sm" href={'#/jogador/' + me}><Icon name="home" /> Meu perfil</a>}
-      </div>
+      <RankHead me={me} />
       <Seg<RankKind> value={kind} onChange={(v) => go('ranking/' + v)} options={KINDS.map((x) => ({ v: x.v, label: x.label }))} />
       <p class="small muted" style={{ margin: '10px 0 14px', maxWidth: '62ch' }}>{info.note}</p>
       {!me && <p class="small" style={{ marginBottom: 12 }}>Para aparecer aqui, <a href="#/ajustes/conta">entre ou crie uma conta</a>.</p>}

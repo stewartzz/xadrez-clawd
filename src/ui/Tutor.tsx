@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Clawd, type Mood } from './pixel';
+import { Clawd, type Mood, type ClawdAnim } from './pixel';
 import { useStore, getState } from '../store';
 import { sfx, tutorVoice, typeTick } from './sound';
 import type { Accessory } from '../data/bots';
@@ -19,7 +19,19 @@ export interface TutorMsg {
   keep?: number;
   /** sem o "blip" (narração curta e frequente) */
   quiet?: boolean;
+  /** animação do Clawd junto com a fala (só nos tutores cuja personalidade combina; ver ANIMS_BY_PERSONA) */
+  anim?: 'yay' | 'error' | 'wait';
 }
+
+/** Quais tutores fazem cada animação: o Gentil e o Animado vibram com acerto; o Zen não se abala com erro... */
+const ANIMS_BY_PERSONA: Record<string, ClawdAnim[]> = {
+  gentil: ['yay', 'error', 'wait'],
+  animado: ['yay', 'error', 'wait'],
+  bravo: ['error', 'wait'],
+  sarcastico: ['wait', 'error'],
+  lorde: ['wait'],
+  zen: ['yay'],
+};
 
 /** Junta a mensagem nova embaixo da anterior, como um terminal que rola (o histórico fica apagado). */
 export function appendMsg(prev: TutorMsg | null, next: TutorMsg, maxOld = 8): TutorMsg {
@@ -155,11 +167,14 @@ export function Tutor({ msg, color, acc, face, role = 'tutor', label, layout = '
     setTalking(!msg.instant);
     if (sound && !msg.instant && !msg.quiet && !(role === 'tutor' && !color && tutorVoice(getState().settings.persona, msg.mood ?? 'idle'))) sfx.blip();
   }, [msg]);
+  // a animação só vale para o tutor (não para o narrador nem bots) e se combina com a personalidade
+  const anim = role === 'tutor' && !color && msg?.anim && (ANIMS_BY_PERSONA[getState().settings.persona] ?? []).includes(msg.anim) ? msg.anim : undefined;
+  const animKey = useMemo(() => Math.random(), [msg]);
   const tick = sound && role === 'tutor' && !color && msg && !msg.quiet ? () => typeTick(getState().settings.persona) : undefined;
   return (
     <div class={`tutor tutor-${layout} tutor-role-${role} ${cls}`} style={role === 'tutor' ? { '--who': color ?? look.color } : undefined}>
       <div class="tutor-sprite">
-        <Clawd mood={msg?.mood ?? 'idle'} talking={talking} color={color ?? look.color} acc={acc ?? look.acc} face={face ?? (color ? 'normal' : look.face)} />
+        <Clawd mood={msg?.mood ?? 'idle'} talking={talking && !anim} anim={anim} color={color ?? look.color} acc={acc ?? look.acc} face={face ?? (color ? 'normal' : look.face)} key={anim ? `${anim}-${animKey}` : 'still'} />
         {label && <span class="tutor-label">{label}</span>}
       </div>
       {msg && <Bubble msg={msg} tail={layout === 'row' ? 'left' : 'bottom'} onDone={() => setTalking(false)} onSkip={onSkip} onTick={tick} />}

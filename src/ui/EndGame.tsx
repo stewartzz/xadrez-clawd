@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { Clawd, Pixels, type Mood } from './pixel';
 import { useStore } from '../store';
-import { emoteOf, winFxOf } from '../data/shop';
+import { emoteOf, winFxOf, EMOTE_ANIM } from '../data/shop';
 import type { Accessory } from '../data/bots';
 
 /**
@@ -146,7 +146,7 @@ export function ResultCard({ sc, reason, plies, me, opp, myColor, delta, after, 
         <p class="muted result-reason">por {reason}{moves ? ` em ${moves} lance${moves > 1 ? 's' : ''}` : ''}</p>
         <div class="result-faceoff">
           <div class={`fo ${win ? 'up' : ''}`}>
-            <div class={`fo-av${emote ? ` emote emote-${emote}` : ''}`}><Clawd mood={meMood} color={me.color} acc={me.acc} /></div>
+            <div class={`fo-av${emote ? ` emote emote-${emote}` : ''}`}><Clawd mood={meMood} anim={emote ? EMOTE_ANIM[emote] : undefined} color={me.color} acc={me.acc} /></div>
             <b>{me.name}</b>
             <span class="muted small">{myColor === 'w' ? 'brancas' : 'pretas'}{me.elo != null ? ` · ${me.elo}` : ''}</span>
           </div>

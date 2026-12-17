@@ -1,3 +1,4 @@
+import type { ClawdAnim } from '../ui/pixel';
 // Moedas e lojinha.
 // As moedas não são um contador solto: saem do que o jogador já fez (vitórias contra cada bot,
 // puzzles, estrelas das lições, partidas online, recorde da corrida) mais os prêmios avulsos
@@ -9,7 +10,7 @@ import { RARITY, type Rarity } from './unlocks';
 import { SHOP_SKINS, CLASSIC_SHOP } from '../ui/skins-shop';
 import { getState, update, type State, type BoardTheme } from '../store';
 
-export type ItemKind = 'skin' | 'board' | 'sound' | 'check' | 'emote' | 'fx';
+export type ItemKind = 'skin' | 'board' | 'sound' | 'check' | 'emote' | 'fx' | 'hello';
 export interface ShopItem { id: string; kind: ItemKind; key: string; n: string; price: number; r: Rarity; d?: string; /** skin clássica */ cl?: boolean }
 
 export const KINDS: { k: ItemKind; n: string; d: string }[] = [
@@ -19,6 +20,7 @@ export const KINDS: { k: ItemKind; n: string; d: string }[] = [
   { k: 'check', n: 'Xeque', d: 'o som do xeque e do xeque-mate' },
   { k: 'emote', n: 'Comemorações', d: 'o que o Clawd faz quando você vence' },
   { k: 'fx', n: 'Efeitos', d: 'a festa na tela de vitória' },
+  { k: 'hello', n: 'Saudação', d: 'o oi do seu Clawd no começo da partida' },
 ];
 
 const SKIN_PRICE: Record<string, [number, Rarity]> = {
@@ -59,6 +61,14 @@ export const EMOTES: { id: string; n: string; d: string; price: number; r: Rarit
   // (ids antigos mantidos para quem já comprou)
   { id: 'giro', n: 'Torcida', d: 'soca o ar com os dois braços', price: 250, r: 'epica' },
   { id: 'mortal', n: 'Festa', d: 'pulão com brilhos e comemoração', price: 400, r: 'lendaria' },
+  { id: 'confete', n: 'Pula-pula', d: 'pulinhos alternando os braços, com confete', price: 300, r: 'epica' },
+  { id: 'fone', n: 'Batidão', d: 'põe o fone e dança no ritmo', price: 450, r: 'lendaria' },
+];
+/** Comemorações que são animações do próprio Clawd (as outras são só CSS por cima do avatar). */
+export const EMOTE_ANIM: Record<string, ClawdAnim> = { confete: 'done', fone: 'dance' };
+
+export const HELLOS: { id: string; n: string; d: string; price: number; r: Rarity }[] = [
+  { id: 'aceno', n: 'Aceno', d: 'dá oi com a mão quando a partida começa', price: 150, r: 'comum' },
 ];
 
 export const WIN_FX: { id: string; n: string; d: string; price: number; r: Rarity }[] = [
@@ -77,6 +87,7 @@ export const ITEMS: ShopItem[] = [
   ...CHECK_PACKS.map((x) => ({ id: `check:${x.id}`, kind: 'check' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...EMOTES.map((x) => ({ id: `emote:${x.id}`, kind: 'emote' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...WIN_FX.map((x) => ({ id: `fx:${x.id}`, kind: 'fx' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
+  ...HELLOS.map((x) => ({ id: `hello:${x.id}`, kind: 'hello' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
 ];
 export const ITEM: Record<string, ShopItem | undefined> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export { RARITY };
@@ -158,6 +169,7 @@ export function equip(id: string) {
       case 'check': s.settings.checkPack = it.key; break;
       case 'emote': s.settings.emote = it.key; break;
       case 'fx': s.settings.winFx = it.key; break;
+      case 'hello': s.settings.hello = it.key; break;
     }
   });
 }
@@ -169,6 +181,7 @@ export function unequip(kind: ItemKind) {
     if (kind === 'check') s.settings.checkPack = undefined;
     if (kind === 'emote') s.settings.emote = undefined;
     if (kind === 'fx') s.settings.winFx = undefined;
+    if (kind === 'hello') s.settings.hello = undefined;
     if (kind === 'board') s.settings.board = 'claude';
     if (kind === 'skin') s.online = { ...s.online, acc: 'none' };
   });
@@ -182,6 +195,7 @@ export function inUse(it: ShopItem, s: State): boolean {
     case 'check': return s.settings.checkPack === it.key;
     case 'emote': return s.settings.emote === it.key;
     case 'fx': return s.settings.winFx === it.key;
+    case 'hello': return s.settings.hello === it.key;
   }
 }
 
@@ -192,3 +206,4 @@ export const soundPack = (s: State) => usable('sound', s.settings.soundPack, s);
 export const checkPack = (s: State) => usable('check', s.settings.checkPack, s);
 export const emoteOf = (s: State) => usable('emote', s.settings.emote, s);
 export const winFxOf = (s: State) => usable('fx', s.settings.winFx, s);
+export const helloOf = (s: State) => usable('hello', s.settings.hello, s);

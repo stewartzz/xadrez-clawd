@@ -105,7 +105,7 @@ function PuzzleTrainer({ all, theme }: { all: Puzzle[]; theme?: string }) {
     else if (r === 'solved') {
       sfx.good(); rate(true); setArrows([]); setPulse([]);
       const tips = pz.themes.map((t) => THEMES[t]).filter((t) => t?.tip).slice(0, 1);
-      setMsg({ file: 'resolvido.ts', mood: 'cheer', lines: [`+ ${mv(before, uci)} resolvido!`, ...opt(say('praise')), `// temas: ${pz.themes.filter((t) => THEMES[t] && !['short', 'long', 'oneMove', 'veryLong', 'advantage', 'crushing', 'middlegame', 'opening', 'endgame', 'master'].includes(t)).map(themeName).join(', ') || '—'}`, ...tips.map((t) => `// ${t!.name.toLowerCase()}: ${t!.tip}`)], actions: [{ label: 'próximo →', onClick: next }] });
+      setMsg({ file: 'resolvido.ts', mood: 'cheer', anim: 'yay', lines: [`+ ${mv(before, uci)} resolvido!`, ...opt(say('praise')), `// temas: ${pz.themes.filter((t) => THEMES[t] && !['short', 'long', 'oneMove', 'veryLong', 'advantage', 'crushing', 'middlegame', 'opening', 'endgame', 'master'].includes(t)).map(themeName).join(', ') || '—'}`, ...tips.map((t) => `// ${t!.name.toLowerCase()}: ${t!.tip}`)], actions: [{ label: 'próximo →', onClick: next }] });
     } else if (r === 'wrong') {
       sfx.bad(); rate(false);
       const scold = say('mistake', mv(before, uci)) ?? `! ${mv(before, uci)} não é a solução.`;
@@ -117,7 +117,7 @@ function PuzzleTrainer({ all, theme }: { all: Puzzle[]; theme?: string }) {
       const pe: PosEval = { cp: 300, mate: null, best: exp, pv: pz.moves.slice(P.idx) };
       const ex = explainMistake(before, uci, pe, { cp: after.lines[0]?.cp ?? 0, mate: after.lines[0]?.mate ?? null, best: after.best, pv: after.lines[0]?.pv ?? [] });
       setArrows(ex.arrows.filter((a) => a.color === 'red'));
-      setMsg({ file: 'puzzle.ts', mood: 'sad', lines: [scold, '// não é a solução.', ...ex.lines.filter((l) => !l.startsWith('> melhor') && !l.startsWith('! Você podia') && !l.startsWith('// linha: ' + pvText(before, pz.moves.slice(P.idx), 5))).slice(0, 2)], actions: [{ label: 'tentar de novo', onClick: () => { P.retry(); setArrows([]); setMsg({ file: 'puzzle.ts', mood: 'think', lines: [say('takeback') ?? '> de novo!', '// (agora sem pontos)'] }); } }, { label: 'ver solução', kind: 'ghost', onClick: showSol }] });
+      setMsg({ file: 'puzzle.ts', mood: 'sad', anim: 'error', lines: [scold, '// não é a solução.', ...ex.lines.filter((l) => !l.startsWith('> melhor') && !l.startsWith('! Você podia') && !l.startsWith('// linha: ' + pvText(before, pz.moves.slice(P.idx), 5))).slice(0, 2)], actions: [{ label: 'tentar de novo', onClick: () => { P.retry(); setArrows([]); setMsg({ file: 'puzzle.ts', mood: 'think', lines: [say('takeback') ?? '> de novo!', '// (agora sem pontos)'] }); } }, { label: 'ver solução', kind: 'ghost', onClick: showSol }] });
     }
   }
 
@@ -305,7 +305,7 @@ function MistakeTrainer() {
       }
     }
     sfx.good(); setState('ok'); schedule(true);
-    setMsg({ file: 'meus_erros.ts', mood: 'cheer', lines: [`+ ${mv(card.fen, uci)}! agora sim.`, ...opt(say('praise')), uci !== card.best ? `// o motor sugere ${mv(card.fen, card.best)}${bestHint(card.fen, card.best)}` : `// ${bestHint(card.fen, card.best).replace(' — ', '') || 'o melhor lance da posição.'}`, '// essa posição volta daqui a alguns dias.'], actions: [{ label: 'próximo →', onClick: nextCard }] });
+    setMsg({ file: 'meus_erros.ts', mood: 'cheer', anim: 'yay', lines: [`+ ${mv(card.fen, uci)}! agora sim.`, ...opt(say('praise')), uci !== card.best ? `// o motor sugere ${mv(card.fen, card.best)}${bestHint(card.fen, card.best)}` : `// ${bestHint(card.fen, card.best).replace(' — ', '') || 'o melhor lance da posição.'}`, '// essa posição volta daqui a alguns dias.'], actions: [{ label: 'próximo →', onClick: nextCard }] });
   }
 
   function nextCard() {

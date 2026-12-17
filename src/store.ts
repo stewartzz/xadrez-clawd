@@ -24,6 +24,8 @@ export interface Settings {
   soundPack?: string;
   checkPack?: string;
   emote?: string;
+  /** saudação da lojinha (o Clawd acena no começo da partida) */
+  hello?: string;
   winFx?: string;
   /** a peça arrastada balança pendurada no dedo/mouse (padrão: sim) */
   sway?: boolean;

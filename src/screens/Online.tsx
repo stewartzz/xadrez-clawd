@@ -6,6 +6,7 @@ import type { Accessory } from '../data/bots';
 import { Board, DrawTools } from '../ui/Board';
 import { Tutor, appendMsg, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
+import { useIdle, useGreeting } from '../ui/presence';
 import { SKINS2 } from '../ui/skins2';
 import { SHOP_SKINS } from '../ui/skins-shop';
 import { ITEM } from '../data/shop';
@@ -614,6 +615,9 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
     if (!room.move(uci)) toast('Esse lance não foi aceito agora.');
   }
 
+  // ausente (sem jogar na vez dele por 1 minuto, ou desconectado): o Clawd dorme; no começo, o seu acena
+  const idleTurn = useIdle(game.moves.length, !res && game.moves.length > 0, 60000);
+  const greeting = useGreeting(player && game.moves.length === 0);
   const Bar = ({ color }: { color: 'w' | 'b' }) => {
     const p = color === 'w' ? snap.white : snap.black;
     const pcs = color === 'w' ? cap.byWhite : cap.byBlack;
@@ -622,7 +626,8 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
     const t = snap.clock ? Room.remaining(snap.clock, color) : null;
     return (
       <div class="player-bar">
-        <div class="avatar"><Clawd color={p?.look.color} acc={p?.look.acc} mood={res ? 'idle' : game.turn === color ? 'think' : 'idle'} fit="auto" /></div>
+        <div class="avatar"><Clawd color={p?.look.color} acc={p?.look.acc} mood={res ? 'idle' : game.turn === color ? 'think' : 'idle'} fit="auto"
+          anim={!res && ((isOpp && !snap.oppOnline) || (idleTurn && game.turn === color)) ? 'asleep' : greeting && p?.id === snap.me.id ? 'greet' : undefined} /></div>
         <div class="grow">
           <div class="pname">
             {p?.id === snap.me.id ? `${p.name} (você)` : p?.name ?? '…'}<small title={p?.or ? 'Elo online' : 'Elo contra os bots (sem conta, não tem Elo online)'}>{p?.or ?? p?.rating}</small>

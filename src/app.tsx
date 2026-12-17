@@ -87,7 +87,7 @@ export function App() {
     case 'ranking': screen = <Ranking kind={r1} />; break;
     case 'jogador': screen = <PlayerScreen uname={r1} />; break;
     case 'loja': screen = <Shop kind={r1} />; break;
-    case 'jornada': screen = <Journey />; break;
+    case 'jornada': screen = <Journey view={r1} />; break;
     case 'ajustes': screen = <SettingsScreen />; break;
     case 'tabuleiro': screen = <AnalysisBoard fen={r1} from={route[2]} />; break;
     default: screen = <Home />;

@@ -2,10 +2,11 @@ import { useState } from 'preact/hooks';
 import { useStore, type State } from '../store';
 import { botById } from '../data/bots';
 import { Clawd } from '../ui/pixel';
-import { Modal, go, toast } from '../ui/common';
+import { Modal, go, toast, Seg } from '../ui/common';
 import { finishGame } from '../chess/session';
 import { CoinIcon } from '../ui/Coins';
 import { PlayTabs } from './Online';
+import { WorldMap } from './WorldMap';
 import {
   CHAPTERS, STAGES, STAR_COINS, bitsOf, chapterDone, chapterStages, goalText, isOpen, nextStage, starCount, starTexts, startStage, totalStars,
   type Chapter, type Stage,
@@ -184,8 +185,9 @@ function StageModal({ st, s, onClose }: { st: Stage; s: State; onClose: () => vo
   );
 }
 
-export function Journey() {
+export function Journey({ view }: { view?: string }) {
   const s = useStore();
+  const list = view === 'lista';
   const [pick, setPick] = useState<Stage | null>(null);
   const stars = totalStars(s);
   const max = STAGES.length * 3;
@@ -194,7 +196,15 @@ export function Journey() {
   return (
     <div class="journey">
       <PlayTabs active="jornada" />
-      <section class="jr-hero card">
+      <div class="jr-top">
+        <h1>Jornada</h1>
+        <span class="jr-big">★ <b class="mono">{stars}</b><small>/{max}</small></span>
+        <span class="jr-big"><CoinIcon /> <b class="mono">{earned}</b><small> ganhas</small></span>
+        <span class="grow" />
+        <Seg<string> value={list ? 'lista' : 'mapa'} onChange={(v) => go(v === 'lista' ? 'jornada/lista' : 'jornada')} options={[{ v: 'mapa', label: 'Mapa' }, { v: 'lista', label: 'Lista' }]} />
+      </div>
+      {!list && <WorldMap s={s} onOpen={setPick} />}
+      {list && <section class="jr-hero card">
         <div class="grow">
           <h1>Jornada</h1>
           <p class="muted">Quatro lugares, {STAGES.length} fases e um chefão no fim de cada capítulo. Cada fase tem uma regrinha diferente e até 3 estrelas.</p>
@@ -207,9 +217,9 @@ export function Journey() {
         {next ? (
           <button class="btn primary lg" onClick={() => setPick(next)}>▶ Fase {next.id}: {next.name}</button>
         ) : <div class="jr-done">🏆 Jornada completa!</div>}
-      </section>
+      </section>}
 
-      {CHAPTERS.map((ch) => {
+      {list && CHAPTERS.map((ch) => {
         const stages = chapterStages(ch.n);
         const open = isOpen(s, stages[0]);
         const got = stages.reduce((t, st) => t + starCount(bitsOf(s, st.id)), 0);

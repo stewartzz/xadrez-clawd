@@ -35,6 +35,32 @@ export function PixelStar({ filled = true }: { filled?: boolean }) {
 
 // ---------------- Clawd, o tutor ----------------
 export type Mood = 'idle' | 'happy' | 'think' | 'shock' | 'sad' | 'cheer' | 'sleep';
+/** Animações de pixel do Clawd (desenhadas aqui; CSS em styles.css, seção "Clawd: animações"):
+ *  asleep (ausente), think (carregando), wait (questionando "?"), error (errou "!"), yay (acertou ✓),
+ *  done (vitória com confete), dance (vitória com fone), greet (oi), walk (andando no mapa) */
+export type ClawdAnim = 'asleep' | 'think' | 'wait' | 'error' | 'yay' | 'done' | 'dance' | 'greet' | 'walk';
+
+const FX_Q = ['XXX', '..X', '.XX', '...', '.X.'];
+const FX_BANG = ['X', 'X', 'X', '.', 'X'];
+const FX_CHECK = ['....X', '...X.', 'X.X..', '.X...'];
+const FX_Z1 = ['XXX', '..X', '.X.', 'XXX'];
+const FX_Z2 = ['XXXX', '...X', '..X.', '.X..', 'XXXX'];
+const FX_NOTE = ['.XX', '.X.', 'XX.'];
+const PHONES = ['.KKKKKKKKKKKK.', '.K..........K.', 'PP..........PP', 'PP..........PP'];
+const CONFETTI: [number, number, string][] = [[-2, 1, '#E7B33C'], [0, -2, '#6A9BCC'], [3, -3, '#D97757'], [6, -1, '#788C5D'], [9, -3, '#E7B33C'], [12, -2, '#6A9BCC'], [15, 0, '#D97757'], [-1, 4, '#788C5D'], [15, 4, '#E7B33C'], [5, -4, '#C46BA8'], [10, 0, '#C46BA8']];
+
+function ClawdFx({ anim, color }: { anim: ClawdAnim; color: string }) {
+  switch (anim) {
+    case 'asleep': return <g class="fx"><g class="z1">{pixelRects(FX_Z1, { X: color }, 11, 0)}</g><g class="z2">{pixelRects(FX_Z2, { X: color }, 13, -5)}</g></g>;
+    case 'think': return <g class="fx">{[4, 7, 10].map((x, i) => <rect key={x} class={`dot d${i + 1}`} x={x} y={2} width={1} height={1} fill={color} />)}</g>;
+    case 'wait': return <g class="fx"><g class="q">{pixelRects(FX_Q, { X: color }, 13, -2)}</g></g>;
+    case 'error': return <g class="fx"><g class="bang2">{pixelRects(FX_BANG, { X: '#D9483B' }, 7, -3)}</g></g>;
+    case 'yay': return <g class="fx"><g class="chk">{pixelRects(FX_CHECK, { X: '#4F9D8F' }, 5, -2)}</g></g>;
+    case 'done': return <g class="fx">{CONFETTI.map(([x, y, c], i) => <rect key={i} class={`cf c${i % 4}`} x={x} y={y} width={1} height={1} fill={c} />)}</g>;
+    case 'dance': return <g class="fx"><g class="n1">{pixelRects(FX_NOTE, { X: color }, 14, 0)}</g><g class="n2">{pixelRects(FX_NOTE, { X: color }, -3, 1)}</g></g>;
+    default: return null;
+  }
+}
 
 const INK = '#141413';
 // corpo: 14 colunas; acessórios usam 4 linhas acima (o corpo começa em y=4)
@@ -135,9 +161,9 @@ const ACC: Record<Exclude<Accessory, 'none' | Skin2Id>, { rows: string[]; pal: R
   visor: { rows: [E, E, E, E, E, '..VVVVVVVVVV..', '..VvvVVVVvvV..'], pal: { V: '#1F1E1D', v: '#E8957A' }, front: true },
 };
 
-export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = 'normal', talking = false, fit = false, class: cls = '', title }: {
+export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = 'normal', talking = false, fit = false, anim, class: cls = '', title }: {
   /** fit: enquadra também chapéus altos e capas largas (para avatares pequenos); 'auto' só quando a skin é da coleção nova */
-  mood?: Mood; color?: string; acc?: Accessory; face?: Face; talking?: boolean; fit?: boolean | 'auto'; class?: string; title?: string;
+  mood?: Mood; color?: string; acc?: Accessory; face?: Face; talking?: boolean; fit?: boolean | 'auto'; anim?: ClawdAnim; class?: string; title?: string;
 }) {
   const shade = 'rgba(0,0,0,.14)';
   // acessório desconhecido (de uma versão mais nova do jogo) aparece como "sem acessório"
@@ -147,7 +173,7 @@ export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = '
   const layer = (l: { x: number; y: number; r: readonly string[] }) => <g class="acc" transform="scale(.5)">{pixelRects(l.r, pal!, l.x, l.y)}</g>;
   const armsUp = mood === 'cheer';
   return (
-    <svg viewBox={(fit === 'auto' ? s2 : fit) ? '-3 -4.5 20 18' : '0 -1 14 14'} overflow="visible" shape-rendering="crispEdges" class={`clawd mood-${mood}${talking ? ' talking' : ''} ${cls}`} role="img" aria-label={title ?? 'Clawd'}>
+    <svg viewBox={(fit === 'auto' ? s2 : fit) ? '-3 -4.5 20 18' : '0 -1 14 14'} overflow="visible" shape-rendering="crispEdges" class={`clawd mood-${mood}${talking ? ' talking' : ''}${anim ? ' anim-' + anim : ''} ${cls}`} role="img" aria-label={title ?? 'Clawd'}>
       <g class="clawd-body">
         {a && !a.front && <g class="acc">{pixelRects(a.rows, a.pal)}</g>}
         {!s2?.h && <>
@@ -161,6 +187,11 @@ export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = '
         </>}
         {s2 && !s2.f && layer(s2)}
         <g class="eyes" style={s2?.ey ? { transformOrigin: `7px ${9.5 + s2.ey}px` } : undefined}>{pixelRects(eyes(mood, face), { X: INK }, 0, 4 + (s2?.ey ?? 0))}</g>
+        {anim && <>
+          <g class="eyes-alt shut">{pixelRects(['...XX....XX...'], { X: INK }, 0, 6 + (s2?.ey ?? 0))}</g>
+          <g class="eyes-alt joy">{pixelRects(['....X....X....', '...X.X..X.X...'], { X: INK }, 0, 5 + (s2?.ey ?? 0))}</g>
+        </>}
+        {anim === 'dance' && <g class="phones">{pixelRects(PHONES, { K: '#2B2926', P: '#7E5BB5' }, 0, 3)}</g>}
         {s2 && s2.f && layer(s2)}
         {s2?.fr && layer(s2.fr)}
         {a && a.front && <g class="acc" transform={a.hi ? 'scale(.5)' : undefined}>{pixelRects(a.rows, a.pal)}</g>}
@@ -168,6 +199,7 @@ export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = '
         {mood === 'shock' && <g class="bang">{pixelRects(['X', 'X', '.', 'X'], { X: '#D9483B' }, 13, 0)}</g>}
         {mood === 'sleep' && <g class="zzz">{pixelRects(['XXX', '.X.', 'XXX'], { X: 'var(--muted)' }, 11, 0)}</g>}
       </g>
+      {anim && <ClawdFx anim={anim} color={anim === 'asleep' || anim === 'think' ? 'var(--muted, #85837B)' : color} />}
       <g class="legs">
         <g class="leg-a">{pixelRects(['..X......X....', '..X......X....'], { X: color }, 0, 11)}</g>
         <g class="leg-b">{pixelRects(['....X......X..', '....X......X..'], { X: color }, 0, 11)}</g>
