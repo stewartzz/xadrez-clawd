@@ -17,9 +17,9 @@ import { SKINS2 } from '../ui/skins2';
 import { UNLOCKS, RARITY, isUnlocked, reqText, progress, statsOf } from '../data/unlocks';
 import { UpdateCard } from '../ui/Update';
 import { SHOP_SKINS } from '../ui/skins-shop';
-import { SHOP_BOARDS, SOUND_PACKS, ITEM, isOwned, soundPack } from '../data/shop';
+import { SHOP_BOARDS, SOUND_PACKS, CHECK_PACKS, ITEM, isOwned, soundPack, checkPack } from '../data/shop';
 import { CoinIcon } from '../ui/Coins';
-import { previewPack } from '../ui/sound';
+import { previewPack, previewCheck } from '../ui/sound';
 
 const SKINS: { a: Accessory; n: string }[] = [
   { a: 'none', n: 'sem acessório' }, { a: 'gentleman', n: 'monóculo e bigode' }, { a: 'mustache', n: 'bigode' }, { a: 'monocle', n: 'monóculo' },
@@ -126,7 +126,8 @@ export function SettingsScreen() {
   const stats = statsOf(s);
   const owned = SKINS_NEW.filter((k) => isUnlocked(k.a, s)).length;
   const draftLock = !isUnlocked(draft.acc, s) ? UNLOCKS[draft.acc] : undefined;
-  const draftShop = !isUnlocked(draft.acc, s) ? ITEM[`skin:${draft.acc}`] : undefined;
+  // a skin de fábrica da personalidade (ex.: o monóculo do Lorde) vale mesmo sem comprar
+  const draftShop = !isUnlocked(draft.acc, s) && draft.acc !== p.acc ? ITEM[`skin:${draft.acc}`] : undefined;
   const draftRar = UNLOCKS[draft.acc] ? RARITY[UNLOCKS[draft.acc].r] : undefined;
 
   return (
@@ -203,11 +204,16 @@ export function SettingsScreen() {
               <div class="grow" style={{ minWidth: 0 }}>
                 <div class="skin-group">Clássicas</div>
                 <div class="skin-row">
-                  {SKINS.map((k) => (
-                    <button key={k.a} class={`acc-btn${draft.acc === k.a ? ' on' : ''}`} title={k.n} aria-label={k.n} onClick={() => setDraft({ ...draft, acc: k.a })}>
-                      <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} />
-                    </button>
-                  ))}
+                  {SKINS.map((k) => {
+                    const it = ITEM[`skin:${k.a}`], got = !it || k.a === p.acc || isUnlocked(k.a, s);
+                    return (
+                      <button key={k.a} class={`acc-btn${got ? '' : ' locked'}${draft.acc === k.a ? ' on' : ''}`} style={it ? { '--rar': RARITY[it.r].color } : undefined}
+                        title={got ? k.n : `${k.n} · 🪙 ${it?.price} na lojinha`} aria-label={got ? k.n : `${k.n}, na lojinha`} onClick={() => setDraft({ ...draft, acc: k.a })}>
+                        <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} />
+                        {!got && <i class="lock-ico" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
                 </div>
                 <div class="skin-group coll">
                   <span>Coleção nova</span>
@@ -366,6 +372,13 @@ export function SettingsScreen() {
                 <div class="lbl"><b>Som das peças</b><small>mais pacotes na <a href="#/loja/sound">lojinha</a></small></div>
                 <Seg<string> value={soundPack(s) ?? ''} onChange={(v) => { set('soundPack', v || undefined); previewPack(v || undefined); }}
                   options={[{ v: '', label: 'Madeira' }, ...SOUND_PACKS.filter((x) => isOwned(`sound:${x.id}`, s)).map((x) => ({ v: x.id, label: x.n }))]} />
+              </div>
+            )}
+            {st.sound && CHECK_PACKS.some((x) => isOwned(`check:${x.id}`, s)) && (
+              <div class="settings-row">
+                <div class="lbl"><b>Som do xeque</b><small>e do xeque-mate · mais na <a href="#/loja/check">lojinha</a></small></div>
+                <Seg<string> value={checkPack(s) ?? ''} onChange={(v) => { set('checkPack', v || undefined); previewCheck(v || undefined); }}
+                  options={[{ v: '', label: 'Clássico' }, ...CHECK_PACKS.filter((x) => isOwned(`check:${x.id}`, s)).map((x) => ({ v: x.id, label: x.n }))]} />
               </div>
             )}
             {st.sound && (

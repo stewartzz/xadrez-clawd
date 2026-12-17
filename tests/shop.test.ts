@@ -40,7 +40,9 @@ test('skins e itens da loja só valem depois de comprados', () => {
   assert.ok(SKIN2.cauboi, 'a skin da loja é desenhável');
   assert.equal(isUnlocked('cauboi', base()), false);
   assert.equal(isUnlocked('cauboi', base({ owned: { 'skin:cauboi': { t: 1, c: 150 } } })), true);
-  assert.equal(isUnlocked('crown', base()), true); // clássica continua livre
+  assert.equal(isUnlocked('glasses', base()), true); // clássica de graça
+  assert.equal(isUnlocked('crown', base()), false); // clássica que passou para a loja
+  assert.equal(isUnlocked('crown', base({ owned: { 'skin:crown': { t: 1, c: 0 } } })), true);
   const neon = base({ settings: { board: 'neon', soundPack: 'chip', skins: {} } });
   assert.equal(shownBoard(neon), 'claude');
   assert.equal(soundPack(neon), undefined);

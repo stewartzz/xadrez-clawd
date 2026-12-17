@@ -6,7 +6,7 @@ import { Clawd } from '../ui/pixel';
 import { pieceSvg } from '../ui/pieces';
 import { CoinIcon } from '../ui/Coins';
 import { WinFx } from '../ui/EndGame';
-import { previewPack, sfx } from '../ui/sound';
+import { previewPack, previewCheck, sfx } from '../ui/sound';
 import { tutorLook } from '../tutor/persona';
 import { BOTS } from '../data/bots';
 import {
@@ -31,13 +31,14 @@ function Preview({ it, s, playing }: { it: ShopItem | { kind: ItemKind; key: str
         </div>
       );
     case 'sound':
+    case 'check':
       return (
         <div class={`sound-prev${playing ? ' on' : ''}`} aria-hidden="true">
           {[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ animationDelay: `${i * 0.12}s` }} />)}
         </div>
       );
     case 'emote':
-      return <div class={`emote emote-${it.key}`}><Clawd mood="cheer" color={me} acc={s.online.acc} fit="auto" /></div>;
+      return <div class={`emote emote-${it.key}`}><Clawd mood={it.key ? 'happy' : 'cheer'} color={me} acc={s.online.acc} fit="auto" /></div>;
     case 'fx':
       return <div class="fx-box"><WinFx kind={it.key || undefined} contained /></div>;
   }
@@ -47,11 +48,12 @@ function Preview({ it, s, playing }: { it: ShopItem | { kind: ItemKind; key: str
 const DEFAULTS: Partial<Record<ItemKind, { n: string; d: string }>> = {
   board: { n: 'Claude', d: 'o tabuleiro de sempre' },
   sound: { n: 'Madeira', d: 'o som de sempre' },
+  check: { n: 'Clássico', d: 'o xeque de sempre' },
   emote: { n: 'Braços pra cima', d: 'a comemoração de sempre' },
   fx: { n: 'Confete', d: 'o efeito de sempre' },
 };
 const defaultInUse = (k: ItemKind, s: State) =>
-  k === 'board' ? s.settings.board === 'claude' : k === 'sound' ? !s.settings.soundPack : k === 'emote' ? !s.settings.emote : k === 'fx' ? !s.settings.winFx : false;
+  k === 'board' ? s.settings.board === 'claude' : k === 'sound' ? !s.settings.soundPack : k === 'check' ? !s.settings.checkPack : k === 'emote' ? !s.settings.emote : k === 'fx' ? !s.settings.winFx : false;
 
 export function Shop({ kind: k }: { kind?: string }) {
   const s = useStore();
@@ -63,8 +65,9 @@ export function Shop({ kind: k }: { kind?: string }) {
   const look = tutorLook();
   const items = ITEMS.filter((i) => i.kind === kind);
 
+  const audible = kind === 'sound' || kind === 'check';
   const hear = (key: string | undefined) => {
-    previewPack(key);
+    if (kind === 'check') previewCheck(key); else previewPack(key);
     setPlaying(key ?? '');
     setTimeout(() => setPlaying((p) => (p === (key ?? '') ? null : p)), 1700);
   };
@@ -112,8 +115,9 @@ export function Shop({ kind: k }: { kind?: string }) {
       <div class={`shop-grid k-${kind}`}>
         {DEFAULTS[kind] && (
           <div class="shop-item free">
-            <button class="si-prev" onClick={() => kind === 'sound' && hear(undefined)} aria-label={kind === 'sound' ? 'Ouvir' : DEFAULTS[kind]!.n} tabIndex={kind === 'sound' ? 0 : -1}>
+            <button class="si-prev" onClick={() => audible && hear(undefined)} aria-label={audible ? 'Ouvir' : DEFAULTS[kind]!.n} tabIndex={audible ? 0 : -1}>
               <Preview it={{ kind, key: kind === 'board' ? 'claude' : '' }} s={s} playing={playing === ''} />
+              {audible && <span class="si-play">▶ ouvir</span>}
             </button>
             <div class="si-name"><b>{DEFAULTS[kind]!.n}</b><small>grátis · {DEFAULTS[kind]!.d}</small></div>
             {defaultInUse(kind, s)
@@ -121,14 +125,16 @@ export function Shop({ kind: k }: { kind?: string }) {
               : <button class="si-btn use" onClick={() => unequip(kind)}>Usar</button>}
           </div>
         )}
-        {items.map((it) => {
+        {items.map((it, i) => {
           const own = isOwned(it.id, s), using = own && inUse(it, s), rar = RARITY[it.r];
           const short = it.price - bal;
-          return (
+          const head = kind === 'skin' && (i === 0 || it.cl !== items[i - 1].cl)
+            ? <h3 key={`h-${i}`} class="shop-sub">{it.cl ? 'Clássicas' : 'Novas, desenhadas à mão'}</h3> : null;
+          return [head, (
             <div key={it.id} class={`shop-item r-${it.r}${own ? ' own' : ''}`} style={{ '--rar': rar.color }}>
-              <button class="si-prev" onClick={() => (it.kind === 'sound' ? hear(it.key) : !own && setConfirm(it))} aria-label={it.kind === 'sound' ? `Ouvir ${it.n}` : it.n}>
+              <button class="si-prev" onClick={() => (audible ? hear(it.key) : !own && setConfirm(it))} aria-label={audible ? `Ouvir ${it.n}` : it.n}>
                 <Preview it={it} s={s} playing={playing === it.key} />
-                {it.kind === 'sound' && <span class="si-play">▶ ouvir</span>}
+                {audible && <span class="si-play">▶ ouvir</span>}
               </button>
               <div class="si-name"><b>{it.n}</b><small><span style={{ color: rar.color }}>{rar.name}</span>{it.d ? ` · ${it.d}` : ''}</small></div>
               {using ? <span class="si-btn using">✓ em uso</span>
@@ -137,7 +143,7 @@ export function Shop({ kind: k }: { kind?: string }) {
                     <CoinIcon /><b class="mono">{it.price}</b>
                   </button>}
             </div>
-          );
+          )];
         })}
       </div>
 

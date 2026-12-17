@@ -31,9 +31,10 @@ test('conquista pelo que já jogou: puzzles, bots e online', () => {
   assert.deepEqual(newlyEarned(s), []);
 });
 
-test('skin bloqueada não aparece; clássicas são livres', () => {
+test('skin bloqueada não aparece; as clássicas de graça continuam livres', () => {
   const s = base();
-  assert.equal(isUnlocked('crown', s), true);
+  assert.equal(isUnlocked('cap', s), true);
+  assert.equal(isUnlocked('crown', s), false); // passou para a lojinha
   assert.equal(isUnlocked('none', s), true);
   assert.equal(isUnlocked('rei', s), false);
   assert.equal(shownAcc('rei', s), 'none');

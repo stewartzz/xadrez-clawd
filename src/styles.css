@@ -1109,7 +1109,7 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .shop-item .si-prev { position: relative; display: grid; place-items: center; height: 128px; border-radius: 12px; overflow: hidden; border: 0; padding: 0; cursor: pointer;
   background: radial-gradient(circle at 50% 60%, color-mix(in oklab, var(--rar) 26%, transparent), transparent 70%), color-mix(in oklab, var(--line) 30%, var(--bg2)); }
 .shop-item.free .si-prev { cursor: default; }
-.k-sound .shop-item .si-prev { cursor: pointer; }
+.k-sound .shop-item .si-prev, .k-check .shop-item .si-prev { cursor: pointer; }
 .shop-item .si-prev > .clawd { width: 112px; height: 100px; }
 .shop-item .si-play { position: absolute; bottom: 6px; right: 8px; font-family: var(--pixel2); font-size: 10px; color: var(--ink2); background: var(--card); padding: 2px 6px; border-radius: 6px; }
 .si-name { display: grid; gap: 2px; }
@@ -1166,16 +1166,81 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .board.theme-neon .piece.b svg { filter: drop-shadow(0 0 2px rgba(79, 227, 255, .9)); }
 .board.theme-neon .coord { color: #4FE3FF; }
 
-/* comemorações do Clawd (quando você vence) */
-.emote .clawd { transform-origin: 50% 70%; }
-.emote-pulinho .clawd { animation: em-hop .55s cubic-bezier(.3, 0, .5, 1) infinite; }
-@keyframes em-hop { 0%, 100% { transform: translateY(0) scale(1.06, .94); } 15% { transform: translateY(0) scale(.95, 1.06); } 50% { transform: translateY(-22%) scale(1); } }
-.emote-danca .clawd { animation: em-dance .7s ease-in-out infinite alternate; }
-@keyframes em-dance { 0% { transform: translateX(-8%) rotate(-12deg); } 50% { transform: translateY(-6%) rotate(0); } 100% { transform: translateX(8%) rotate(12deg); } }
-.emote-giro .clawd { animation: em-spin 1.3s cubic-bezier(.5, 0, .3, 1) infinite; }
-@keyframes em-spin { 0% { transform: scaleX(1); } 25% { transform: scaleX(-1) translateY(-8%); } 50% { transform: scaleX(1) translateY(-12%); } 75% { transform: scaleX(-1) translateY(-8%); } 100% { transform: scaleX(1); } }
-.emote-mortal .clawd { animation: em-flip 1.5s cubic-bezier(.4, 0, .3, 1) infinite; transform-origin: 50% 50%; }
-@keyframes em-flip { 0%, 15% { transform: translateY(0) rotate(0); } 25% { transform: translateY(4%) scale(1.08, .9); } 55% { transform: translateY(-36%) rotate(-300deg); } 75% { transform: translateY(0) rotate(-360deg) scale(1.08, .9); } 85%, 100% { transform: translateY(0) rotate(-360deg); } }
+/* comemorações do Clawd (quando você vence): poses por partes, em passos, como pixel art de verdade.
+   Gerado a partir de uma lista de poses (corpo, pernas, braço levantado ou abaixado). */
+.emote { position: relative; }
+.clawd .arm-up { opacity: 0; }
+.emote .clawd .clawd-body, .emote .clawd .legs, .emote .clawd .leg-a, .emote .clawd .leg-b, .emote .clawd .arm, .emote .clawd .arm-up { animation-timing-function: steps(1, end) !important; }
+.emote-pulinho .clawd .clawd-body { animation: em-pulinho-body 1.2s infinite; }
+@keyframes em-pulinho-body { 0% { transform: none; } 12% { transform: translate(0px, 1px); } 24% { transform: translate(0px, -3px); } 36% { transform: translate(0px, -4px); } 50% { transform: translate(0px, -2px); } 60% { transform: translate(0px, 1px); } 72% { transform: none; } }
+.emote-pulinho .clawd .legs { animation: em-pulinho-legs 1.2s infinite; }
+@keyframes em-pulinho-legs { 0% { transform: none; } 12% { transform: none; } 24% { transform: translate(0px, -3px); } 36% { transform: translate(0px, -4px); } 50% { transform: translate(0px, -2px); } 60% { transform: none; } 72% { transform: none; } }
+.emote-pulinho .clawd .leg-a { animation: em-pulinho-la 1.2s infinite; }
+@keyframes em-pulinho-la { 0% { transform: none; } 12% { transform: none; } 24% { transform: none; } 36% { transform: none; } 50% { transform: none; } 60% { transform: none; } 72% { transform: none; } }
+.emote-pulinho .clawd .leg-b { animation: em-pulinho-lb 1.2s infinite; }
+@keyframes em-pulinho-lb { 0% { transform: none; } 12% { transform: none; } 24% { transform: none; } 36% { transform: none; } 50% { transform: none; } 60% { transform: none; } 72% { transform: none; } }
+.emote-pulinho .clawd .arm.l { animation: em-pulinho-al 1.2s infinite; }
+@keyframes em-pulinho-al { 0% { opacity: 1; } 12% { opacity: 1; } 24% { opacity: 0; } 36% { opacity: 0; } 50% { opacity: 0; } 60% { opacity: 1; } 72% { opacity: 1; } }
+.emote-pulinho .clawd .arm.r { animation: em-pulinho-ar 1.2s infinite; }
+@keyframes em-pulinho-ar { 0% { opacity: 1; } 12% { opacity: 1; } 24% { opacity: 0; } 36% { opacity: 0; } 50% { opacity: 0; } 60% { opacity: 1; } 72% { opacity: 1; } }
+.emote-pulinho .clawd .arm-up.l { animation: em-pulinho-ul 1.2s infinite; }
+@keyframes em-pulinho-ul { 0% { opacity: 0; } 12% { opacity: 0; } 24% { opacity: 1; } 36% { opacity: 1; } 50% { opacity: 1; } 60% { opacity: 0; } 72% { opacity: 0; } }
+.emote-pulinho .clawd .arm-up.r { animation: em-pulinho-ur 1.2s infinite; }
+@keyframes em-pulinho-ur { 0% { opacity: 0; } 12% { opacity: 0; } 24% { opacity: 1; } 36% { opacity: 1; } 50% { opacity: 1; } 60% { opacity: 0; } 72% { opacity: 0; } }
+.emote-danca .clawd .clawd-body { animation: em-danca-body 1.6s infinite; }
+@keyframes em-danca-body { 0% { transform: translate(-1px, 0px); } 12.5% { transform: translate(-1px, 1px); } 25% { transform: none; } 37.5% { transform: translate(0px, 1px); } 50% { transform: translate(1px, 0px); } 62.5% { transform: translate(1px, 1px); } 75% { transform: none; } 87.5% { transform: translate(0px, -1px); } }
+.emote-danca .clawd .legs { animation: em-danca-legs 1.6s infinite; }
+@keyframes em-danca-legs { 0% { transform: none; } 12.5% { transform: none; } 25% { transform: none; } 37.5% { transform: none; } 50% { transform: none; } 62.5% { transform: none; } 75% { transform: none; } 87.5% { transform: none; } }
+.emote-danca .clawd .leg-a { animation: em-danca-la 1.6s infinite; }
+@keyframes em-danca-la { 0% { transform: translate(0px, -1px); } 12.5% { transform: none; } 25% { transform: none; } 37.5% { transform: none; } 50% { transform: none; } 62.5% { transform: none; } 75% { transform: none; } 87.5% { transform: none; } }
+.emote-danca .clawd .leg-b { animation: em-danca-lb 1.6s infinite; }
+@keyframes em-danca-lb { 0% { transform: none; } 12.5% { transform: none; } 25% { transform: none; } 37.5% { transform: none; } 50% { transform: translate(0px, -1px); } 62.5% { transform: none; } 75% { transform: none; } 87.5% { transform: none; } }
+.emote-danca .clawd .arm.l { animation: em-danca-al 1.6s infinite; }
+@keyframes em-danca-al { 0% { opacity: 0; } 12.5% { opacity: 0; } 25% { opacity: 1; } 37.5% { opacity: 1; } 50% { opacity: 1; } 62.5% { opacity: 1; } 75% { opacity: 1; } 87.5% { opacity: 0; } }
+.emote-danca .clawd .arm.r { animation: em-danca-ar 1.6s infinite; }
+@keyframes em-danca-ar { 0% { opacity: 1; } 12.5% { opacity: 1; } 25% { opacity: 1; } 37.5% { opacity: 1; } 50% { opacity: 0; } 62.5% { opacity: 0; } 75% { opacity: 1; } 87.5% { opacity: 0; } }
+.emote-danca .clawd .arm-up.l { animation: em-danca-ul 1.6s infinite; }
+@keyframes em-danca-ul { 0% { opacity: 1; } 12.5% { opacity: 1; } 25% { opacity: 0; } 37.5% { opacity: 0; } 50% { opacity: 0; } 62.5% { opacity: 0; } 75% { opacity: 0; } 87.5% { opacity: 1; } }
+.emote-danca .clawd .arm-up.r { animation: em-danca-ur 1.6s infinite; }
+@keyframes em-danca-ur { 0% { opacity: 0; } 12.5% { opacity: 0; } 25% { opacity: 0; } 37.5% { opacity: 0; } 50% { opacity: 1; } 62.5% { opacity: 1; } 75% { opacity: 0; } 87.5% { opacity: 1; } }
+.emote-giro .clawd .clawd-body { animation: em-giro-body 2.0s infinite; }
+@keyframes em-giro-body { 0% { transform: translate(0px, 1px); } 12.5% { transform: none; } 25% { transform: translate(0px, 1px); } 37.5% { transform: none; } 50% { transform: translate(0px, 1px); } 62.5% { transform: none; } 75% { transform: translate(0px, 1px); } 81% { transform: translate(0px, -3px); } 93% { transform: none; } }
+.emote-giro .clawd .legs { animation: em-giro-legs 2.0s infinite; }
+@keyframes em-giro-legs { 0% { transform: none; } 12.5% { transform: none; } 25% { transform: none; } 37.5% { transform: none; } 50% { transform: none; } 62.5% { transform: none; } 75% { transform: none; } 81% { transform: translate(0px, -3px); } 93% { transform: none; } }
+.emote-giro .clawd .leg-a { animation: em-giro-la 2.0s infinite; }
+@keyframes em-giro-la { 0% { transform: none; } 12.5% { transform: none; } 25% { transform: none; } 37.5% { transform: none; } 50% { transform: none; } 62.5% { transform: none; } 75% { transform: none; } 81% { transform: none; } 93% { transform: none; } }
+.emote-giro .clawd .leg-b { animation: em-giro-lb 2.0s infinite; }
+@keyframes em-giro-lb { 0% { transform: none; } 12.5% { transform: none; } 25% { transform: none; } 37.5% { transform: none; } 50% { transform: none; } 62.5% { transform: none; } 75% { transform: none; } 81% { transform: none; } 93% { transform: none; } }
+.emote-giro .clawd .arm.l { animation: em-giro-al 2.0s infinite; }
+@keyframes em-giro-al { 0% { opacity: 0; } 12.5% { opacity: 1; } 25% { opacity: 1; } 37.5% { opacity: 1; } 50% { opacity: 0; } 62.5% { opacity: 1; } 75% { opacity: 1; } 81% { opacity: 0; } 93% { opacity: 1; } }
+.emote-giro .clawd .arm.r { animation: em-giro-ar 2.0s infinite; }
+@keyframes em-giro-ar { 0% { opacity: 1; } 12.5% { opacity: 1; } 25% { opacity: 0; } 37.5% { opacity: 1; } 50% { opacity: 1; } 62.5% { opacity: 1; } 75% { opacity: 0; } 81% { opacity: 0; } 93% { opacity: 1; } }
+.emote-giro .clawd .arm-up.l { animation: em-giro-ul 2.0s infinite; }
+@keyframes em-giro-ul { 0% { opacity: 1; } 12.5% { opacity: 0; } 25% { opacity: 0; } 37.5% { opacity: 0; } 50% { opacity: 1; } 62.5% { opacity: 0; } 75% { opacity: 0; } 81% { opacity: 1; } 93% { opacity: 0; } }
+.emote-giro .clawd .arm-up.r { animation: em-giro-ur 2.0s infinite; }
+@keyframes em-giro-ur { 0% { opacity: 0; } 12.5% { opacity: 0; } 25% { opacity: 1; } 37.5% { opacity: 0; } 50% { opacity: 0; } 62.5% { opacity: 0; } 75% { opacity: 1; } 81% { opacity: 1; } 93% { opacity: 0; } }
+.emote-mortal .clawd .clawd-body { animation: em-mortal-body 3.0s infinite; }
+@keyframes em-mortal-body { 0% { transform: none; } 10% { transform: translate(0px, 1px); } 18% { transform: translate(0px, -4px); } 24% { transform: translate(0px, -6px); } 36% { transform: translate(0px, -3px); } 42% { transform: translate(0px, 1px); } 48% { transform: none; } 56% { transform: translate(0px, -1px); } 62% { transform: none; } 68% { transform: translate(0px, -1px); } 76% { transform: none; } 92% { transform: none; } }
+.emote-mortal .clawd .legs { animation: em-mortal-legs 3.0s infinite; }
+@keyframes em-mortal-legs { 0% { transform: none; } 10% { transform: none; } 18% { transform: translate(0px, -4px); } 24% { transform: translate(0px, -6px); } 36% { transform: translate(0px, -3px); } 42% { transform: none; } 48% { transform: none; } 56% { transform: none; } 62% { transform: none; } 68% { transform: none; } 76% { transform: none; } 92% { transform: none; } }
+.emote-mortal .clawd .leg-a { animation: em-mortal-la 3.0s infinite; }
+@keyframes em-mortal-la { 0% { transform: none; } 10% { transform: none; } 18% { transform: none; } 24% { transform: none; } 36% { transform: none; } 42% { transform: none; } 48% { transform: none; } 56% { transform: none; } 62% { transform: none; } 68% { transform: none; } 76% { transform: none; } 92% { transform: none; } }
+.emote-mortal .clawd .leg-b { animation: em-mortal-lb 3.0s infinite; }
+@keyframes em-mortal-lb { 0% { transform: none; } 10% { transform: none; } 18% { transform: none; } 24% { transform: none; } 36% { transform: none; } 42% { transform: none; } 48% { transform: none; } 56% { transform: none; } 62% { transform: none; } 68% { transform: none; } 76% { transform: none; } 92% { transform: none; } }
+.emote-mortal .clawd .arm.l { animation: em-mortal-al 3.0s infinite; }
+@keyframes em-mortal-al { 0% { opacity: 1; } 10% { opacity: 1; } 18% { opacity: 0; } 24% { opacity: 0; } 36% { opacity: 0; } 42% { opacity: 1; } 48% { opacity: 1; } 56% { opacity: 0; } 62% { opacity: 1; } 68% { opacity: 0; } 76% { opacity: 0; } 92% { opacity: 1; } }
+.emote-mortal .clawd .arm.r { animation: em-mortal-ar 3.0s infinite; }
+@keyframes em-mortal-ar { 0% { opacity: 1; } 10% { opacity: 1; } 18% { opacity: 0; } 24% { opacity: 0; } 36% { opacity: 0; } 42% { opacity: 1; } 48% { opacity: 1; } 56% { opacity: 0; } 62% { opacity: 1; } 68% { opacity: 0; } 76% { opacity: 0; } 92% { opacity: 1; } }
+.emote-mortal .clawd .arm-up.l { animation: em-mortal-ul 3.0s infinite; }
+@keyframes em-mortal-ul { 0% { opacity: 0; } 10% { opacity: 0; } 18% { opacity: 1; } 24% { opacity: 1; } 36% { opacity: 1; } 42% { opacity: 0; } 48% { opacity: 0; } 56% { opacity: 1; } 62% { opacity: 0; } 68% { opacity: 1; } 76% { opacity: 1; } 92% { opacity: 0; } }
+.emote-mortal .clawd .arm-up.r { animation: em-mortal-ur 3.0s infinite; }
+@keyframes em-mortal-ur { 0% { opacity: 0; } 10% { opacity: 0; } 18% { opacity: 1; } 24% { opacity: 1; } 36% { opacity: 1; } 42% { opacity: 0; } 48% { opacity: 0; } 56% { opacity: 1; } 62% { opacity: 0; } 68% { opacity: 1; } 76% { opacity: 1; } 92% { opacity: 0; } }
+.emote-mortal::before, .emote-mortal::after { content: ''; position: absolute; width: 4px; height: 4px; background: #F2C230; opacity: 0; pointer-events: none;
+  box-shadow: 0 -5px #F2C230, 0 5px #F2C230, -5px 0 #F2C230, 5px 0 #F2C230, 0 -10px #FFF1B0, 0 10px #FFF1B0, -10px 0 #FFF1B0, 10px 0 #FFF1B0;
+  animation: fs-spark 3s steps(1, end) infinite; }
+.emote-mortal::before { left: 6%; top: 8%; }
+.emote-mortal::after { right: 6%; top: 2%; animation-delay: .1s; }
+@keyframes fs-spark { 0%, 22% { opacity: 0; transform: scale(.5); } 24% { opacity: 1; transform: scale(.7); } 30% { opacity: 1; transform: scale(1); } 38% { opacity: .6; transform: scale(1.2); } 44%, 100% { opacity: 0; } }
 .result-faceoff .fo-av.emote { overflow: visible; }
 
 /* efeitos de vitória da loja */
@@ -1200,6 +1265,11 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
   animation: fw 1.5s cubic-bezier(.15, .7, .3, 1) 3; }
 .contained .fw i { width: 4px; height: 4px; animation-iteration-count: infinite; --r: 46px; }
 @keyframes fw { 0% { transform: rotate(var(--a)) translateX(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: rotate(var(--a)) translateX(var(--r, 120px)) translateY(18px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .winfx, .emote .clawd { animation: none !important; } .winfx { display: none; } }
+@media (prefers-reduced-motion: reduce) { .winfx, .emote .clawd * { animation: none !important; } .winfx { display: none; } }
 .nav .me a.coin-chip { display: flex; width: fit-content; padding: 3px 10px 3px 6px; gap: 6px; font-weight: 400; }
 .si-prev .emote .clawd { width: 92px; height: 83px; }
+/* Neon: bolinhas de lance possível brilhando (fáceis de ver mesmo com o monitor escuro) */
+.board.theme-neon .dest { width: 28%; height: 28%; background: #4FE3FF; box-shadow: 0 0 0 2px rgba(79, 227, 255, .35), 0 0 10px 2px rgba(79, 227, 255, .8); }
+.board.theme-neon .dest.capture { width: 88%; height: 88%; background: transparent; border-color: #FF4FB0; box-shadow: 0 0 10px 1px rgba(255, 79, 176, .8), inset 0 0 8px rgba(255, 79, 176, .6); }
+.shop-sub { grid-column: 1 / -1; margin: 6px 2px -2px; font-size: 15px; }
+.shop-sub:not(:first-child) { margin-top: 14px; }

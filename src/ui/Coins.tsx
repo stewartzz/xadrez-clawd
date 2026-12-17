@@ -1,7 +1,7 @@
 // Moedas: o ícone, o chip com o saldo e o aviso "+N" quando você ganha moedas jogando.
 import { useEffect, useState } from 'preact/hooks';
 import { getState, onChange, onReplace, useStore } from '../store';
-import { coinBalance } from '../data/shop';
+import { coinBalance, keepClassics } from '../data/shop';
 import { Pixels } from './pixel';
 import { sfx } from './sound';
 import { go } from './common';
@@ -29,8 +29,9 @@ export function CoinHost() {
   const [pops, setPops] = useState<{ id: number; n: number }[]>([]);
   const [intro, setIntro] = useState(0);
   useEffect(() => {
+    keepClassics();
     let last = coinBalance(getState());
-    const offR = onReplace(() => { last = coinBalance(getState()); });
+    const offR = onReplace(() => { keepClassics(); last = coinBalance(getState()); });
     const offC = onChange(() => queueMicrotask(() => {
       const b = coinBalance(getState());
       if (b > last) {

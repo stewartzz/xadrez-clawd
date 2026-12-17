@@ -2,7 +2,7 @@
 // As peças soam como madeira; o resto é chiptune, como nos jogos 2D (ver synth.ts).
 // Cada som é calculado uma vez e guardado.
 import { getState } from '../store';
-import { soundPack } from '../data/shop';
+import { soundPack, checkPack } from '../data/shop';
 
 let ctx: AudioContext | null = null;
 function ac(): AudioContext | null {
@@ -62,12 +62,21 @@ export function previewPack(pack: string | undefined) {
   ['moveSelf', 'moveOpp', 'capture', 'castle'].forEach((n, i) => setTimeout(() => play(pk(n, pack)), i * 420));
 }
 
+/** Xeque e mate no pacote em uso (lojinha). Sem pacote: o xeque de sempre (e o mate igual). */
+const ck = (name: 'check' | 'mate', pack = checkPack(getState())) =>
+  pack && SOUNDS[`${name}@${pack}`] ? `${name}@${pack}` : 'check';
+export function previewCheck(pack: string | undefined) {
+  play(ck('check', pack));
+  setTimeout(() => play(ck('mate', pack)), 1100);
+}
+
 export const sfx = {
   move: () => play(pk('moveSelf')),
   moveOpp: () => play(pk('moveOpp')),
   capture: () => play(pk('capture')),
   castle: () => play(pk('castle')),
-  check: () => play('check'),
+  check: () => play(ck('check')),
+  mate: () => play(ck('mate')),
   promote: () => play('promote'),
   premove: () => play(pk('premove')),
   illegal: () => play('illegal'),
@@ -88,7 +97,8 @@ export const sfx = {
 /** Som do lance pelo SAN. `mine` = lance de quem está jogando neste aparelho (som mais seco). */
 export function moveSound(san: string, mine = true) {
   if (san.includes('=')) return sfx.promote();
-  if (san.includes('+') || san.includes('#')) return sfx.check();
+  if (san.includes('#')) return sfx.mate();
+  if (san.includes('+')) return sfx.check();
   if (san.startsWith('O-O')) return sfx.castle();
   if (san.includes('x')) return sfx.capture();
   if (mine) sfx.move(); else sfx.moveOpp();

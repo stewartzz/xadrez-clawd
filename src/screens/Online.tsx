@@ -73,11 +73,17 @@ export function LookPicker({ label = 'Seu nome na partida' }: { label?: string }
           {LOOK_COLORS.map((c) => <button key={c} class={`swatch${o.color === c ? ' on' : ''}`} style={{ background: c }} aria-label={`cor ${c}`} onClick={() => update((st) => { st.online.color = c; })} />)}
         </div>
         <div class="acc-row">
-          {LOOK_ACCS.map((a) => (
-            <button key={a} class={`acc-btn${o.acc === a ? ' on' : ''}`} aria-label={a === 'none' ? 'sem acessório' : a} onClick={() => update((st) => { st.online.acc = a; })}>
-              <Clawd color={o.color} acc={a} />
-            </button>
-          ))}
+          {LOOK_ACCS.map((a) => {
+            const it = ITEM[`skin:${a}`], got = isUnlocked(a, s);
+            return (
+              <button key={a} class={`acc-btn${got ? '' : ' locked'}${o.acc === a ? ' on' : ''}`} style={it ? { '--rar': RARITY[it.r].color } : undefined}
+                title={got ? undefined : `${it?.n} · 🪙 ${it?.price} na lojinha`} aria-label={a === 'none' ? 'sem acessório' : got ? a : `${it?.n ?? a}, na lojinha`}
+                onClick={() => (got ? update((st) => { st.online.acc = a; }) : go('loja/skin'))}>
+                <Clawd color={o.color} acc={a} />
+                {!got && <i class="lock-ico" aria-hidden="true" />}
+              </button>
+            );
+          })}
         </div>
         <div class="skin-group">Coleção nova · {SKINS2.filter((k) => isUnlocked(k.id, s)).length}/{SKINS2.length}</div>
         <div class="acc-row">

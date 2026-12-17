@@ -235,6 +235,69 @@ export const PACK_SOUNDS: Record<string, { dur: number; peak: number; draw: Draw
 };
 Object.assign(SOUNDS, PACK_SOUNDS);
 
+// ------------------------------------------------------------ xeque e xeque-mate (lojinha)
+// Cada pacote tem `check@pacote` e `mate@pacote`; sem pacote, o mate usa o som do xeque.
+
+/** gongo/sino grave: parciais inarmônicos longos */
+function gong(b: Float32Array, sr: number, t0: number, f: number, amp = 1) {
+  mode(b, sr, t0, f, 0.6, 0.6 * amp);
+  mode(b, sr, t0, f * 1.48, 0.4, 0.35 * amp);
+  mode(b, sr, t0, f * 2.33, 0.25, 0.25 * amp);
+  mode(b, sr, t0, f * 3.9, 0.1, 0.12 * amp);
+  click(b, sr, t0, 0.01, 0.3 * amp, 0.6);
+}
+/** tambor: corpo grave + pele (ruído) */
+function drum(b: Float32Array, sr: number, t0: number, f = 120, amp = 1, snare = 0.5) {
+  mode(b, sr, t0, f, 0.09, 0.9 * amp);
+  mode(b, sr, t0, f * 1.6, 0.04, 0.4 * amp);
+  click(b, sr, t0, 0.09, snare * amp, 0.8);
+}
+/** metal batendo (espada) */
+function clang(b: Float32Array, sr: number, t0: number, f = 1100, amp = 1) {
+  for (const [k, d, a] of [[1, 0.35, 0.5], [2.41, 0.25, 0.35], [3.86, 0.18, 0.3], [5.12, 0.1, 0.25], [7.3, 0.06, 0.15]] as const) mode(b, sr, t0, f * k, d, a * amp);
+  click(b, sr, t0, 0.008, 0.9 * amp, 0.95);
+}
+/** chiado que varre (golpe no ar) */
+function swoosh(b: Float32Array, sr: number, t0: number, dur: number, amp = 1) {
+  const s0 = Math.floor(t0 * sr), n = Math.min(b.length - s0, Math.floor(dur * sr));
+  let y = 0;
+  for (let i = 0; i < n; i++) {
+    const k = i / n, bright = 0.05 + 0.6 * k;
+    y += bright * ((Math.random() * 2 - 1) - y);
+    b[s0 + i] += amp * y * Math.sin(Math.PI * k);
+  }
+}
+
+export const CHECK_SOUNDS: Record<string, { dur: number; peak: number; draw: Draw }> = {
+  'check@sino': { dur: 0.9, peak: 0.55, draw: (b, sr) => { wood(b, sr, 0, 1, 0.7); bell(b, sr, 0.02, 1568); bell(b, sr, 0.02, 2093, 0.5); } },
+  'mate@sino': { dur: 2.2, peak: 0.7, draw: (b, sr) => { wood(b, sr, 0, 1); bell(b, sr, 0.03, 2093); bell(b, sr, 0.2, 1568); bell(b, sr, 0.37, 1319); gong(b, sr, 0.55, 98, 1.2); } },
+  'check@sirene': { dur: 0.6, peak: 0.42, draw: (b, sr) => { wood(b, sr, 0, 1, 0.7); chip(b, sr, [
+    { t: 0.03, dur: 0.12, f: nt(79), wave: 'sq50', amp: 0.4 }, { t: 0.16, dur: 0.12, f: nt(74), wave: 'sq50', amp: 0.4 },
+    { t: 0.29, dur: 0.12, f: nt(79), wave: 'sq50', amp: 0.4, r: 0.05 }], 4000); } },
+  'mate@sirene': { dur: 1.6, peak: 0.55, draw: (b, sr) => { wood(b, sr, 0, 1); chip(b, sr, [
+    { t: 0.03, dur: 0.45, f: nt(67), f1: nt(86), wave: 'sq25', amp: 0.4 }, { t: 0.48, dur: 0.45, f: nt(86), f1: nt(67), wave: 'sq25', amp: 0.4 },
+    { t: 0.95, dur: 0.4, f: 300, f1: 40, wave: 'noise', amp: 0.6, d: 0.25, r: 0.1 },
+    { t: 0.95, dur: 0.35, f: nt(43), f1: nt(31), wave: 'tri', amp: 0.7, d: 0.3, r: 0.1 }], 3500); } },
+  'check@tambor': { dur: 0.5, peak: 0.8, draw: (b, sr) => { wood(b, sr, 0, 1, 0.6); drum(b, sr, 0.02, 180, 1, 0.8); drum(b, sr, 0.14, 120, 0.9, 0.3); } },
+  'mate@tambor': { dur: 2.2, peak: 0.85, draw: (b, sr) => {
+    wood(b, sr, 0, 1);
+    for (let i = 0; i < 12; i++) drum(b, sr, 0.03 + i * 0.045, 200, 0.35 + i * 0.04, 0.9);
+    drum(b, sr, 0.6, 90, 1.3, 0.4); click(b, sr, 0.6, 1.4, 0.55, 0.97);
+  } },
+  'check@fanfarra': { dur: 0.6, peak: 0.42, draw: (b, sr) => { wood(b, sr, 0, 1, 0.7); chip(b, sr, [
+    { t: 0.04, dur: 0.08, f: nt(72), wave: 'sq25', amp: 0.45 }, { t: 0.14, dur: 0.25, f: nt(79), wave: 'sq25', amp: 0.45, d: 0.2, s: 0.4, r: 0.08 },
+    { t: 0.14, dur: 0.25, f: nt(67), wave: 'tri', amp: 0.6, r: 0.08 }]); } },
+  'mate@fanfarra': { dur: 1.7, peak: 0.5, draw: (b, sr) => { wood(b, sr, 0, 1); chip(b, sr, [
+    ...[72, 72, 72].map((m, i) => ({ t: 0.05 + i * 0.11, dur: 0.07, f: nt(m), wave: 'sq25' as Wave, amp: 0.45 })),
+    { t: 0.4, dur: 0.3, f: nt(79), wave: 'sq25', amp: 0.45 }, { t: 0.72, dur: 0.12, f: nt(76), wave: 'sq25', amp: 0.45 },
+    { t: 0.86, dur: 0.6, f: nt(84), wave: 'sq25', amp: 0.5, vib: [6, 0.012], d: 0.5, s: 0.5, r: 0.15 },
+    { t: 0.4, dur: 0.4, f: nt(55), wave: 'tri', amp: 0.6 }, { t: 0.86, dur: 0.6, f: nt(48), wave: 'tri', amp: 0.7, r: 0.15 },
+    { t: 0.86, dur: 0.6, f: nt(76), wave: 'sq12', amp: 0.25, r: 0.15 }]); } },
+  'check@espada': { dur: 0.7, peak: 0.6, draw: (b, sr) => { swoosh(b, sr, 0, 0.12, 0.5); clang(b, sr, 0.11, 1250); } },
+  'mate@espada': { dur: 1.6, peak: 0.75, draw: (b, sr) => { swoosh(b, sr, 0, 0.22, 0.7); clang(b, sr, 0.2, 980, 1.1); clang(b, sr, 0.24, 1470, 0.6); drum(b, sr, 0.24, 70, 1.2, 0.6); } },
+};
+Object.assign(SOUNDS, CHECK_SOUNDS);
+
 /** Calcula as amostras de um som (normalizadas no pico do som). */
 export function renderSound(name: string, sr: number, set = SOUNDS): Float32Array {
   const s = set[name];

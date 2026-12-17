@@ -6,16 +6,17 @@
 
 import { BOTS } from './bots';
 import { RARITY, type Rarity } from './unlocks';
-import { SHOP_SKINS } from '../ui/skins-shop';
+import { SHOP_SKINS, CLASSIC_SHOP } from '../ui/skins-shop';
 import { getState, update, type State, type BoardTheme } from '../store';
 
-export type ItemKind = 'skin' | 'board' | 'sound' | 'emote' | 'fx';
-export interface ShopItem { id: string; kind: ItemKind; key: string; n: string; price: number; r: Rarity; d?: string }
+export type ItemKind = 'skin' | 'board' | 'sound' | 'check' | 'emote' | 'fx';
+export interface ShopItem { id: string; kind: ItemKind; key: string; n: string; price: number; r: Rarity; d?: string; /** skin clássica */ cl?: boolean }
 
 export const KINDS: { k: ItemKind; n: string; d: string }[] = [
   { k: 'skin', n: 'Skins', d: 'chapéus e enfeites para o seu Clawd' },
   { k: 'board', n: 'Tabuleiros', d: 'cores novas para as casas' },
   { k: 'sound', n: 'Sons', d: 'o barulho das peças no tabuleiro' },
+  { k: 'check', n: 'Xeque', d: 'o som do xeque e do xeque-mate' },
   { k: 'emote', n: 'Comemorações', d: 'o que o Clawd faz quando você vence' },
   { k: 'fx', n: 'Efeitos', d: 'a festa na tela de vitória' },
 ];
@@ -44,11 +45,20 @@ export const SOUND_PACKS: { id: string; n: string; d: string; price: number; r: 
   { id: 'vidro', n: 'Cristal', d: 'tilintar de sininho', price: 250, r: 'epica' },
 ];
 
+export const CHECK_PACKS: { id: string; n: string; d: string; price: number; r: Rarity }[] = [
+  { id: 'tambor', n: 'Tambor', d: 'batuque no xeque, rufar e prato no mate', price: 150, r: 'comum' },
+  { id: 'sino', n: 'Sino', d: 'plim no xeque, sinos e gongo no mate', price: 200, r: 'rara' },
+  { id: 'sirene', n: 'Sirene 8-bit', d: 'alarme no xeque, explosão no mate', price: 200, r: 'rara' },
+  { id: 'espada', n: 'Espada', d: 'tlim de espada; golpe final no mate', price: 300, r: 'epica' },
+  { id: 'fanfarra', n: 'Fanfarra', d: 'tá-dá no xeque, fanfarra inteira no mate', price: 400, r: 'lendaria' },
+];
+
 export const EMOTES: { id: string; n: string; d: string; price: number; r: Rarity }[] = [
   { id: 'pulinho', n: 'Pulinhos', d: 'pula de alegria', price: 100, r: 'comum' },
   { id: 'danca', n: 'Dancinha', d: 'requebra para os lados', price: 200, r: 'rara' },
-  { id: 'giro', n: 'Pirueta', d: 'gira no lugar', price: 250, r: 'epica' },
-  { id: 'mortal', n: 'Mortal', d: 'cambalhota para trás', price: 400, r: 'lendaria' },
+  // (ids antigos mantidos para quem já comprou)
+  { id: 'giro', n: 'Torcida', d: 'soca o ar com os dois braços', price: 250, r: 'epica' },
+  { id: 'mortal', n: 'Festa', d: 'pulão com brilhos e comemoração', price: 400, r: 'lendaria' },
 ];
 
 export const WIN_FX: { id: string; n: string; d: string; price: number; r: Rarity }[] = [
@@ -60,13 +70,25 @@ export const WIN_FX: { id: string; n: string; d: string; price: number; r: Rarit
 
 export const ITEMS: ShopItem[] = [
   ...SHOP_SKINS.map((k) => { const [price, r] = SKIN_PRICE[k.id] ?? [150, 'comum' as Rarity]; return { id: `skin:${k.id}`, kind: 'skin' as const, key: k.id, n: k.n, price, r }; }),
+  ...Object.entries(CLASSIC_SHOP).map(([key, [n, price]]) => ({ id: `skin:${key}`, kind: 'skin' as const, key, n, price, cl: true,
+    r: (price >= 250 ? 'epica' : price >= 150 ? 'rara' : 'comum') as Rarity })),
   ...SHOP_BOARDS.map((b) => ({ id: `board:${b.id}`, kind: 'board' as const, key: b.id, n: b.n, price: b.price, r: b.r })),
   ...SOUND_PACKS.map((x) => ({ id: `sound:${x.id}`, kind: 'sound' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
+  ...CHECK_PACKS.map((x) => ({ id: `check:${x.id}`, kind: 'check' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...EMOTES.map((x) => ({ id: `emote:${x.id}`, kind: 'emote' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...WIN_FX.map((x) => ({ id: `fx:${x.id}`, kind: 'fx' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
 ];
 export const ITEM: Record<string, ShopItem | undefined> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export { RARITY };
+
+/** Quem já usava uma skin clássica que passou a ser vendida continua com ela (de graça). */
+export function keepClassics() {
+  const s = getState();
+  const used: (string | undefined)[] = [s.online.acc, ...Object.values(s.settings.skins ?? {}).map((k) => k?.acc)];
+  const give = [...new Set(used)].filter((a): a is string => !!a && !!CLASSIC_SHOP[a] && !isOwned(`skin:${a}`, s));
+  if (!give.length) return;
+  update((x) => { x.owned = { ...(x.owned ?? {}) }; for (const a of give) x.owned[`skin:${a}`] = { t: Date.now(), c: 0 }; });
+}
 
 // ------------------------------------------------------------ quanto se ganha
 
@@ -133,6 +155,7 @@ export function equip(id: string) {
       case 'skin': s.online = { ...s.online, acc: it.key as any }; break;
       case 'board': s.settings.board = it.key as BoardTheme; break;
       case 'sound': s.settings.soundPack = it.key; break;
+      case 'check': s.settings.checkPack = it.key; break;
       case 'emote': s.settings.emote = it.key; break;
       case 'fx': s.settings.winFx = it.key; break;
     }
@@ -143,6 +166,7 @@ export function equip(id: string) {
 export function unequip(kind: ItemKind) {
   update((s) => {
     if (kind === 'sound') s.settings.soundPack = undefined;
+    if (kind === 'check') s.settings.checkPack = undefined;
     if (kind === 'emote') s.settings.emote = undefined;
     if (kind === 'fx') s.settings.winFx = undefined;
     if (kind === 'board') s.settings.board = 'claude';
@@ -155,6 +179,7 @@ export function inUse(it: ShopItem, s: State): boolean {
     case 'skin': return s.online.acc === it.key;
     case 'board': return s.settings.board === it.key;
     case 'sound': return s.settings.soundPack === it.key;
+    case 'check': return s.settings.checkPack === it.key;
     case 'emote': return s.settings.emote === it.key;
     case 'fx': return s.settings.winFx === it.key;
   }
@@ -164,5 +189,6 @@ export function inUse(it: ShopItem, s: State): boolean {
 const usable = (kind: ItemKind, key: string | undefined, s: State) => (key && isOwned(`${kind}:${key}`, s) ? key : undefined);
 export const shownBoard = (s: State): BoardTheme => (ITEM[`board:${s.settings.board}`] ? (usable('board', s.settings.board, s) as BoardTheme) ?? 'claude' : s.settings.board);
 export const soundPack = (s: State) => usable('sound', s.settings.soundPack, s);
+export const checkPack = (s: State) => usable('check', s.settings.checkPack, s);
 export const emoteOf = (s: State) => usable('emote', s.settings.emote, s);
 export const winFxOf = (s: State) => usable('fx', s.settings.winFx, s);

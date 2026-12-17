@@ -22,6 +22,7 @@ export interface Settings {
   arrowColor?: 'gold' | 'olive' | 'red' | 'sky';
   /** da lojinha: som das peças, comemoração do Clawd e efeito de vitória (sem valor = o padrão) */
   soundPack?: string;
+  checkPack?: string;
   emote?: string;
   winFx?: string;
   /** a peça arrastada balança pendurada no dedo/mouse (padrão: sim) */

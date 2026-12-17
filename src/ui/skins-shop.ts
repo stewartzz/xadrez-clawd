@@ -185,3 +185,15 @@ export const SHOP_SKINS = [
 ] as const satisfies readonly Skin2[];
 
 export type ShopSkinId = (typeof SHOP_SKINS)[number]['id'];
+
+/** Skins clássicas que passaram para a lojinha: acessório → [nome, preço].
+ *  Ficam de graça: sem acessório, brotinho, laço, boné, óculos e faixa. Quem já usava alguma continua com ela. */
+export const CLASSIC_SHOP: Record<string, [string, number]> = {
+  mustache: ['Bigode', 80], monocle: ['Monóculo', 80], bowtie: ['Gravata-borboleta', 80],
+  beret: ['Boina clássica', 100], hat: ['Chapéu de palha', 100],
+  sunglasses: ['Óculos escuros', 120], grad: ['Capelo de formatura', 120], visor: ['Visor', 120], chef: ['Chef', 120],
+  tophat: ['Cartola', 150], gentleman: ['Monóculo e bigode', 150], santa: ['Gorro de Natal clássico', 150], headphones: ['Fones', 150],
+  pirate: ['Pirata clássico', 180], viking: ['Viking clássico', 180],
+  wizard: ['Mago clássico', 200], halo: ['Auréola', 200],
+  crown: ['Coroa', 250],
+};

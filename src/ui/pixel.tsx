@@ -48,6 +48,7 @@ const BODY = [
   '..XXXXXXXXXX..',
 ];
 const ARM_L = ['XX', 'XX'];
+const ARM_UP = ['XX', 'XX', 'XX', 'XX', 'XX'];
 
 function eyes(mood: Mood, face: Face = 'normal'): string[] {
   // rosto da personalidade: vale nos humores "calmos"; susto, tristeza e festa continuam iguais
@@ -154,6 +155,9 @@ export function Clawd({ mood = 'idle', color = '#D97757', acc = 'none', face = '
           <rect x="2" y="10" width="10" height="1" fill={shade} />
           <g class={`arm l${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 0, armsUp ? 5 : 7)}</g>
           <g class={`arm r${armsUp ? ' up' : ''}`}>{pixelRects(ARM_L, { X: color }, 12, armsUp ? 5 : 7)}</g>
+          {/* braços levantados de verdade (escondidos; as comemorações da lojinha mostram) */}
+          <g class="arm-up l">{pixelRects(ARM_UP, { X: color }, 0, 2)}</g>
+          <g class="arm-up r">{pixelRects(ARM_UP, { X: color }, 12, 2)}</g>
         </>}
         {s2 && !s2.f && layer(s2)}
         <g class="eyes" style={s2?.ey ? { transformOrigin: `7px ${9.5 + s2.ey}px` } : undefined}>{pixelRects(eyes(mood, face), { X: INK }, 0, 4 + (s2?.ey ?? 0))}</g>

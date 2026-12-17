@@ -132,6 +132,8 @@ export function ResultCard({ sc, reason, plies, me, opp, myColor, delta, after, 
   const win = sc === 1, loss = sc === 0;
   const emote = win ? emoteOf(st) : undefined;
   const myMood: Mood = win ? 'cheer' : loss ? 'sad' : 'happy';
+  // com comemoração, os braços começam abaixados (a animação é quem levanta)
+  const meMood: Mood = emote ? 'happy' : myMood;
   const oppMood: Mood = win ? 'sad' : loss ? 'cheer' : 'happy';
   const score = (x: number) => (x === 0.5 ? '½' : String(x));
   const moves = plies != null ? Math.ceil(plies / 2) : null;
@@ -144,7 +146,7 @@ export function ResultCard({ sc, reason, plies, me, opp, myColor, delta, after, 
         <p class="muted result-reason">por {reason}{moves ? ` em ${moves} lance${moves > 1 ? 's' : ''}` : ''}</p>
         <div class="result-faceoff">
           <div class={`fo ${win ? 'up' : ''}`}>
-            <div class={`fo-av${emote ? ` emote emote-${emote}` : ''}`}><Clawd mood={myMood} color={me.color} acc={me.acc} /></div>
+            <div class={`fo-av${emote ? ` emote emote-${emote}` : ''}`}><Clawd mood={meMood} color={me.color} acc={me.acc} /></div>
             <b>{me.name}</b>
             <span class="muted small">{myColor === 'w' ? 'brancas' : 'pretas'}{me.elo != null ? ` · ${me.elo}` : ''}</span>
           </div>

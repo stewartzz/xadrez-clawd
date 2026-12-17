@@ -4,7 +4,7 @@
 
 import { BOTS } from './bots';
 import { SKINS2, SKIN2 } from '../ui/skins2';
-import { SHOP_SKINS } from '../ui/skins-shop';
+import { SHOP_SKINS, CLASSIC_SHOP } from '../ui/skins-shop';
 import type { State } from '../store';
 
 export type Rarity = 'comum' | 'rara' | 'epica' | 'lendaria';
@@ -136,10 +136,10 @@ export function reqText(u: Unlock): string {
 /** A skin está liberada? (as clássicas e o "sem acessório" sempre estão) */
 /** skins que saíram da coleção (quem tinha salvo volta para a padrão) */
 const REMOVED = new Set(['zenix']);
-const SHOP = new Set<string>(SHOP_SKINS.map((k) => k.id));
+const SHOP = new Set<string>([...SHOP_SKINS.map((k) => k.id), ...Object.keys(CLASSIC_SHOP)]);
 export function isUnlocked(acc: string, s: State): boolean {
   if (REMOVED.has(acc)) return false;
-  // skins da lojinha: só depois de compradas
+  // skins da lojinha (as novas e as clássicas pagas): só depois de compradas
   if (SHOP.has(acc)) return !!s.owned?.[`skin:${acc}`];
   return !SKIN2[acc] || !UNLOCKS[acc] || !!s.unlocked?.[acc];
 }
