@@ -18,6 +18,7 @@ import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 import { say as voice, persona, mistakeLine } from '../tutor/persona';
 import { clockLabel } from '../data/clocks';
 import { AskTutor } from '../ui/AskTutor';
+import { STAGE, STAGES, awardStage, goalText, myMoveCount, starTexts, starsFor, startStage, isOpen, type Stage, type Chapter } from '../data/journey';
 import { positionFacts, movesText } from '../tutor/facts';
 
 /** true enquanto a media query vale (ex.: tela larga de PC). */
@@ -29,6 +30,9 @@ function useMedia(q: string) {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const toPos = (r: SearchResult): PosEval => ({ cp: r.lines[0]?.cp ?? 0, mate: r.lines[0]?.mate ?? null, best: r.best, pv: r.lines[0]?.pv ?? [], second: r.lines[1] ? { cp: r.lines[1].cp, mate: r.lines[1].mate, pv: r.lines[1].pv } : null });
+
+type JourneyOutcome = { bits: number; fresh: number; coins: number; chapter: Chapter | null };
+type Over = { result: Result; reason: string; id: string; before?: number; after?: number; journey?: JourneyOutcome };
 
 function replay(start: string, moves: string[]) {
   const c = new Chess(start);
@@ -57,6 +61,7 @@ export function Game() {
 }
 
 function GameInner({ cur }: { cur: CurrentGame }) {
+  const S = useStore();
   const bot = botById(cur.botId);
   const me = cur.color;
   const botColor = me === 'w' ? 'b' : 'w';
@@ -77,7 +82,8 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   const [pulse, setPulse] = useState<string[]>([]);
   const [thinking, setThinking] = useState(false);
   const [pending, setPending] = useState(false);
-  const [over, setOver] = useState<{ result: Result; reason: string; id: string; before?: number; after?: number } | null>(null);
+  const [over, setOver] = useState<Over | null>(null);
+  const stage = cur.journey ? STAGE[cur.journey] ?? null : null;
   const [hintLevel, setHintLevel] = useState(0);
   const [showEval, setShowEval] = useState(false);
   const [evalW, setEvalW] = useState<{ cp: number | null; mate: number | null }>({ cp: 0, mate: null });
@@ -114,11 +120,14 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   useEffect(() => {
     if (moves.length === 0) {
       sfx.start();
-      const tutorLines = [coach ? '// modo treino: eu aviso antes de você errar feio.' : '// valendo Elo: sem dicas. boa sorte!', `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`, voice('greet') ?? ''].filter(Boolean);
+      const tutorLines = stage
+        ? [`> Jornada · fase ${stage.id}: ${stage.name}`, `// objetivo: ${goalText(stage).toLowerCase()}.`, ...(stage.fog ? ['// as peças do bot estão na neblina: olhe com atenção!'] : []), `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`]
+        : [coach ? '// modo treino: eu aviso antes de você errar feio.' : '// valendo Elo: sem dicas. boa sorte!', `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`, voice('greet') ?? ''].filter(Boolean);
+      const hello = stage ? stage.story : bot.hello;
       if (splitRef.current) {
-        say({ file: 'narrador.ts', mood: 'happy', lines: [`> ${bot.name} (${bot.elo}) contra ${getState().name || 'você'}!`, `> ${bot.name}: "${bot.hello}"`] }, { reset: true, narr: true });
+        say({ file: 'narrador.ts', mood: 'happy', lines: [`> ${bot.name} (${bot.elo}) contra ${getState().name || 'você'}!`, `> ${bot.name}: "${hello}"`] }, { reset: true, narr: true });
         say({ file: `${persona().id}.ts`, mood: 'happy', lines: tutorLines }, { reset: true });
-      } else say({ file: `${bot.id}.ts`, mood: 'happy', lines: [`> ${bot.name}: "${bot.hello}"`, ...tutorLines] }, { reset: true });
+      } else say({ file: `${bot.id}.ts`, mood: 'happy', lines: [`> ${bot.name}: "${hello}"`, ...tutorLines] }, { reset: true });
     } else {
       say({ file: 'partida.ts', mood: 'idle', lines: ['> partida retomada.', `// sua vez? ${turn === me ? 'sim' : 'não, é do ' + bot.name}.`] }, { reset: true });
       if (splitRef.current) say({ file: 'narrador.ts', mood: 'idle', lines: ['> e a partida continua!'] }, { reset: true, narr: true });
@@ -144,9 +153,16 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     if (overRef.current) return;
     const curNow = getState().current;
     const base = curNow && curNow.id === cur.id ? { ...curNow, moves: movesRef.current } : { ...cur, moves: movesRef.current };
-    const rec = finishGame(base, result, reason);
     const sc = userScore(result, me);
-    setOver({ result, reason, id: rec.id, before: rec.ratingBefore, after: rec.ratingAfter });
+    let jo: JourneyOutcome | undefined;
+    let bits = 0;
+    if (stage) {
+      const endFen = replay(cur.startFen, movesRef.current).fens.at(-1)!;
+      bits = starsFor(stage, { cleared: sc === 1, myMoves: myMoveCount(cur.startFen, me, movesRef.current.length), help: (base.hintsUsed || 0) + (base.takebacks || 0), startFen: cur.startFen, endFen });
+    }
+    const rec = finishGame(base, result, reason, bits);
+    if (stage) jo = { bits, ...awardStage(stage.id, bits) };
+    setOver({ result, reason, id: rec.id, before: rec.ratingBefore, after: rec.ratingAfter, journey: jo });
     setThinking(false);
     if (sc === 1) sfx.win(); else if (sc === 0) sfx.lose(); else sfx.draw();
     const head = sc === 1 ? `+ Vitória por ${reason}! 🎉` : sc === 0 ? `! Derrota por ${reason}.` : `> Empate (${reason}).`;
@@ -178,8 +194,18 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     if (c.isGameOver()) {
       const r = gameResultText(c);
       setTimeout(() => finish(r.result as Result, r.reason), 250);
+    } else if (stage && goalReached(stage, m, by, next.length)) {
+      // objetivo da fase da Jornada (coroar um peão / aguentar N lances): conta como vitória
+      setTimeout(() => finish(me === 'w' ? '1-0' : '0-1', stage.goal === 'promote' ? 'coroação' : 'missão cumprida'), 250);
     }
     return { m, fenAfter: c.fen() };
+  }
+
+  function goalReached(st: Stage, m: { promotion?: string }, by: 'me' | 'bot', plies: number) {
+    if (st.goal === 'promote') return by === 'me' && !!m.promotion;
+    // aguentar: conta depois da resposta do bot ao seu N-ésimo lance
+    if (st.goal === 'survive') return by === 'bot' && myMoveCount(cur.startFen, me, plies) >= (st.survive ?? 0);
+    return false;
   }
 
   // ---- vez do bot / vez do jogador ----
@@ -384,7 +410,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
 
   const shownFen = view == null ? fen : g.fens[view];
   const shownLast = view == null ? moves[moves.length - 1] : view > 0 ? moves[view - 1] : null;
-  const cap = capturedPieces(shownFen);
+  const cap = capturedPieces(shownFen, cur.startFen);
   const opening = openingName(g.sans);
   const movable = view == null && !over && !thinking && !pending && turn === me ? me : 'none';
   const endFx = over && view == null ? endVisuals(fen, over.result, over.reason) : null;
@@ -413,7 +439,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         <PlayerBar who={orientation === me ? 'bot' : 'me'} />
         <div class="board-with-eval">
           {showEval && <EvalBar cp={evalW.cp} mate={evalW.mate} orientation={orientation} />}
-          <Board fen={shownFen} orientation={orientation} movable={movable} onMove={onUserMove} lastMove={shownLast} arrows={view == null && !over ? arrows : []} marks={endFx ? endFx.marks : view == null ? marks : {}} pulse={view == null ? pulse : []} fallen={endFx?.fallen} />
+          <Board fen={shownFen} orientation={orientation} movable={movable} onMove={onUserMove} lastMove={shownLast} arrows={view == null && !over ? arrows : []} marks={endFx ? endFx.marks : view == null ? marks : {}} pulse={view == null ? pulse : []} fallen={endFx?.fallen} fog={stage?.fog && !over && view == null ? botColor : undefined} />
         </div>
         <PlayerBar who={orientation === me ? 'me' : 'bot'} />
         <div class="opening-name">{opening ?? ''}{view != null && <span> · vendo o lance {view} — <a href="#" onClick={(e) => { e.preventDefault(); setView(null); }}>voltar ao jogo</a></span>}</div>
@@ -422,6 +448,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         {over && !resultOpen && <GameOver variant="strip" over={over} me={me} bot={bot} cur={cur} plies={moves.length} onToggle={() => setResultOpen(true)} />}
         {split && <Tutor msg={narrMsg} role="narrator" label="narrador" class="tutor-narrator" onSkip={() => { readUntil.current = performance.now() + 250; }} />}
         <Tutor msg={msg} label={split ? `tutor · ${persona().name.toLowerCase()}` : undefined} onSkip={() => { readUntil.current = performance.now() + 250; }} />
+        {stage && <StageGoal stage={stage} plies={moves.length} startFen={cur.startFen} me={me} help={(S.current?.hintsUsed ?? 0) + (S.current?.takebacks ?? 0)} over={over} />}
         <div class="toolbar">
           {coach && <button class="btn sm" onClick={hint} disabled={turn !== me || !!over || pending}><Icon name="bulb" /> Dica{hintLevel > 0 ? ` (${hintLevel}/2)` : ''}</button>}
           {coach && <button class="btn sm" onClick={() => takeback()} disabled={moves.length === 0 || !!over}><Icon name="undo" /> Voltar</button>}
@@ -442,7 +469,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         )}
         <MoveList sans={g.sans} cur={view == null ? g.sans.length - 1 : view - 1} onPick={(p) => setView(p + 1 >= g.fens.length - 1 ? null : p + 1)} />
         <div class="row" style={{ justifyContent: 'space-between' }}>
-          <span class="small muted">{cur.rated ? '🏆 Valendo Elo' : '🎓 Treino'}{cur.clock ? ` · ${clockLabel(cur.clock.base / 60000, cur.clock.inc / 1000)}` : ''}</span>
+          <span class="small muted">{stage ? `🗺️ Jornada · fase ${stage.id}` : cur.rated ? '🏆 Valendo Elo' : '🎓 Treino'}{cur.clock ? ` · ${clockLabel(cur.clock.base / 60000, cur.clock.inc / 1000)}` : ''}</span>
           <span class="small muted"><kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>f</kbd> virar</span>
         </div>
       </div>
@@ -463,16 +490,63 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   );
 }
 
-function GameOver({ variant, over, me, bot, cur, plies, onToggle }: { variant: 'card' | 'strip'; over: { result: Result; reason: string; id: string; before?: number; after?: number }; me: 'w' | 'b'; bot: Bot; cur: CurrentGame; plies: number; onToggle: () => void }) {
+/** Painel da fase da Jornada: objetivo, progresso e as 3 estrelas (a de "sem ajuda" apaga ao usar dica). */
+function StageGoal({ stage, plies, startFen, me, help, over }: { stage: Stage; plies: number; startFen: string; me: 'w' | 'b'; help: number; over: Over | null }) {
+  const n = myMoveCount(startFen, me, plies);
+  const t = starTexts(stage);
+  const got = over?.journey?.bits;
+  const live = [true, stage.goal === 'survive' ? true : n <= (stage.par ?? 0), help === 0];
+  return (
+    <div class={`stage-goal${stage.boss ? ' boss' : ''}`}>
+      <div class="sg-head">
+        <span class="sg-tag">Fase {stage.id}</span>
+        <b>{stage.name}</b>
+        {stage.clock && <span class="sg-chip">⏱ {stage.clock[0]}+{stage.clock[1]}</span>}
+        {stage.fog && <span class="sg-chip">🌫 neblina</span>}
+      </div>
+      <div class="sg-goal">🎯 {goalText(stage)}
+        {stage.goal === 'survive' && <span class="sg-prog"> · {Math.min(n, stage.survive ?? 0)}/{stage.survive}</span>}
+        {stage.goal !== 'survive' && stage.par && <span class="sg-prog"> · lance {n}</span>}
+      </div>
+      <ul class="sg-stars">
+        {t.map((txt, i) => {
+          const on = got != null ? !!(got & (1 << i)) : live[i];
+          return <li key={i} class={got != null ? (on ? 'won' : 'miss') : on ? '' : 'miss'}><i>★</i>{txt}</li>;
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function GameOver({ variant, over, me, bot, cur, plies, onToggle }: { variant: 'card' | 'strip'; over: Over; me: 'w' | 'b'; bot: Bot; cur: CurrentGame; plies: number; onToggle: () => void }) {
   const sc = userScore(over.result, me);
   const delta = over.before != null && over.after != null ? over.after - over.before : null;
   const st = getState();
+  const stage = cur.journey ? STAGE[cur.journey] : null;
+  const next = stage ? STAGES[STAGES.indexOf(stage) + 1] : undefined;
+  const canNext = !!next && isOpen(st, next);
   function rematch() {
+    if (stage) { startStage(stage.id); return; }
     update((s) => {
       s.current = { ...cur, id: Date.now().toString(36), moves: [], color: me === 'w' ? 'b' : 'w', hintsUsed: 0, takebacks: 0, clock: cur.clock ? { ...cur.clock, w: cur.clock.base, b: cur.clock.base } : undefined };
     });
   }
-  const buttons = (
+  const jo = over.journey;
+  const buttons = stage ? (
+    <>
+      <div class="jr-result">
+        <div class="jr-stars">{[0, 1, 2].map((i) => <span key={i} class={`${jo && jo.bits & (1 << i) ? 'on' : ''}${jo && jo.fresh & (1 << i) ? ' new' : ''}`} style={{ animationDelay: `${0.25 + i * 0.25}s` }}>★</span>)}</div>
+        <div class="small muted">{jo?.bits ? `Fase ${stage.id} vencida!` : 'Ainda não foi dessa vez.'}{jo?.coins ? <> · <b class="jr-coins">+{jo.coins} moedas</b></> : null}</div>
+        {jo?.chapter && <div class="jr-chbonus">🏆 Capítulo “{jo.chapter.name}” completo! (+{jo.chapter.bonus} de bônus)</div>}
+      </div>
+      {canNext ? <button class="btn primary lg" onClick={() => startStage(next!.id)}>Próxima fase: {next!.name} →</button>
+        : <button class="btn primary lg" onClick={rematch}>Tentar de novo</button>}
+      <div class="grid c2">
+        {canNext ? <button class="btn" onClick={rematch}>Jogar de novo</button> : <button class="btn" onClick={() => go('analise/' + over.id)}>🔍 Analisar</button>}
+        <button class="btn" onClick={() => go('jornada')}>Mapa da Jornada</button>
+      </div>
+    </>
+  ) : (
     <>
       <button class="btn primary lg" onClick={() => go('analise/' + over.id)}>🔍 Analisar com o Clawd</button>
       <div class="grid c2">
@@ -488,8 +562,8 @@ function GameOver({ variant, over, me, bot, cur, plies, onToggle }: { variant: '
         <b>{sc === 1 ? 'Vitória' : sc === 0 ? 'Derrota' : 'Empate'}</b>
         <span class="muted small">por {over.reason}</span>
         <span class="grow" />
-        <button class="btn sm primary" onClick={() => go('analise/' + over.id)}>Analisar</button>
-        <button class="btn sm" onClick={rematch}>Revanche</button>
+        {stage && canNext ? <button class="btn sm primary" onClick={() => startStage(next!.id)}>Próxima fase</button> : <button class="btn sm primary" onClick={() => go('analise/' + over.id)}>Analisar</button>}
+        <button class="btn sm" onClick={rematch}>{stage ? 'De novo' : 'Revanche'}</button>
         <button class="btn sm ghost" onClick={onToggle}>Resultado</button>
       </div>
     );
@@ -500,7 +574,7 @@ function GameOver({ variant, over, me, bot, cur, plies, onToggle }: { variant: '
       me={{ name: st.name || 'Você', elo: cur.rated ? undefined : st.rating }}
       opp={{ name: bot.name, color: bot.color, acc: bot.acc, elo: bot.elo }}
       delta={delta} after={over.after}
-      note={cur.rated ? undefined : 'Partida de treino: não muda seu Elo.'}
+      note={stage ? undefined : cur.rated ? undefined : 'Partida de treino: não muda seu Elo.'}
       onClose={onToggle}
     >
       {buttons}

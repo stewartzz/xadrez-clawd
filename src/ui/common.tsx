@@ -55,6 +55,7 @@ const ICONS: Record<string, string[]> = {
   retry: ['..XXXX...', '.X....X.X', 'X......XX', 'X.....XXX', 'X........', '.X....X..', '..XXXX...'],
   book: ['XXXXXXX.', 'X.....XX', 'X.XXX.XX', 'X.....XX', 'X.XXX.XX', 'X.....XX', 'XXXXXXXX', '.XXXXXXX'],
   shop: ['XXXXXXXXX', 'X.X.X.X.X', 'XXXXXXXXX', '.X.....X.', '.X.XXX.X.', '.X.X.X.X.', '.X.X.X.X.', '.XXXXXXX.'],
+  map: ['X..XX..X.', 'XXX.XXX.X', 'X.X.X.XXX', 'X.X.X.X.X', 'X.X.X.X.X', 'X.X.X.X.X', 'XXX.XXX.X', 'X..XX..XX'],
   trophy: ['XXXXXXXXX', 'X.XXXXX.X', 'X.XXXXX.X', '.XXXXXXX.', '..XXXXX..', '...XXX...', '....X....', '..XXXXX..'],
   target: ['..XXXXX..', '.X.....X.', 'X..XXX..X', 'X.X...X.X', 'X.X.X.X.X', 'X.X...X.X', 'X..XXX..X', '.X.....X.', '..XXXXX..'],
   sun: ['....X....', '.X.....X.', '...XXX...', '..XXXXX..', 'X.XXXXX.X', '..XXXXX..', '...XXX...', '.X.....X.', '....X....'],

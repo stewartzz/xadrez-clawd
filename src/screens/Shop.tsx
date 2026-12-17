@@ -189,7 +189,9 @@ function HowToEarn({ s }: { s: State }) {
     ['Recorde da corrida', `${COIN.rushPoint} por ponto do seu recorde`, p.rush],
     ['Presente de boas-vindas', `${WELCOME}`, p.welcome],
   ];
-  if (p.extra) rows.push(['Prêmios', 'Jornada e missões', p.extra]);
+  const jr = Object.entries(s.coinClaims ?? {}).reduce((t, [k, n]) => t + (/^jc?:/.test(k) ? n || 0 : 0), 0);
+  rows.splice(1, 0, ['Jornada', '20 a 200 por fase, +10 e +15 pelas outras estrelas, bônus por capítulo', jr]);
+  if (p.extra - jr) rows.push(['Outros prêmios', 'missões e presentes', p.extra - jr]);
   return (
     <div class="card how-earn">
       <table>

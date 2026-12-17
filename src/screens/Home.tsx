@@ -11,6 +11,7 @@ import { pieceSvg } from '../ui/pieces';
 import { opponentOf } from '../chess/session';
 import { OnlineBanner } from './Online';
 import { homeHello } from '../tutor/persona';
+import { CHAPTERS, STAGES, nextStage, totalStars } from '../data/journey';
 
 export function Home() {
   const s = useStore();
@@ -69,6 +70,8 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      <JourneyBanner />
 
       <OnlineBanner />
 
@@ -136,5 +139,24 @@ export function Home() {
         </div>
       )}
     </div>
+  );
+}
+
+function JourneyBanner() {
+  const s = useStore();
+  const next = nextStage(s);
+  const stars = totalStars(s);
+  const ch = next ? CHAPTERS[next.ch - 1] : CHAPTERS[CHAPTERS.length - 1];
+  const bot = next ? botById(next.bot) : null;
+  return (
+    <a class="card hover jr-banner fade-in" href="#/jornada" style={{ '--ch': ch.color } as any}>
+      <span class="jr-banner-av">{bot ? <Clawd color={bot.color} acc={bot.acc} mood="happy" /> : <Clawd mood="cheer" />}</span>
+      <span class="grow">
+        <span class="small jr-ch-n">Jornada · {ch.name}</span>
+        <b class="jr-banner-t">{next ? `Fase ${next.id}: ${next.name}` : 'Jornada completa! 🏆'}</b>
+        <span class="small muted">{next ? `${bot!.name} te espera.` : 'Volte para pegar as estrelas que faltam.'} ★ {stars}/{STAGES.length * 3}</span>
+      </span>
+      <span class="btn primary sm">{stars ? 'Continuar' : 'Começar'} →</span>
+    </a>
   );
 }

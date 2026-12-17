@@ -31,6 +31,8 @@ export interface BoardProps {
   onSquareClick?: (sq: string) => void;
   /** casa do rei derrotado: a peça "deita" (fim de partida) */
   fallen?: string;
+  /** Jornada: as peças desta cor ficam na "neblina" (quase invisíveis) */
+  fog?: 'w' | 'b';
 }
 
 interface PieceItem { id: number; sq: string; color: 'w' | 'b'; type: string }
@@ -74,7 +76,7 @@ function parse(fen: string) {
 const dist = (a: string, b: string) => { const [ax, ay] = sqToXY(a); const [bx, by] = sqToXY(b); return Math.abs(ax - bx) + Math.abs(ay - by); };
 
 export function Board(props: BoardProps) {
-  const { fen, orientation = 'w', movable = 'none', onMove, lastMove, arrows, marks, stars, badges, loose, dim, pulse, fallen } = props;
+  const { fen, orientation = 'w', movable = 'none', onMove, lastMove, arrows, marks, stars, badges, loose, dim, pulse, fallen, fog } = props;
   const S = useStore(), st = S.settings;
   const ref = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -359,7 +361,7 @@ export function Board(props: BoardProps) {
   return (
     <div
       ref={ref}
-      class={`board theme-${shownBoard(S)}${dim ? ' dim' : ''}${movable !== 'none' ? ' interactive' : ''}${drawBus.pen ? ' pen' : ''}`}
+      class={`board theme-${shownBoard(S)}${dim ? ' dim' : ''}${movable !== 'none' ? ' interactive' : ''}${drawBus.pen ? ' pen' : ''}${fog ? ` fog fog-${fog}` : ''}`}
       style={{ '--anim': `${st.anim}ms` } as any}
       onPointerDown={onDown as any}
       onPointerMove={onMovePtr as any}

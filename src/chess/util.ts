@@ -105,9 +105,14 @@ export function material(c: Chess, color: Color): number {
 export const materialDiff = (c: Chess, color: Color) => material(c, color) - material(c, color === 'w' ? 'b' : 'w');
 
 /** Peças capturadas (para mostrar ao lado do jogador): o que falta de cada cor. */
-export function capturedPieces(fen: string) {
+/** base: posição de partida (Jornada e posições especiais); sem ela, conta a partir do jogo completo */
+export function capturedPieces(fen: string, base?: string) {
   const start: Record<string, number> = { p: 8, n: 2, b: 2, r: 2, q: 1 };
   const count = { w: { ...start }, b: { ...start } } as Record<Color, Record<string, number>>;
+  if (base) {
+    for (const col of ['w', 'b'] as Color[]) for (const t of Object.keys(start)) count[col][t] = 0;
+    for (const ch of base.split(' ')[0]) if (/[pnbrqPNBRQ]/.test(ch)) count[ch === ch.toUpperCase() ? 'w' : 'b'][ch.toLowerCase()]++;
+  }
   const board = fen.split(' ')[0];
   for (const ch of board) {
     if (!/[pnbrqPNBRQ]/.test(ch)) continue;

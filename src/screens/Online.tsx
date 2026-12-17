@@ -50,11 +50,12 @@ export function myPlayer(): Player {
 }
 
 /** Abas no topo de "Jogar": bots ou online. */
-export function PlayTabs({ active }: { active: 'bots' | 'online' }) {
+export function PlayTabs({ active }: { active: 'bots' | 'online' | 'jornada' }) {
   return (
     <div class="play-tabs" role="tablist">
       <a role="tab" aria-selected={active === 'bots'} class={active === 'bots' ? 'on' : ''} href="#/jogar"><Icon name="play" /> Contra bots</a>
-      <a role="tab" aria-selected={active === 'online'} class={active === 'online' ? 'on' : ''} href="#/online"><Icon name="globe" /> Online com amigos</a>
+      <a role="tab" aria-selected={active === 'jornada'} class={active === 'jornada' ? 'on' : ''} href="#/jornada"><Icon name="map" /> Jornada</a>
+      <a role="tab" aria-selected={active === 'online'} class={active === 'online' ? 'on' : ''} href="#/online"><Icon name="globe" /> Online</a>
     </div>
   );
 }

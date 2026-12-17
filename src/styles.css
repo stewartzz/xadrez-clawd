@@ -1273,3 +1273,112 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .board.theme-neon .dest.capture { width: 88%; height: 88%; background: transparent; border-color: #FF4FB0; box-shadow: 0 0 10px 1px rgba(255, 79, 176, .8), inset 0 0 8px rgba(255, 79, 176, .6); }
 .shop-sub { grid-column: 1 / -1; margin: 6px 2px -2px; font-size: 15px; }
 .shop-sub:not(:first-child) { margin-top: 14px; }
+
+/* ================================================================ Jornada */
+.journey { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.jr-hero { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.jr-hero > .grow { flex: 1 1 300px; min-width: 0; }
+.jr-hero h1 { margin: 0 0 4px; }
+@media (max-width: 640px) { .jr-hero > .btn { width: 100%; } }
+.jr-hero p { margin: 0 0 10px; }
+.jr-meter { display: flex; gap: 18px; flex-wrap: wrap; align-items: baseline; }
+.jr-big { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; color: var(--gold); }
+.jr-big b { color: var(--ink); font-size: 22px; }
+.jr-big small { color: var(--muted); font-size: 13px; font-weight: 500; }
+.jr-big .coin-ico { width: 18px; height: 18px; }
+.jr-done { font-weight: 700; font-size: 18px; }
+
+.jr-chapter { border-radius: 20px; overflow: hidden; border: 1px solid color-mix(in oklab, var(--ch) 30%, var(--line));
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--ch) 22%, transparent) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    linear-gradient(180deg, color-mix(in oklab, var(--ch) 10%, var(--card)), var(--card)); }
+.jr-chapter.locked { filter: grayscale(.85); opacity: .72; }
+.jr-ch-head { display: flex; gap: 14px; align-items: center; padding: 14px 16px; background: color-mix(in oklab, var(--ch) 16%, var(--card)); border-bottom: 2px dashed color-mix(in oklab, var(--ch) 35%, transparent); }
+.jr-ch-head h2 { margin: 0; font-size: 20px; }
+.jr-ch-head p { margin: 2px 0 0; color: var(--ink2); }
+.jr-ch-n { text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: color-mix(in oklab, var(--ch) 75%, var(--ink)); font-family: var(--pixel2); font-size: 11px; }
+.jr-place { width: 64px; height: 52px; flex: none; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0,0,0,.12)); }
+.jr-ch-score { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--ink2); white-space: nowrap; }
+.jr-ch-score .mono { color: var(--gold); font-weight: 700; }
+.jr-ch-score .coin-ico { width: 12px; height: 12px; vertical-align: -1px; }
+
+.jr-trail { position: relative; width: min(100%, 420px); margin: 6px auto 10px; }
+.jr-trail svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.jr-trail path { fill: none; stroke: var(--line2); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1 14; }
+.jr-trail path.done { stroke-dasharray: none; stroke-width: 7; opacity: .7; }
+.jr-node { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink); font: inherit; width: 132px; }
+.jr-disc { position: relative; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 3px solid color-mix(in oklab, var(--ch) 55%, var(--line2)); box-shadow: 0 4px 0 color-mix(in oklab, var(--ch) 45%, #000 10%); transition: transform .15s; }
+.jr-node:hover .jr-disc { transform: translateY(-2px); }
+.jr-node:active .jr-disc { transform: translateY(2px); box-shadow: 0 2px 0 color-mix(in oklab, var(--ch) 45%, #000 10%); }
+.jr-node.boss .jr-disc { width: 76px; height: 76px; border-width: 4px; background: color-mix(in oklab, var(--gold) 14%, var(--card)); border-color: var(--gold); box-shadow: 0 5px 0 #A97F1F; }
+.jr-node.done .jr-disc { background: color-mix(in oklab, var(--ch) 20%, var(--card)); }
+.jr-node.locked .jr-disc { background: var(--bg2); border-color: var(--line2); box-shadow: 0 4px 0 var(--line2); }
+.jr-av { width: 42px; height: 42px; }
+.jr-node.boss .jr-av { width: 54px; height: 54px; }
+.jr-lock { font-size: 22px; opacity: .6; }
+.jr-crown { position: absolute; top: -16px; font-size: 20px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.2)); }
+.jr-label { font-size: 12px; font-weight: 600; text-align: center; line-height: 1.15; background: color-mix(in oklab, var(--card) 85%, transparent); padding: 1px 6px; border-radius: 6px; }
+.jr-label b { font-family: var(--mono); color: color-mix(in oklab, var(--ch) 80%, var(--ink)); }
+.jr-node.locked .jr-label { color: var(--muted); }
+.jr-st { display: inline-flex; gap: 1px; font-size: 14px; line-height: 1; }
+.jr-st i { font-style: normal; color: var(--line2); }
+.jr-st i.on { color: var(--gold); text-shadow: 0 1px 0 #A97F1F; }
+.jr-go { position: absolute; top: 16px; left: calc(50% + 38px); background: var(--clay); color: #fff; font-family: var(--pixel2); font-size: 11px; padding: 3px 8px; border-radius: 8px; white-space: nowrap; animation: jr-bob 1.2s ease-in-out infinite; }
+.jr-go::after { content: ''; position: absolute; left: -5px; top: 50%; margin-top: -5px; border: 5px solid transparent; border-left: 0; border-right-color: var(--clay); }
+.jr-node.boss .jr-go { top: 24px; left: calc(50% + 46px); }
+.jr-node.right .jr-go { left: auto; right: calc(50% + 38px); }
+.jr-node.right .jr-go::after { left: auto; right: -5px; border-right: 0; border-left: 5px solid var(--clay); border-top-color: transparent; border-bottom-color: transparent; }
+.jr-node.cur .jr-disc { animation: jr-glow 1.6s ease-in-out infinite; }
+@keyframes jr-bob { 50% { transform: translateX(4px); } }
+@keyframes jr-glow { 50% { box-shadow: 0 4px 0 color-mix(in oklab, var(--ch) 45%, #000 10%), 0 0 0 7px color-mix(in oklab, var(--clay) 25%, transparent); } }
+
+.jr-modal { max-width: 440px; }
+.jr-modal-av { width: 72px; height: 72px; flex: none; }
+.jr-say { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 14px; position: relative; }
+.jr-rules { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 10px; }
+.jr-goals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.jr-goals li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); font-size: 14px; }
+.jr-goals li i { font-style: normal; color: var(--line2); font-size: 18px; }
+.jr-goals li.won { border-color: color-mix(in oklab, var(--gold) 50%, var(--line)); background: color-mix(in oklab, var(--gold) 10%, var(--card)); }
+.jr-goals li.won i { color: var(--gold); }
+.jr-goals .coin-ico { width: 12px; height: 12px; vertical-align: -1px; }
+.jr-locked-note { text-align: center; padding: 10px; border-radius: 10px; background: var(--bg2); color: var(--muted); font-weight: 600; }
+
+.jr-banner { display: flex; gap: 14px; align-items: center; text-decoration: none; color: var(--ink); border-left: 5px solid var(--ch); background: linear-gradient(90deg, color-mix(in oklab, var(--ch) 12%, var(--card)), var(--card) 60%); }
+.jr-banner-av { width: 52px; height: 52px; flex: none; }
+.jr-banner .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jr-banner-t { font-size: 17px; }
+
+/* painel da fase na partida */
+.stage-goal { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: linear-gradient(180deg, color-mix(in oklab, var(--olive) 8%, var(--card)), var(--card)); display: flex; flex-direction: column; gap: 6px; }
+.stage-goal.boss { background: linear-gradient(180deg, color-mix(in oklab, var(--gold) 14%, var(--card)), var(--card)); border-color: color-mix(in oklab, var(--gold) 45%, var(--line)); }
+.sg-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sg-tag { font-family: var(--pixel2); font-size: 10px; text-transform: uppercase; background: var(--olive); color: #fff; padding: 2px 6px; border-radius: 6px; }
+.stage-goal.boss .sg-tag { background: #A97F1F; }
+.sg-chip { font-size: 12px; color: var(--ink2); background: var(--bg2); border-radius: 999px; padding: 1px 8px; }
+.sg-goal { font-size: 14px; font-weight: 600; }
+.sg-prog { font-family: var(--mono); color: var(--muted); font-weight: 500; }
+.sg-stars { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink2); }
+.sg-stars li { display: inline-flex; gap: 4px; align-items: center; }
+.sg-stars i { font-style: normal; color: var(--gold); }
+.sg-stars li.miss { color: var(--muted); text-decoration: line-through; }
+.sg-stars li.miss i { color: var(--line2); }
+.sg-stars li.won i { text-shadow: 0 0 6px color-mix(in oklab, var(--gold) 70%, transparent); }
+
+/* resultado da fase */
+.jr-result { text-align: center; margin-bottom: 6px; }
+.jr-stars { display: flex; justify-content: center; gap: 6px; font-size: 40px; line-height: 1; margin-bottom: 4px; }
+.jr-stars span { color: var(--line2); transform: scale(.85); }
+.jr-stars span.on { color: var(--gold); text-shadow: 0 3px 0 #A97F1F; animation: jr-star-in .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.jr-stars span.new { animation-name: jr-star-new; }
+@keyframes jr-star-in { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes jr-star-new { 0% { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.35) rotate(8deg); } 100% { transform: scale(1); } }
+.jr-coins { color: var(--gold); }
+.jr-chbonus { margin-top: 6px; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: color-mix(in oklab, var(--gold) 16%, transparent); border: 0; }
+
+/* neblina: as peças do bot quase somem (a casa do último lance continua marcada) */
+.board.fog-b .pieces .piece.b:not(.ghost), .board.fog-w .pieces .piece.w:not(.ghost) { opacity: .13; filter: blur(.6px); transition: opacity .6s; }
+.board.fog::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 3;
+  background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.10), transparent 55%), radial-gradient(ellipse at 70% 80%, rgba(255,255,255,.08), transparent 60%); animation: fog-drift 9s ease-in-out infinite alternate; }
+@keyframes fog-drift { from { background-position: 0 0, 0 0; } to { background-position: 40px 10px, -30px -8px; } }
+@media (prefers-reduced-motion: reduce) { .jr-go, .jr-node.cur .jr-disc, .board.fog::after { animation: none; } }

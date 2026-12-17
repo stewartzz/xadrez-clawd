@@ -66,6 +66,9 @@ export function mergeSaves(local: State, remote: Partial<State> | null | undefin
   for (const [id, o] of Object.entries(r.owned ?? {})) if (o && typeof o.t === 'number') owned[id] = owned[id] && owned[id].t <= o.t ? owned[id] : o;
   const coinClaims: Record<string, number> = { ...(local.coinClaims ?? {}) };
   for (const [id, n] of Object.entries(r.coinClaims ?? {})) if (typeof n === 'number') coinClaims[id] = Math.max(coinClaims[id] ?? 0, n);
+  // Jornada: estrela conquistada em qualquer aparelho fica (junta os bits)
+  const journey: Record<string, number> = { ...(local.journey ?? {}) };
+  for (const [id, b] of Object.entries(r.journey ?? {})) if (typeof b === 'number') journey[id] = (journey[id] ?? 0) | b;
   const os = (x?: State['onlineStats']) => x ?? { w: 0, d: 0, l: 0 };
   const lo = os(local.onlineStats), ro = os(r.onlineStats);
 
@@ -74,6 +77,7 @@ export function mergeSaves(local: State, remote: Partial<State> | null | undefin
     unlocked,
     owned,
     coinClaims,
+    journey,
     solvedMax: Math.max(local.solvedMax ?? 0, r.solvedMax ?? 0),
     onlineStats: { w: Math.max(lo.w, ro.w), d: Math.max(lo.d, ro.d), l: Math.max(lo.l, ro.l) },
     name: local.name || r.name || '',

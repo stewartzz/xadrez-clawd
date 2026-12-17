@@ -76,6 +76,8 @@ export interface GameRecord {
   clock?: { base: number; inc: number };
   /** partida online: quem foi o adversário (botId fica "online") */
   online?: { code: string; name: string; rating: number; color: string; acc: Accessory };
+  /** partida da Jornada: qual fase e as estrelas ganhas nela */
+  journey?: { id: string; bits: number };
   /** salva para sempre: fica fora da lixeira automática */
   keep?: boolean;
   /** quando `keep` mudou (na junção entre aparelhos, vale a mudança mais recente) */
@@ -98,6 +100,8 @@ export interface CurrentGame {
   clock?: { base: number; inc: number; w: number; b: number };
   hintsUsed: number;
   takebacks: number;
+  /** fase da Jornada (as regras e o objetivo vêm de data/journey) */
+  journey?: string;
 }
 
 /** Perfil do modo online (o nome é o mesmo do app). */
@@ -142,6 +146,8 @@ export interface State {
   coinClaims?: Record<string, number>;
   /** maior número de puzzles resolvidos já visto (o histórico guarda só os últimos 3000) */
   solvedMax?: number;
+  /** Jornada: fase → estrelas conquistadas (bits: 1 passou, 2 rápido, 4 sem ajuda) */
+  journey?: Record<string, number>;
   /** quando este save foi gravado pela última vez (para a sincronização) */
   savedAt?: number;
 }

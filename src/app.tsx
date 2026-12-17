@@ -22,11 +22,13 @@ import { Onboarding } from './screens/Onboarding';
 import { OnlineHome, OnlineRoomScreen, LookPicker } from './screens/Online';
 import { Ranking, PlayerScreen } from './screens/Ranking';
 import { Shop } from './screens/Shop';
+import { Journey } from './screens/Journey';
 import { CoinHost, CoinChip } from './ui/Coins';
 
 const NAV = [
   { path: '', label: 'Início', icon: 'home' },
   { path: 'jogar', label: 'Jogar', icon: 'play' },
+  { path: 'jornada', label: 'Jornada', icon: 'map' },
   { path: 'online', label: 'Online', icon: 'globe' },
   { path: 'aprender', label: 'Aprender', icon: 'learn' },
   { path: 'puzzles', label: 'Puzzles', icon: 'puzzle' },
@@ -85,13 +87,14 @@ export function App() {
     case 'ranking': screen = <Ranking kind={r1} />; break;
     case 'jogador': screen = <PlayerScreen uname={r1} />; break;
     case 'loja': screen = <Shop kind={r1} />; break;
+    case 'jornada': screen = <Journey />; break;
     case 'ajustes': screen = <SettingsScreen />; break;
     case 'tabuleiro': screen = <AnalysisBoard fen={r1} from={route[2]} />; break;
     default: screen = <Home />;
   }
   const active = (p: string) => (p === '' ? r0 === '' : r0 === p || (p === 'jogar' && r0 === 'partida') || (p === 'aprender' && r0 === 'licao') || (p === 'progresso' && r0 === 'analise') || (p === 'ranking' && r0 === 'jogador'));
   // no celular não há aba "Online": ela fica dentro de "Jogar"
-  const activeTab = (p: string) => active(p) || (p === 'jogar' && r0 === 'online') || (p === 'progresso' && (r0 === 'ranking' || r0 === 'jogador')) || (p === '' && r0 === 'loja');
+  const activeTab = (p: string) => active(p) || (p === 'jogar' && (r0 === 'online' || r0 === 'jornada')) || (p === 'progresso' && (r0 === 'ranking' || r0 === 'jogador')) || (p === '' && r0 === 'loja');
   const rank = rankFor(s.rating);
   const mini = s.settings.navMini === true;
   const toggleNav = () => update((st) => { st.settings.navMini = !mini; });
