@@ -1,4 +1,6 @@
 import { useMemo } from 'preact/hooks';
+import { CoinIcon } from '../ui/Coins';
+import { coinBalance } from '../data/shop';
 import { useStore, streakDays, today } from '../store';
 import { BOTS, botById, RANKS, rankFor } from '../data/bots';
 import { ALL_LESSONS, nextLesson } from '../data/lessons';
@@ -63,6 +65,7 @@ export function Home() {
             {lesson && <button class="btn" onClick={() => go('licao/' + lesson.id)}>Aula: {lesson.title}</button>}
             {due > 0 && <button class="btn" onClick={() => go('puzzles/erros')}>Revisar erros</button>}
             <button class="btn" onClick={() => go('ranking')}>🏆 Ranking</button>
+            <button class="btn shop-btn" onClick={() => go('loja')}><CoinIcon /> Lojinha · <b class="mono">{coinBalance(s)}</b></button>
           </div>
         </div>
       </section>

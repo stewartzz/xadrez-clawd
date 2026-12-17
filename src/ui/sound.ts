@@ -2,6 +2,7 @@
 // As peças soam como madeira; o resto é chiptune, como nos jogos 2D (ver synth.ts).
 // Cada som é calculado uma vez e guardado.
 import { getState } from '../store';
+import { soundPack } from '../data/shop';
 
 let ctx: AudioContext | null = null;
 function ac(): AudioContext | null {
@@ -53,14 +54,22 @@ export function typeTick(p: PersonaId) {
   if (voiceOn()) play(`tick:${p}`, VOICE_SET, 0.92 + Math.random() * 0.16, getState().settings.typeVolume ?? 1);
 }
 
+/** O som das peças no pacote em uso (lojinha); sem pacote, a madeira de sempre. */
+const pk = (name: string, pack = soundPack(getState())) => (pack && SOUNDS[`${name}@${pack}`] ? `${name}@${pack}` : name);
+
+/** Prévia de um pacote de sons (na lojinha): lance, lance do adversário, captura e roque. */
+export function previewPack(pack: string | undefined) {
+  ['moveSelf', 'moveOpp', 'capture', 'castle'].forEach((n, i) => setTimeout(() => play(pk(n, pack)), i * 420));
+}
+
 export const sfx = {
-  move: () => play('moveSelf'),
-  moveOpp: () => play('moveOpp'),
-  capture: () => play('capture'),
-  castle: () => play('castle'),
+  move: () => play(pk('moveSelf')),
+  moveOpp: () => play(pk('moveOpp')),
+  capture: () => play(pk('capture')),
+  castle: () => play(pk('castle')),
   check: () => play('check'),
   promote: () => play('promote'),
-  premove: () => play('premove'),
+  premove: () => play(pk('premove')),
   illegal: () => play('illegal'),
   notify: () => play('notify'),
   start: () => play('start'),
@@ -73,6 +82,7 @@ export const sfx = {
   bad: () => play('bad'),
   blip: () => play('blip'),
   star: () => play('star'),
+  coin: () => play('coin'),
 };
 
 /** Som do lance pelo SAN. `mine` = lance de quem está jogando neste aparelho (som mais seco). */

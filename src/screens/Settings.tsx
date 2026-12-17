@@ -16,6 +16,10 @@ import { LOOK_COLORS } from './Online';
 import { SKINS2 } from '../ui/skins2';
 import { UNLOCKS, RARITY, isUnlocked, reqText, progress, statsOf } from '../data/unlocks';
 import { UpdateCard } from '../ui/Update';
+import { SHOP_SKINS } from '../ui/skins-shop';
+import { SHOP_BOARDS, SOUND_PACKS, ITEM, isOwned, soundPack } from '../data/shop';
+import { CoinIcon } from '../ui/Coins';
+import { previewPack } from '../ui/sound';
 
 const SKINS: { a: Accessory; n: string }[] = [
   { a: 'none', n: 'sem acessório' }, { a: 'gentleman', n: 'monóculo e bigode' }, { a: 'mustache', n: 'bigode' }, { a: 'monocle', n: 'monóculo' },
@@ -26,7 +30,8 @@ const SKINS: { a: Accessory; n: string }[] = [
   { a: 'headband', n: 'faixa' }, { a: 'bow', n: 'laço' }, { a: 'sprout', n: 'brotinho' }, { a: 'visor', n: 'visor' },
 ];
 const SKINS_NEW: { a: Accessory; n: string }[] = SKINS2.map((k) => ({ a: k.id, n: k.n }));
-const ALL_SKINS = [...SKINS, ...SKINS_NEW];
+const SKINS_SHOP: { a: Accessory; n: string }[] = SHOP_SKINS.map((k) => ({ a: k.id, n: k.n }));
+const ALL_SKINS = [...SKINS, ...SKINS_NEW, ...SKINS_SHOP];
 // posição antes do lance da dama: o preview anima Dd1-h5 quando a velocidade muda
 const PREVIEW_BEFORE = 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 4 4';
 
@@ -121,6 +126,7 @@ export function SettingsScreen() {
   const stats = statsOf(s);
   const owned = SKINS_NEW.filter((k) => isUnlocked(k.a, s)).length;
   const draftLock = !isUnlocked(draft.acc, s) ? UNLOCKS[draft.acc] : undefined;
+  const draftShop = !isUnlocked(draft.acc, s) ? ITEM[`skin:${draft.acc}`] : undefined;
   const draftRar = UNLOCKS[draft.acc] ? RARITY[UNLOCKS[draft.acc].r] : undefined;
 
   return (
@@ -172,11 +178,16 @@ export function SettingsScreen() {
             <h3>Skin do {p.name}</h3>
             <p class="small muted" style={{ margin: '4px 0 0' }}>Cada personalidade guarda a sua. As clássicas são livres; as da coleção nova você conquista jogando.</p>
             <div class="skin-shop" style={{ '--who': draft.color }}>
-              <div class={`skin-stage${draftLock ? ' locked' : ''}`} style={draftRar ? { '--rar': draftRar.color } : undefined}>
+              <div class={`skin-stage${draftLock || draftShop ? ' locked' : ''}`} style={draftRar ? { '--rar': draftRar.color } : undefined}>
                 <span class="skin-big"><Clawd mood="happy" color={draft.color} acc={draft.acc} face={p.face} fit="auto" /></span>
                 <b>{ALL_SKINS.find((k) => k.a === draft.acc)?.n ?? ''}</b>
                 {draftRar && <span class="rar-tag">{draftRar.name}</span>}
-                {draftLock ? (
+                {draftShop ? (
+                  <div class="lock-req">
+                    <span>🔒 na lojinha</span>
+                    <a class="btn sm" href="#/loja/skin" style={{ marginTop: 6 }}><CoinIcon /> {draftShop.price} · ver na loja</a>
+                  </div>
+                ) : draftLock ? (
                   <div class="lock-req">
                     <span>🔒 {reqText(draftLock)}</span>
                     {(() => { const [a, b] = progress(draftLock, stats); return <><div class="upd-bar"><i style={{ width: `${Math.min(100, (a / b) * 100)}%` }} /></div><small>{Math.min(a, b)} / {b}</small></>; })()}
@@ -187,7 +198,7 @@ export function SettingsScreen() {
                     <button class="btn sm" disabled={!custom && !dirty} onClick={() => { update((x) => { const k = { ...(x.settings.skins || {}) }; delete k[p.id]; x.settings.skins = k; }); setDraft({ acc: p.acc, color: p.color }); }}>Padrão</button>
                   </div>
                 )}
-                {dirty && !draftLock && <small class="skin-unsaved">não salvo</small>}
+                {dirty && !draftLock && !draftShop && <small class="skin-unsaved">não salvo</small>}
               </div>
               <div class="grow" style={{ minWidth: 0 }}>
                 <div class="skin-group">Clássicas</div>
@@ -215,6 +226,22 @@ export function SettingsScreen() {
                     );
                   })}
                 </div>
+                <div class="skin-group coll">
+                  <span>Da lojinha</span>
+                  <a class="coll-count" href="#/loja/skin">{SKINS_SHOP.filter((k) => isUnlocked(k.a, s)).length}/{SKINS_SHOP.length} · loja →</a>
+                </div>
+                <div class="skin-row">
+                  {SKINS_SHOP.map((k) => {
+                    const it = ITEM[`skin:${k.a}`], got = isUnlocked(k.a, s);
+                    return (
+                      <button key={k.a} class={`acc-btn rar${got ? '' : ' locked'}${draft.acc === k.a ? ' on' : ''}`} style={{ '--rar': RARITY[it?.r ?? 'comum'].color }}
+                        title={got ? k.n : `${k.n} · 🪙 ${it?.price ?? ''} na lojinha`} aria-label={got ? k.n : `${k.n}, na lojinha`} onClick={() => setDraft({ ...draft, acc: k.a })}>
+                        <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} fit />
+                        {!got && <i class="lock-ico" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
                 <div class="lbl" style={{ margin: '14px 0 8px' }}><b>Cor</b></div>
                 <div class="swatches">
                   {[p.color, ...LOOK_COLORS.filter((c) => c.toLowerCase() !== p.color.toLowerCase()), '#D9483B', '#A07A4E', '#E7B33C', '#3D3D3A'].filter((c, i, a) => a.indexOf(c) === i).map((c) => (
@@ -236,13 +263,23 @@ export function SettingsScreen() {
               <Seg<ThemeName> value={st.theme} onChange={(v) => set('theme', v)} options={[{ v: 'auto', label: 'Auto' }, { v: 'light', label: 'Claro' }, { v: 'dark', label: 'Escuro' }]} />
             </div>
             <div class="settings-row">
-              <div class="lbl"><b>Tabuleiro</b><small>{BOARDS.find((b) => b.id === st.board)?.name}</small></div>
-              <div class="row" style={{ gap: 8 }}>
+              <div class="lbl"><b>Tabuleiro</b><small>{BOARDS.find((b) => b.id === st.board)?.name ?? SHOP_BOARDS.find((b) => b.id === st.board)?.n}</small></div>
+              <div class="row" style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 {BOARDS.map((b) => (
                   <button key={b.id} class={`board-swatch${st.board === b.id ? ' on' : ''}`} title={b.name} aria-label={b.name} onClick={() => set('board', b.id)}>
                     <i style={{ background: b.l }} /><i style={{ background: b.d }} /><i style={{ background: b.d }} /><i style={{ background: b.l }} />
                   </button>
                 ))}
+                {SHOP_BOARDS.map((b) => {
+                  const got = isOwned(`board:${b.id}`, s);
+                  return (
+                    <button key={b.id} class={`board-swatch${st.board === b.id && got ? ' on' : ''}${got ? '' : ' locked'}`} title={got ? b.n : `${b.n} · 🪙 ${b.price} na lojinha`} aria-label={got ? b.n : `${b.n}, na lojinha`}
+                      onClick={() => (got ? set('board', b.id) : (location.hash = '#/loja/board'))}>
+                      <i style={{ background: b.l }} /><i style={{ background: b.d }} /><i style={{ background: b.d }} /><i style={{ background: b.l }} />
+                      {!got && <span class="lock-ico" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <div class="settings-row">
@@ -324,6 +361,13 @@ export function SettingsScreen() {
             <h3>Volume</h3>
             {sw}
             {st.sound && vol('volume', 'Volume geral', 'todos os sons do jogo', () => sfx.move())}
+            {st.sound && (
+              <div class="settings-row">
+                <div class="lbl"><b>Som das peças</b><small>mais pacotes na <a href="#/loja/sound">lojinha</a></small></div>
+                <Seg<string> value={soundPack(s) ?? ''} onChange={(v) => { set('soundPack', v || undefined); previewPack(v || undefined); }}
+                  options={[{ v: '', label: 'Madeira' }, ...SOUND_PACKS.filter((x) => isOwned(`sound:${x.id}`, s)).map((x) => ({ v: x.id, label: x.n }))]} />
+              </div>
+            )}
             {st.sound && (
               <div class="settings-row">
                 <div class="lbl"><b>Voz do tutor</b><small>um resmungo quando fala e o tique baixinho enquanto escreve</small></div>

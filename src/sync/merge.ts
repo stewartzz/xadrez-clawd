@@ -61,12 +61,20 @@ export function mergeSaves(local: State, remote: Partial<State> | null | undefin
 
   const unlocked: Record<string, number> = { ...(local.unlocked ?? {}) };
   for (const [id, t] of Object.entries(r.unlocked ?? {})) if (typeof t === 'number') unlocked[id] = Math.min(unlocked[id] ?? t, t);
+  // lojinha: o que foi comprado em qualquer aparelho continua comprado (vale a compra mais antiga)
+  const owned: NonNullable<State['owned']> = { ...(local.owned ?? {}) };
+  for (const [id, o] of Object.entries(r.owned ?? {})) if (o && typeof o.t === 'number') owned[id] = owned[id] && owned[id].t <= o.t ? owned[id] : o;
+  const coinClaims: Record<string, number> = { ...(local.coinClaims ?? {}) };
+  for (const [id, n] of Object.entries(r.coinClaims ?? {})) if (typeof n === 'number') coinClaims[id] = Math.max(coinClaims[id] ?? 0, n);
   const os = (x?: State['onlineStats']) => x ?? { w: 0, d: 0, l: 0 };
   const lo = os(local.onlineStats), ro = os(r.onlineStats);
 
   return recycle({
     ...local,
     unlocked,
+    owned,
+    coinClaims,
+    solvedMax: Math.max(local.solvedMax ?? 0, r.solvedMax ?? 0),
     onlineStats: { w: Math.max(lo.w, ro.w), d: Math.max(lo.d, ro.d), l: Math.max(lo.l, ro.l) },
     name: local.name || r.name || '',
     onboarded: local.onboarded || !!r.onboarded,

@@ -2,6 +2,8 @@
 // Grade em meia unidade do Clawd (28 de largura): x/y são a posição do canto, em meias unidades.
 // Paleta 'BODY' = a cor do Clawd. f: desenha por cima dos olhos. fr: camada extra por cima dos olhos.
 // h: esconde o corpo e os braços (o acessório é o corpo). ey: desloca os olhos, em unidades.
+import { SHOP_SKINS, type ShopSkinId } from './skins-shop';
+
 export interface SkinLayer { readonly x: number; readonly y: number; readonly r: readonly string[] }
 export interface Skin2 extends SkinLayer { readonly id: string; readonly n: string; readonly p: Readonly<Record<string, string>>; readonly f?: 1; readonly fr?: SkinLayer; readonly h?: 1; readonly ey?: number }
 export const SKINS2 = [
@@ -1290,5 +1292,6 @@ export const SKINS2 = [
       '.bbbbbbbbbbbbbbbbb...........',
     ] },
 ] as const satisfies readonly Skin2[];
-export type Skin2Id = (typeof SKINS2)[number]['id'];
-export const SKIN2: Record<string, Skin2 | undefined> = Object.fromEntries(SKINS2.map((s) => [s.id, s]));
+export type Skin2Id = (typeof SKINS2)[number]['id'] | ShopSkinId;
+/** Todas as skins desenhadas em meia unidade: a coleção nova e as da lojinha. */
+export const SKIN2: Record<string, Skin2 | undefined> = Object.fromEntries([...SKINS2, ...SHOP_SKINS].map((s) => [s.id, s]));

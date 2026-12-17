@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { shownBoard } from '../data/shop';
 import { Chess } from 'chess.js';
 import { pieceSvg } from './pieces';
 import { FILES, looseChess, sqToXY, xyToSq } from '../chess/util';
@@ -74,7 +75,7 @@ const dist = (a: string, b: string) => { const [ax, ay] = sqToXY(a); const [bx, 
 
 export function Board(props: BoardProps) {
   const { fen, orientation = 'w', movable = 'none', onMove, lastMove, arrows, marks, stars, badges, loose, dim, pulse, fallen } = props;
-  const st = useStore().settings;
+  const S = useStore(), st = S.settings;
   const ref = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
@@ -358,7 +359,7 @@ export function Board(props: BoardProps) {
   return (
     <div
       ref={ref}
-      class={`board theme-${st.board}${dim ? ' dim' : ''}${movable !== 'none' ? ' interactive' : ''}${drawBus.pen ? ' pen' : ''}`}
+      class={`board theme-${shownBoard(S)}${dim ? ' dim' : ''}${movable !== 'none' ? ' interactive' : ''}${drawBus.pen ? ' pen' : ''}`}
       style={{ '--anim': `${st.anim}ms` } as any}
       onPointerDown={onDown as any}
       onPointerMove={onMovePtr as any}

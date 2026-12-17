@@ -162,11 +162,78 @@ export const SOUNDS: Record<string, { dur: number; peak: number; draw: Draw }> =
     { t: 0, dur: 0.22, f: nt(52), f1: nt(43), wave: 'sq12', amp: 0.6, d: 0.2, s: 0.4, r: 0.06 },
     { t: 0, dur: 0.05, f: 1800, wave: 'noise', amp: 0.15, d: 0.03 },
   ], 3000) },
+  // moedas: a moedinha clássica, mais alta e com um brilho no fim
+  coin: { dur: 0.5, peak: 0.34, draw: (b, sr) => chip(b, sr, [
+    { t: 0, dur: 0.05, f: nt(83), wave: 'sq25', amp: 0.5, r: 0.005 },
+    { t: 0.05, dur: 0.2, f: nt(88), wave: 'sq25', amp: 0.5, d: 0.12, r: 0.1 },
+    { t: 0.12, dur: 0.12, f: nt(100), wave: 'sq12', amp: 0.14, d: 0.06, r: 0.06 },
+  ]) },
   // o "tique" do tutor quando começa a falar (não mudou)
   blip: { dur: 0.08, peak: 0.12, draw: (b, sr) => mode(b, sr, 0, 1600, 0.012, 1) },
   star: { dur: 0.5, peak: 0.3, draw: (b, sr) => chip(b, sr, [0, 0.18].flatMap((t0, e) =>
     [nt(88), nt(92), nt(95), nt(100)].map((f, i) => ({ t: t0 + i * 0.045, dur: 0.05, f, wave: 'sq12' as Wave, amp: e ? 0.18 : 0.5, d: 0.05, r: 0.03 })))) },
 };
+
+// ------------------------------------------------------------ pacotes de som das peças (lojinha)
+
+/** bolha: senoide que sobe de tom e some ("ploc") */
+function bubble(b: Float32Array, sr: number, t0: number, f: number, amp = 1, dur = 0.06) {
+  const s0 = Math.floor(t0 * sr), n = Math.min(b.length - s0, Math.floor(dur * 2 * sr));
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    ph += (f * (1 + 1.4 * Math.min(1, t / dur))) / sr;
+    b[s0 + i] += amp * Math.sin(2 * Math.PI * ph) * Math.min(1, i / (0.002 * sr)) * Math.exp(-t / (dur * 0.45));
+  }
+}
+
+/** sininho de cristal: parciais inarmônicos que somem devagar */
+function bell(b: Float32Array, sr: number, t0: number, f: number, amp = 1) {
+  mode(b, sr, t0, f, 0.22, 0.6 * amp);
+  mode(b, sr, t0, f * 2.76, 0.1, 0.3 * amp);
+  mode(b, sr, t0, f * 5.4, 0.045, 0.16 * amp);
+  click(b, sr, t0, 0.003, 0.15 * amp, 0.9);
+}
+
+/** pedra: batida grave e um estalo seco */
+function stone(b: Float32Array, sr: number, t0: number, pitch = 1, amp = 1) {
+  mode(b, sr, t0, 95 * pitch, 0.045, 0.7 * amp);
+  mode(b, sr, t0, 260 * pitch, 0.02, 0.35 * amp);
+  click(b, sr, t0, 0.012, 0.9 * amp, 0.85);
+}
+
+const blip = (f: number, amp = 0.5): Tone => ({ t: 0, dur: 0.035, f, wave: 'sq25', amp, d: 0.03, r: 0.02 });
+
+/** Os sons das peças de cada pacote: `nome@pacote`. Os outros sons (xeque, fim...) não mudam. */
+export const PACK_SOUNDS: Record<string, { dur: number; peak: number; draw: Draw }> = {
+  'moveSelf@chip': { dur: 0.12, peak: 0.42, draw: (b, sr) => chip(b, sr, [blip(nt(76)), { ...blip(nt(83), 0.4), t: 0.035 }]) },
+  'moveOpp@chip': { dur: 0.12, peak: 0.36, draw: (b, sr) => chip(b, sr, [blip(nt(71)), { ...blip(nt(76), 0.4), t: 0.035 }]) },
+  'capture@chip': { dur: 0.2, peak: 0.5, draw: (b, sr) => chip(b, sr, [
+    { t: 0, dur: 0.08, f: 3000, f1: 500, wave: 'noise', amp: 0.45, d: 0.05 },
+    { t: 0, dur: 0.1, f: nt(79), f1: nt(64), steps: 4, wave: 'sq50', amp: 0.4, d: 0.07, r: 0.03 },
+  ]) },
+  'castle@chip': { dur: 0.25, peak: 0.42, draw: (b, sr) => chip(b, sr, [blip(nt(72)), { ...blip(nt(79)), t: 0.1 }]) },
+  'premove@chip': { dur: 0.08, peak: 0.25, draw: (b, sr) => chip(b, sr, [blip(nt(88), 0.4)]) },
+
+  'moveSelf@bolha': { dur: 0.16, peak: 0.6, draw: (b, sr) => bubble(b, sr, 0, 420) },
+  'moveOpp@bolha': { dur: 0.16, peak: 0.5, draw: (b, sr) => bubble(b, sr, 0, 330) },
+  'capture@bolha': { dur: 0.22, peak: 0.7, draw: (b, sr) => { bubble(b, sr, 0, 520, 0.8, 0.04); bubble(b, sr, 0.05, 300, 1, 0.07); } },
+  'castle@bolha': { dur: 0.28, peak: 0.6, draw: (b, sr) => { bubble(b, sr, 0, 380); bubble(b, sr, 0.11, 470); } },
+  'premove@bolha': { dur: 0.1, peak: 0.3, draw: (b, sr) => bubble(b, sr, 0, 700, 1, 0.03) },
+
+  'moveSelf@vidro': { dur: 0.8, peak: 0.4, draw: (b, sr) => bell(b, sr, 0, 1320) },
+  'moveOpp@vidro': { dur: 0.8, peak: 0.34, draw: (b, sr) => bell(b, sr, 0, 1047) },
+  'capture@vidro': { dur: 0.9, peak: 0.48, draw: (b, sr) => { bell(b, sr, 0, 1568, 0.8); bell(b, sr, 0.05, 988); } },
+  'castle@vidro': { dur: 0.95, peak: 0.42, draw: (b, sr) => { bell(b, sr, 0, 1175); bell(b, sr, 0.12, 1480); } },
+  'premove@vidro': { dur: 0.5, peak: 0.22, draw: (b, sr) => bell(b, sr, 0, 1760, 0.6) },
+
+  'moveSelf@pedra': { dur: 0.3, peak: 0.8, draw: (b, sr) => stone(b, sr, 0, 1) },
+  'moveOpp@pedra': { dur: 0.3, peak: 0.66, draw: (b, sr) => stone(b, sr, 0, 0.85, 0.9) },
+  'capture@pedra': { dur: 0.35, peak: 0.95, draw: (b, sr) => { click(b, sr, 0, 0.015, 0.8, 0.95); stone(b, sr, 0.03, 0.9, 1.1); } },
+  'castle@pedra': { dur: 0.45, peak: 0.8, draw: (b, sr) => { stone(b, sr, 0, 1); stone(b, sr, 0.13, 0.88, 0.9); } },
+  'premove@pedra': { dur: 0.15, peak: 0.35, draw: (b, sr) => stone(b, sr, 0, 1.6, 0.6) },
+};
+Object.assign(SOUNDS, PACK_SOUNDS);
 
 /** Calcula as amostras de um som (normalizadas no pico do som). */
 export function renderSound(name: string, sr: number, set = SOUNDS): Float32Array {

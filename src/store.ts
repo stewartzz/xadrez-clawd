@@ -4,7 +4,7 @@ import type { Accessory } from './data/bots';
 import type { PersonaId, SavedSkin } from './tutor/persona';
 
 export type ThemeName = 'light' | 'dark' | 'auto';
-export type BoardTheme = 'claude' | 'kraft' | 'oliva' | 'ardosia' | 'papel';
+export type BoardTheme = 'claude' | 'kraft' | 'oliva' | 'ardosia' | 'papel' | 'menta' | 'rosa' | 'oceano' | 'madeira' | 'noite' | 'neon';
 
 export interface Settings {
   theme: ThemeName;
@@ -20,6 +20,10 @@ export interface Settings {
   typeTicks?: 'word' | 'letter' | 'off';
   /** cor das setas que o jogador desenha (botão direito / caneta) */
   arrowColor?: 'gold' | 'olive' | 'red' | 'sky';
+  /** da lojinha: som das peças, comemoração do Clawd e efeito de vitória (sem valor = o padrão) */
+  soundPack?: string;
+  emote?: string;
+  winFx?: string;
   /** a peça arrastada balança pendurada no dedo/mouse (padrão: sim) */
   sway?: boolean;
   /** lances escritos por extenso nas falas do Clawd ("cavalo para f3") em vez da notação ("Cf3") */
@@ -131,6 +135,12 @@ export interface State {
   onlineStats?: { w: number; d: number; l: number };
   /** skins da coleção nova já conquistadas: id → quando */
   unlocked?: Record<string, number>;
+  /** itens comprados na lojinha: id → quando e por quantas moedas */
+  owned?: Record<string, { t: number; c: number }>;
+  /** moedas ganhas fora das contas automáticas (presentes, Jornada, missões): id → moedas */
+  coinClaims?: Record<string, number>;
+  /** maior número de puzzles resolvidos já visto (o histórico guarda só os últimos 3000) */
+  solvedMax?: number;
   /** quando este save foi gravado pela última vez (para a sincronização) */
   savedAt?: number;
 }
@@ -240,9 +250,14 @@ const changeSubs = new Set<() => void>();
 /** Avisa a cada mudança feita pelo jogo (não pelas que vêm da nuvem). */
 export function onChange(f: () => void) { changeSubs.add(f); return () => { changeSubs.delete(f); }; }
 
+const replaceSubs = new Set<() => void>();
+/** Avisa quando o estado inteiro é trocado (save da nuvem). */
+export function onReplace(f: () => void) { replaceSubs.add(f); return () => { replaceSubs.delete(f); }; }
+
 /** Troca o estado inteiro (save que veio da nuvem já junto com o local). */
 export function replaceState(next: State) {
   state = next;
+  replaceSubs.forEach((f) => f());
   clearTimeout(saveTimer);
   save(true);
   subs.forEach((f) => f());
@@ -262,7 +277,12 @@ export function save(quiet = false) {
   try {
     // não deixa o armazenamento crescer sem limite
     recycle(state);
-    if (state.puzzleHistory.length > 3000) state.puzzleHistory = state.puzzleHistory.slice(-3000);
+    if (state.puzzleHistory.length > 3000) {
+      // as moedas contam os puzzles resolvidos: guarda o total antes de cortar o histórico
+      const ok = state.puzzleHistory.reduce((n, p) => n + (p.ok ? 1 : 0), 0);
+      state.solvedMax = Math.max(state.solvedMax ?? 0, ok);
+      state.puzzleHistory = state.puzzleHistory.slice(-3000);
+    }
     if (!quiet) state.savedAt = Date.now();
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch (e) {

@@ -7,6 +7,8 @@ import { Board, DrawTools } from '../ui/Board';
 import { Tutor, appendMsg, type TutorMsg } from '../ui/Tutor';
 import { Clawd } from '../ui/pixel';
 import { SKINS2 } from '../ui/skins2';
+import { SHOP_SKINS } from '../ui/skins-shop';
+import { ITEM } from '../data/shop';
 import { UNLOCKS, RARITY, isUnlocked, reqText, shownAcc } from '../data/unlocks';
 import { Captured, Icon, Modal, MoveList, Seg, Switch, go, fmtClock, toast, useInterval, timeAgo } from '../ui/common';
 import { capturedPieces, moveText, playUci } from '../chess/util';
@@ -85,6 +87,20 @@ export function LookPicker({ label = 'Seu nome na partida' }: { label?: string }
               <button key={k.id} class={`acc-btn rar${got ? '' : ' locked'}${o.acc === k.id ? ' on' : ''}`} style={{ '--rar': RARITY[u?.r ?? 'comum'].color }}
                 title={got ? k.n : `${k.n} · 🔒 ${u ? reqText(u) : ''}`} aria-label={got ? k.n : `${k.n}, bloqueada`}
                 onClick={() => (got ? update((st) => { st.online.acc = k.id; }) : toast(`🔒 ${k.n}: ${u ? reqText(u) : 'bloqueada'}`))}>
+                <Clawd color={o.color} acc={k.id} fit />
+                {!got && <i class="lock-ico" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+        <div class="skin-group">Da lojinha · {SHOP_SKINS.filter((k) => isUnlocked(k.id, s)).length}/{SHOP_SKINS.length} · <a href="#/loja/skin">ver loja</a></div>
+        <div class="acc-row">
+          {SHOP_SKINS.map((k) => {
+            const it = ITEM[`skin:${k.id}`], got = isUnlocked(k.id, s);
+            return (
+              <button key={k.id} class={`acc-btn rar${got ? '' : ' locked'}${o.acc === k.id ? ' on' : ''}`} style={{ '--rar': RARITY[it?.r ?? 'comum'].color }}
+                title={got ? k.n : `${k.n} · 🪙 ${it?.price} na lojinha`} aria-label={got ? k.n : `${k.n}, na lojinha`}
+                onClick={() => (got ? update((st) => { st.online.acc = k.id; }) : go('loja/skin'))}>
                 <Clawd color={o.color} acc={k.id} fit />
                 {!got && <i class="lock-ico" aria-hidden="true" />}
               </button>
