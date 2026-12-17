@@ -16,7 +16,7 @@ export interface ShopItem { id: string; kind: ItemKind; key: string; n: string; 
 export const KINDS: { k: ItemKind; n: string; d: string }[] = [
   { k: 'skin', n: 'Skins', d: 'chapéus e enfeites para o seu Clawd' },
   { k: 'board', n: 'Tabuleiros', d: 'cores novas para as casas' },
-  { k: 'sound', n: 'Sons', d: 'o barulho das peças no tabuleiro' },
+  { k: 'sound', n: 'Sons', d: 'o barulho das peças e o som do xeque' },
   { k: 'check', n: 'Xeque', d: 'o som do xeque e do xeque-mate' },
   { k: 'emote', n: 'Comemorações', d: 'o que o Clawd faz quando você vence' },
   { k: 'fx', n: 'Efeitos', d: 'a festa na tela de vitória' },

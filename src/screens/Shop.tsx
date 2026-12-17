@@ -61,19 +61,18 @@ const defaultInUse = (k: ItemKind, s: State) =>
 
 export function Shop({ kind: k }: { kind?: string }) {
   const s = useStore();
-  const kind: ItemKind = (KINDS.find((x) => x.k === k)?.k) ?? 'skin';
+  // o xeque fica dentro de "Sons", numa seção separada (o link antigo loja/check cai lá)
+  const kind: ItemKind = k === 'check' ? 'sound' : (KINDS.find((x) => x.k === k)?.k) ?? 'skin';
   const [confirm, setConfirm] = useState<ShopItem | null>(null);
   const [how, setHow] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
   const bal = coinBalance(s);
   const look = tutorLook();
-  const items = ITEMS.filter((i) => i.kind === kind);
-
-  const audible = kind === 'sound' || kind === 'check';
-  const hear = (key: string | undefined) => {
+  const hear = (kind: ItemKind, key: string | undefined) => {
     if (kind === 'check') previewCheck(key); else previewPack(key);
-    setPlaying(key ?? '');
-    setTimeout(() => setPlaying((p) => (p === (key ?? '') ? null : p)), 1700);
+    const tag = `${kind}:${key ?? ''}`;
+    setPlaying(tag);
+    setTimeout(() => setPlaying((p) => (p === tag ? null : p)), 1700);
   };
   const doBuy = (it: ShopItem) => {
     const r = buy(it.id);
@@ -81,6 +80,47 @@ export function Shop({ kind: k }: { kind?: string }) {
     if (r === 'ok') { sfx.coin(); toast(`${it.n}: comprado e já em uso!`); }
     else if (r === 'poor') toast('Moedas insuficientes.');
   };
+
+  function grid(kind: ItemKind) {
+    const items = ITEMS.filter((i) => i.kind === kind);
+    const audible = kind === 'sound' || kind === 'check';
+    return (
+      <div class={`shop-grid k-${kind}`}>
+        {DEFAULTS[kind] && (
+          <div class="shop-item free">
+            <button class="si-prev" onClick={() => audible && hear(kind, undefined)} aria-label={audible ? 'Ouvir' : DEFAULTS[kind]!.n} tabIndex={audible ? 0 : -1}>
+              <Preview it={{ kind, key: kind === 'board' ? 'claude' : '' }} s={s} playing={playing === `${kind}:`} />
+              {audible && <span class="si-play">▶ ouvir</span>}
+            </button>
+            <div class="si-name"><b>{DEFAULTS[kind]!.n}</b><small>grátis · {DEFAULTS[kind]!.d}</small></div>
+            {defaultInUse(kind, s)
+              ? <span class="si-btn using">✓ em uso</span>
+              : <button class="si-btn use" onClick={() => unequip(kind)}>Usar</button>}
+          </div>
+        )}
+        {items.map((it, i) => {
+          const own = isOwned(it.id, s), using = own && inUse(it, s), rar = RARITY[it.r];
+          const short = it.price - bal;
+          const head = kind === 'skin' && (i === 0 || it.cl !== items[i - 1].cl)
+            ? <h3 key={`h-${i}`} class="shop-sub">{it.cl ? 'Clássicas' : 'Novas, desenhadas à mão'}</h3> : null;
+          return [head, (
+            <div key={it.id} class={`shop-item r-${it.r}${own ? ' own' : ''}`} style={{ '--rar': rar.color }}>
+              <button class="si-prev" onClick={() => (audible ? hear(kind, it.key) : !own && setConfirm(it))} aria-label={audible ? `Ouvir ${it.n}` : it.n}>
+                <Preview it={it} s={s} playing={playing === `${kind}:${it.key}`} />
+                {audible && <span class="si-play">▶ ouvir</span>}
+              </button>
+              <div class="si-name"><b>{it.n}</b><small><span style={{ color: rar.color }}>{rar.name}</span>{it.d ? ` · ${it.d}` : ''}</small></div>
+              {using ? <span class="si-btn using">✓ em uso</span>
+                : own ? <button class="si-btn use" onClick={() => equip(it.id)}>Usar</button>
+                : <button class={`si-btn buy${short > 0 ? ' poor' : ''}`} onClick={() => setConfirm(it)} title={short > 0 ? `Faltam ${short} moedas` : undefined}>
+                    <CoinIcon /><b class="mono">{it.price}</b>
+                  </button>}
+            </div>
+          )];
+        })}
+      </div>
+    );
+  }
 
   return (
     <div class="shop">
@@ -104,8 +144,8 @@ export function Shop({ kind: k }: { kind?: string }) {
       {how && <HowToEarn s={s} />}
 
       <nav class="play-tabs shop-tabs" aria-label="Categorias">
-        {KINDS.map((c) => {
-          const all = ITEMS.filter((i) => i.kind === c.k);
+        {KINDS.filter((c) => c.k !== 'check').map((c) => {
+          const all = ITEMS.filter((i) => i.kind === c.k || (c.k === 'sound' && i.kind === 'check'));
           const got = all.filter((i) => isOwned(i.id, s)).length;
           return (
             <a key={c.k} href={`#/loja/${c.k}`} class={c.k === kind ? 'on' : ''}>
@@ -116,40 +156,15 @@ export function Shop({ kind: k }: { kind?: string }) {
       </nav>
       <p class="muted small" style={{ margin: '10px 2px 14px' }}>{KINDS.find((x) => x.k === kind)?.d}</p>
 
-      <div class={`shop-grid k-${kind}`}>
-        {DEFAULTS[kind] && (
-          <div class="shop-item free">
-            <button class="si-prev" onClick={() => audible && hear(undefined)} aria-label={audible ? 'Ouvir' : DEFAULTS[kind]!.n} tabIndex={audible ? 0 : -1}>
-              <Preview it={{ kind, key: kind === 'board' ? 'claude' : '' }} s={s} playing={playing === ''} />
-              {audible && <span class="si-play">▶ ouvir</span>}
-            </button>
-            <div class="si-name"><b>{DEFAULTS[kind]!.n}</b><small>grátis · {DEFAULTS[kind]!.d}</small></div>
-            {defaultInUse(kind, s)
-              ? <span class="si-btn using">✓ em uso</span>
-              : <button class="si-btn use" onClick={() => unequip(kind)}>Usar</button>}
-          </div>
-        )}
-        {items.map((it, i) => {
-          const own = isOwned(it.id, s), using = own && inUse(it, s), rar = RARITY[it.r];
-          const short = it.price - bal;
-          const head = kind === 'skin' && (i === 0 || it.cl !== items[i - 1].cl)
-            ? <h3 key={`h-${i}`} class="shop-sub">{it.cl ? 'Clássicas' : 'Novas, desenhadas à mão'}</h3> : null;
-          return [head, (
-            <div key={it.id} class={`shop-item r-${it.r}${own ? ' own' : ''}`} style={{ '--rar': rar.color }}>
-              <button class="si-prev" onClick={() => (audible ? hear(it.key) : !own && setConfirm(it))} aria-label={audible ? `Ouvir ${it.n}` : it.n}>
-                <Preview it={it} s={s} playing={playing === it.key} />
-                {audible && <span class="si-play">▶ ouvir</span>}
-              </button>
-              <div class="si-name"><b>{it.n}</b><small><span style={{ color: rar.color }}>{rar.name}</span>{it.d ? ` · ${it.d}` : ''}</small></div>
-              {using ? <span class="si-btn using">✓ em uso</span>
-                : own ? <button class="si-btn use" onClick={() => equip(it.id)}>Usar</button>
-                : <button class={`si-btn buy${short > 0 ? ' poor' : ''}`} onClick={() => setConfirm(it)} title={short > 0 ? `Faltam ${short} moedas` : undefined}>
-                    <CoinIcon /><b class="mono">{it.price}</b>
-                  </button>}
-            </div>
-          )];
-        })}
-      </div>
+      {kind === 'sound' ? (
+        <>
+          <h3 class="shop-sub">Som das peças</h3>
+          {grid('sound')}
+          <h3 class="shop-sub" id="xeque">Xeque e xeque-mate</h3>
+          <p class="muted small" style={{ margin: '-4px 2px 12px' }}>{KINDS.find((x) => x.k === 'check')?.d}</p>
+          {grid('check')}
+        </>
+      ) : grid(kind)}
 
       {confirm && (
         <Modal onClose={() => setConfirm(null)}>

@@ -1528,3 +1528,4 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 @keyframes wm-hint { 50% { transform: translate(-50%, -3px); } }
 .wm-center { position: absolute; right: 10px; bottom: 10px; z-index: 5; }
 @media (prefers-reduced-motion: reduce) { .wm-frame-b, .wm-arrow, .wm-hint { animation: none; } }
+.shop > .shop-sub { margin: 20px 2px 10px; }
