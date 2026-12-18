@@ -29,12 +29,6 @@ export function useEmote(onLaunch?: (a: ClawdAnim) => void): [ClawdAnim | null, 
   return [cur, launch];
 }
 
-/** O Clawd grandão que salta da barra do jogador enquanto a animação toca (dá pra ver de longe). */
-export function EmotePop({ anim, color, acc, down = false }: { anim: ClawdAnim | null | undefined; color?: string; acc?: any; down?: boolean }) {
-  if (!anim) return null;
-  return <span class={`emote-pop${down ? ' down' : ''}`} aria-hidden="true"><Clawd color={color} acc={acc} mood="idle" fit="auto" anim={anim} /></span>;
-}
-
 /** A roleta em si: 6 fatias em volta, a escolhida no meio. 1–6 no teclado, Esc fecha. */
 export function EmoteWheel({ onPick, onClose }: { onPick: (w: WheelEmote) => void; onClose: () => void }) {
   const s = useStore();

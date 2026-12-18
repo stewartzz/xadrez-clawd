@@ -15,7 +15,7 @@ import { hangingPieces, moveFacts, nullMoveFen } from '../tutor/tactics';
 import { finishGame, userScore, type Result } from '../chess/session';
 import { openingName } from '../data/openings';
 import { moveSound, sfx, skinSound } from '../ui/sound';
-import { EmoteWheel, EmotePop, useEmote } from '../ui/EmoteWheel';
+import { EmoteWheel, useEmote } from '../ui/EmoteWheel';
 import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 import { say as voice, persona, mistakeLine } from '../tutor/persona';
 import { clockLabel } from '../data/clocks';
@@ -448,7 +448,6 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         {who === 'bot' ? <div class="avatar"><Clawd color={bot.color} acc={bot.acc} face={bot.face} mood={thinking ? 'think' : 'idle'} /></div>
           : <button type="button" class={`avatar me-tap${emo ? ' emoting' : ''}`} onClick={() => setWheel(true)} title="Emotes: toque no seu Clawd" aria-label="Abrir os emotes">
               <Clawd color={S.online.color} acc={shownAcc(S.online.acc, S)} mood="idle" anim={myAnim} fit="auto" />
-              <EmotePop anim={emo} color={S.online.color} acc={shownAcc(S.online.acc, S)} down={top} />
             </button>}
         <div class="grow">
           <div class="pname">{who === 'bot' ? bot.name : st.name || 'Você'}<small>{who === 'bot' ? bot.elo : st.rating}</small>{who === 'bot' && thinking && <span class="thinking"><i /><i /><i /></span>}</div>

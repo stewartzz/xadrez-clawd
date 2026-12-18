@@ -1710,6 +1710,7 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .player-bar .avatar.me-tap::after { content: ''; position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--clay) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M3 0h1v2H3zM2 2h3v1H2zM0 3h7v1H0zM2 4h3v1H2zM3 5h1v2H3z'/%3E%3C/svg%3E") center / 9px no-repeat; box-shadow: 0 0 0 2px var(--bg); }
 .player-bar .avatar.me-tap:hover { border-color: var(--clay); }
 .player-bar .avatar.emoting { overflow: visible; z-index: 5; }
+.player-bar:has(.avatar.emoting) { position: relative; z-index: 6; }
 /* "Seu Clawd": quais animações vão na roleta */
 .wheel-pick { display: flex; gap: 16px; align-items: flex-start; margin-top: 12px; }
 .wp-me { width: 84px; flex: none; border: 0; background: color-mix(in oklab, var(--line) 55%, transparent); border-radius: 16px; padding: 8px 8px 4px; cursor: pointer; display: grid; gap: 2px; justify-items: center; font: inherit; color: inherit; }
@@ -1734,16 +1735,6 @@ button.look-preview { border: 0; cursor: pointer; font: inherit; }
 .wheel-now-list i { font-style: normal; font-family: var(--mono); font-size: 10px; color: var(--muted); margin-right: 4px; }
 .wheel-now small { flex-basis: 100%; }
 .si-btn.using { cursor: pointer; }
-/* o Clawd grandão da roleta, saltando da barra do jogador por cima do tabuleiro */
-.emote-pop { position: absolute; left: -6px; bottom: calc(100% + 6px); width: 118px; height: 118px; z-index: 20; pointer-events: none; padding: 22px 14px 6px;
-  background: var(--card); border-radius: 18px; box-shadow: 0 0 0 3px var(--term), 4px 4px 0 3px rgba(0,0,0,.2);
-  animation: emote-pop 2.9s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: 20px 100%; }
-.emote-pop .clawd, .player-bar .avatar .emote-pop .clawd { width: 100%; height: 100%; }
-.emote-pop::after { content: ''; position: absolute; left: 20px; bottom: -9px; border: 6px solid transparent; border-top-color: var(--term); border-bottom: 0; }
-.emote-pop.down { bottom: auto; top: calc(100% + 6px); transform-origin: 20px 0; }
-.emote-pop.down::after { bottom: auto; top: -9px; border: 6px solid transparent; border-bottom-color: var(--term); border-top: 0; }
-@keyframes emote-pop { 0% { transform: scale(.3); opacity: 0; } 8% { transform: scale(1); opacity: 1; } 88% { transform: scale(1); opacity: 1; } 100% { transform: scale(.8); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .emote-pop { animation: none; } }
 .k-wheel .si-prev .emote { margin-top: 20px; }
 .buy-prev.k-wheel .emote { margin-top: 24px; }
 .home-me { width: 40px; height: 40px; border: 1px solid var(--line); background: var(--card); }

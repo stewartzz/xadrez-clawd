@@ -16,7 +16,7 @@ import { Captured, Icon, Modal, MoveList, Seg, Switch, go, fmtClock, toast, useI
 import { capturedPieces, moveText, playUci } from '../chess/util';
 import { userScore, recordOnlineGame, type Result } from '../chess/session';
 import { moveSound, sfx, emoteSound, skinSound, skinHasSound } from '../ui/sound';
-import { EmoteWheel, EmotePop, EMOTE_MS, useEmote } from '../ui/EmoteWheel';
+import { EmoteWheel, EMOTE_MS, useEmote } from '../ui/EmoteWheel';
 import type { ClawdAnim } from '../ui/pixel';
 import { Voice } from '../online/voice';
 import { VoiceBar, voiceVolume } from '../ui/VoiceBar';
@@ -651,10 +651,9 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
           const em = mine ? emo : oppEmo && p?.id === oppEmo.id ? oppEmo.a : null;
           const av = <Clawd color={p?.look.color} acc={p?.look.acc} mood={res ? 'idle' : game.turn === color ? 'think' : 'idle'} fit="auto"
             anim={em ?? (!res && ((isOpp && !snap.oppOnline) || (idleTurn && game.turn === color)) ? 'asleep' : greeting && p?.id === snap.me.id ? 'greet' : undefined)} />;
-          const pop = <EmotePop anim={em} color={p?.look.color} acc={p?.look.acc} down={top} />;
           return mine
-            ? <button type="button" class={`avatar me-tap${em ? ' emoting' : ''}`} onClick={() => setWheel(true)} title="Emotes (o adversário vê)" aria-label="Abrir os emotes">{av}{pop}</button>
-            : <div class={`avatar${em ? ' emoting' : ''}`} style={{ position: 'relative' }}>{av}{pop}</div>;
+            ? <button type="button" class={`avatar me-tap${em ? ' emoting' : ''}`} onClick={() => setWheel(true)} title="Emotes (o adversário vê)" aria-label="Abrir os emotes">{av}</button>
+            : <div class={`avatar${em ? ' emoting' : ''}`} style={{ position: 'relative' }}>{av}</div>;
         })()}
         <div class="grow">
           <div class="pname">
