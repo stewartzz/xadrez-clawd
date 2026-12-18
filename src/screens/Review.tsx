@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
-import { useStore, update, newId, type GameRecord } from '../store';
+import { useStore, update, newId, today, type GameRecord } from '../store';
 import { opponentOf } from '../chess/session';
 import { Board, DrawTools, type Arrow, type Badge } from '../ui/Board';
 import { Tutor, type TutorMsg } from '../ui/Tutor';
@@ -60,7 +60,11 @@ function ReviewInner({ rec, startPly, ext }: { rec: GameRecord; startPly: number
       // salva a análise e coleta seus erros para treinar depois (partida de outra pessoa: só mostra)
       if (!ext) update((st) => {
         const g = st.games.find((x) => x.id === rec.id);
-        if (g) { g.review = r.cache; g.accuracy = r.accuracy[rec.color]; }
+        if (g) {
+          // primeira análise desta partida: conta para o Treino do dia
+          if (!g.review) { const a = (st.activity[today()] ??= { puzzles: 0, games: 0, lessons: 0 }); a.analyses = (a.analyses ?? 0) + 1; }
+          g.review = r.cache; g.accuracy = r.accuracy[rec.color];
+        }
         for (const m of r.moves) {
           if (m.color !== rec.color || !(m.cls === 'blunder' || m.cls === 'mistake' || m.cls === 'miss') || !m.before.best) continue;
           if (st.mistakes.some((x) => x.gameId === rec.id && x.ply === m.ply)) continue;

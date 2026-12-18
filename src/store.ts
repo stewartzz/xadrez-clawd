@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import type { DailyPlan } from './data/daily';
 import type { Notation } from './chess/util';
 import type { Accessory } from './data/bots';
 import type { PersonaId, SavedSkin } from './tutor/persona';
@@ -118,7 +119,9 @@ export interface OnlineProfile {
   private?: boolean;
 }
 
-export interface PuzzleAttempt { id: string; ok: boolean; rating: number; date: number; /** seu rating de puzzles depois da tentativa */ my?: number; hint?: boolean }
+export interface PuzzleAttempt { id: string; ok: boolean; rating: number; date: number; /** seu rating de puzzles depois da tentativa */ my?: number; hint?: boolean; /** temas táticos do puzzle (para o Treino do dia achar onde você erra) */ th?: string[] }
+/** O que você fez num dia (para a sequência e as missões do Treino do dia). */
+export interface DayActivity { puzzles: number; games: number; lessons: number; reviews?: number; analyses?: number; stars?: number }
 
 export interface State {
   v: 1;
@@ -133,7 +136,7 @@ export interface State {
   current: CurrentGame | null;
   botStats: Record<string, { w: number; d: number; l: number }>;
   lessons: Record<string, number>; // id → estrelas (1..3)
-  activity: Record<string, { puzzles: number; games: number; lessons: number }>; // por dia (AAAA-MM-DD)
+  activity: Record<string, DayActivity>; // por dia (AAAA-MM-DD)
   mistakes: MistakeCard[]; // posições dos seus erros para treinar
   settings: Settings;
   rushBest: number;
@@ -152,6 +155,8 @@ export interface State {
   solvedMax?: number;
   /** Jornada: fase → estrelas conquistadas (bits: 1 passou, 2 rápido, 4 sem capivarada) */
   journey?: Record<string, number>;
+  /** Treino do dia: as missões de hoje e o foco da semana */
+  daily?: DailyPlan;
   /** quando este save foi gravado pela última vez (para a sincronização) */
   savedAt?: number;
 }
@@ -326,11 +331,11 @@ export const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-export function bumpActivity(kind: 'puzzles' | 'games' | 'lessons', n = 1) {
+export function bumpActivity(kind: Exclude<keyof DayActivity, never>, n = 1) {
   update((s) => {
     const k = today();
     const a = (s.activity[k] ??= { puzzles: 0, games: 0, lessons: 0 });
-    a[kind] += n;
+    a[kind] = (a[kind] ?? 0) + n;
   });
 }
 /** Dias seguidos com alguma atividade (inclui hoje ou ontem). */

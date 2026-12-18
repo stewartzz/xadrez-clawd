@@ -4,7 +4,7 @@
 // e cada estrela nova vira moedas (via `coinClaims`, então nunca conta duas vezes).
 import { START_FEN } from '../chess/util';
 import { botById } from './bots';
-import { getState, update, type State } from '../store';
+import { getState, update, bumpActivity, type State } from '../store';
 import { claimCoins } from './shop';
 
 export type Goal = 'win' | 'promote' | 'survive';
@@ -186,7 +186,10 @@ export function awardStage(id: string, bits: number): { fresh: number; coins: nu
   const ch = CHAPTERS[st.ch - 1];
   let chapter: Chapter | null = null;
   if (!wasDone && chapterDone(getState(), st.ch) && claimCoins(`jc:${st.ch}`, ch.bonus)) { coins += ch.bonus; chapter = ch; }
-  return { fresh: bits & ~before, coins, chapter };
+  const fresh = bits & ~before;
+  const nStars = [1, 2, 4].filter((b) => fresh & b).length;
+  if (nStars) bumpActivity('stars', nStars); // conta para o Treino do dia
+  return { fresh, coins, chapter };
 }
 
 /** Começa (ou recomeça) uma fase. */

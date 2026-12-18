@@ -1545,3 +1545,54 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 @media (pointer: coarse) { .wm-pad { display: block; } }
 @media (prefers-reduced-motion: reduce) { .wm-frame-b, .wm-arrow, .wm-hint { animation: none; } }
 .shop > .shop-sub { margin: 20px 2px 10px; }
+
+/* ---------- Treino do dia ---------- */
+.td-card { margin: 18px 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.td-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 2px; }
+.td-title { color: inherit; text-decoration: none; display: flex; flex-direction: column; min-width: 180px; }
+.td-kick { font-family: var(--pixel2); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--clay); }
+.td-title b { font-size: 17px; }
+.td-streak { font-weight: 700; background: color-mix(in srgb, var(--clay) 14%, transparent); color: var(--clay); padding: 4px 10px; border-radius: 999px; }
+.td-m { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg2, rgba(0,0,0,.03)); border: 1px solid var(--line); }
+.td-m.compact { padding: 7px 10px; }
+.td-m.done:not(.got) { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 30%, transparent); }
+.td-m.got { opacity: .72; }
+.td-m.got .td-txt b { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--olive) 70%, transparent); }
+.td-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--card); color: var(--clay); box-shadow: 0 0 0 1px var(--line); }
+.td-m.got .td-ic { color: var(--olive); }
+.td-ic .icon { width: 18px; height: 18px; }
+.td-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.td-txt b { font-size: 15px; }
+.td-m.compact .td-txt b { font-size: 14px; }
+.td-txt small { color: var(--muted); font-size: 12.5px; }
+.td-bar { display: block; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 4px; }
+.td-bar i { display: block; height: 100%; background: var(--clay); border-radius: 99px; transition: width .4s; }
+.td-m.done .td-bar i { background: var(--gold); }
+.td-m.got .td-bar i { background: var(--olive); }
+.td-act { flex: none; }
+.td-act .btn .coin-ico { width: 14px; height: 14px; }
+.td-ok { font-size: 13px; color: var(--olive); font-weight: 700; }
+.td-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.td-bonus { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 2px dashed var(--line2, var(--line)); }
+.td-bonus.ready { border-style: solid; border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); animation: td-glow 1.6s ease-in-out infinite; }
+.td-bonus.got { border-style: solid; border-color: color-mix(in srgb, var(--olive) 60%, transparent); }
+.td-bonus .grow { display: flex; flex-direction: column; gap: 2px; }
+.td-bonus small { color: var(--muted); font-size: 12.5px; }
+.td-bonus .btn .coin-ico { width: 14px; height: 14px; }
+.td-chest { font-size: 26px; line-height: 1; }
+.td-bonus.ready .td-chest { animation: td-shake 1.2s steps(2) infinite; }
+@keyframes td-glow { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 25%, transparent); } }
+@keyframes td-shake { 50% { transform: rotate(-8deg); } }
+.td-week { display: flex; flex-direction: column; gap: 14px; }
+.td-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.td-day { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-radius: 10px; background: var(--bg2, rgba(0,0,0,.03)); border: 1px solid var(--line); }
+.td-day small { font-weight: 700; font-size: 12px; color: var(--muted); }
+.td-day span { font-weight: 700; font-size: 16px; font-family: var(--mono); }
+.td-day.ok { background: color-mix(in srgb, var(--olive) 18%, transparent); border-color: var(--olive); color: var(--olive); }
+.td-day.today { border-color: var(--clay); box-shadow: 0 0 0 2px color-mix(in srgb, var(--clay) 25%, transparent); }
+.td-day.miss { opacity: .45; }
+@media (max-width: 640px) {
+  .td-head .btn { width: 100%; justify-content: center; }
+  .td-txt small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .td-bonus.ready, .td-bonus.ready .td-chest { animation: none; } }

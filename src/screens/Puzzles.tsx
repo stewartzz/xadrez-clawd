@@ -88,11 +88,11 @@ function PuzzleTrainer({ all, theme }: { all: Puzzle[]; theme?: string }) {
       delta = g.r - st.puzzleRating;
       update((x) => {
         x.puzzleRating = g.r; x.puzzleRd = g.rd;
-        x.puzzleHistory.push({ id: pz.id, ok, rating: pz.rating, date: Date.now(), my: g.r });
+        x.puzzleHistory.push({ id: pz.id, ok, rating: pz.rating, date: Date.now(), my: g.r, th: pz.themes.filter((t) => THEME_MENU.includes(t)) });
         x.puzzleStreak = ok ? x.puzzleStreak + 1 : 0;
         x.puzzleBestStreak = Math.max(x.puzzleBestStreak, x.puzzleStreak);
       });
-    } else update((x) => { x.puzzleHistory.push({ id: pz.id, ok: false, rating: pz.rating, date: Date.now(), my: x.puzzleRating, hint: true }); });
+    } else update((x) => { x.puzzleHistory.push({ id: pz.id, ok: false, rating: pz.rating, date: Date.now(), my: x.puzzleRating, hint: true, th: pz.themes.filter((t) => THEME_MENU.includes(t)) }); });
     bumpActivity('puzzles');
     setRated({ ...rated, done: true, delta });
   }
@@ -283,6 +283,7 @@ function MistakeTrainer() {
       else { m.box = 0; m.due = Date.now() + 10 * 60e3; }
     });
     bumpActivity('puzzles');
+    bumpActivity('reviews');
   }
 
   async function onMove(uci: string) {

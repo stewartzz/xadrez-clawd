@@ -78,6 +78,8 @@ export function mergeSaves(local: State, remote: Partial<State> | null | undefin
     owned,
     coinClaims,
     journey,
+    // Treino do dia: fica o plano do dia mais recente
+    daily: !r.daily || (local.daily && local.daily.day >= r.daily.day) ? local.daily : r.daily,
     solvedMax: Math.max(local.solvedMax ?? 0, r.solvedMax ?? 0),
     onlineStats: { w: Math.max(lo.w, ro.w), d: Math.max(lo.d, ro.d), l: Math.max(lo.l, ro.l) },
     name: local.name || r.name || '',
@@ -93,7 +95,7 @@ export function mergeSaves(local: State, remote: Partial<State> | null | undefin
     current: newer === r ? r.current ?? null : local.current ?? null,
     botStats: maxRecord(local.botStats, r.botStats),
     lessons,
-    activity: maxRecord(local.activity, r.activity),
+    activity: maxRecord(local.activity as any, r.activity as any) as unknown as State["activity"],
     mistakes,
     // ajustes (tema, personalidade, skins...): os do aparelho usado por último
     settings: newer === r && r.settings ? { ...local.settings, ...r.settings } : local.settings,

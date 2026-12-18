@@ -1,5 +1,6 @@
 // Lojinha: gasta as moedas ganhas jogando em skins, tabuleiros, sons, comemorações e efeitos.
 import { useState } from 'preact/hooks';
+import { ALL_DONE_BONUS, WEEK_CHEST } from '../data/daily';
 import { useStore, type State } from '../store';
 import { go, toast, Modal } from '../ui/common';
 import { Clawd } from '../ui/pixel';
@@ -210,7 +211,9 @@ function HowToEarn({ s }: { s: State }) {
   ];
   const jr = Object.entries(s.coinClaims ?? {}).reduce((t, [k, n]) => t + (/^jc?:/.test(k) ? n || 0 : 0), 0);
   rows.splice(1, 0, ['Jornada', '20 a 200 por fase, +10 e +15 pelas outras estrelas, bônus por capítulo', jr]);
-  if (p.extra - jr) rows.push(['Outros prêmios', 'missões e presentes', p.extra - jr]);
+  const td = Object.entries(s.coinClaims ?? {}).reduce((t, [k, n]) => t + (/^td(all|w)?:/.test(k) ? n || 0 : 0), 0);
+  rows.splice(2, 0, ['Treino do dia', `10 a 15 por missão, +${ALL_DONE_BONUS} ao fechar as três, +${WEEK_CHEST} no baú da semana`, td]);
+  if (p.extra - jr - td) rows.push(['Outros prêmios', 'presentes', p.extra - jr - td]);
   return (
     <div class="card how-earn">
       <table>

@@ -12,6 +12,8 @@ import { opponentOf } from '../chess/session';
 import { OnlineBanner } from './Online';
 import { homeHello } from '../tutor/persona';
 import { CHAPTERS, STAGES, nextStage, totalStars } from '../data/journey';
+import { DailyCard, useDaily } from './Daily';
+import { isDone, missionText } from '../data/daily';
 
 export function Home() {
   const s = useStore();
@@ -21,6 +23,7 @@ export function Home() {
   const todayAct = s.activity[today()] ?? { puzzles: 0, games: 0, lessons: 0 };
   const challenge = useMemo(() => BOTS.find((b) => b.elo >= s.rating - 120 && !(s.botStats[b.id]?.w > 0)) ?? BOTS[BOTS.length - 1], [s.rating, s.botStats]);
   const due = s.mistakes.filter((m) => m.due <= Date.now()).length;
+  const { plan } = useDaily();
   const hour = new Date().getHours();
   const hello = hour < 12 ? 'bom dia' : hour < 18 ? 'boa tarde' : 'boa noite';
 
@@ -29,13 +32,11 @@ export function Home() {
     const lines: string[] = [`> ${hh.hi}`, hh.plan];
     const steps: string[] = [];
     if (s.current) steps.push(`continuar a partida contra *${botById(s.current.botId).name}*`);
-    if (lesson && ALL_LESSONS.indexOf(lesson) < ALL_LESSONS.length) steps.push(`aula: *${lesson.title}*`);
-    if (due > 0) steps.push(`revisar *${due}* ${due === 1 ? 'erro seu' : 'erros seus'}`);
-    steps.push(todayAct.puzzles >= 10 ? 'puzzles: meta de 10 feita ✓' : `resolver *${10 - todayAct.puzzles}* puzzles`);
-    steps.push(`partida: vencer *${challenge.name}* (${challenge.elo})`);
+    // o treino do dia (as missões vêm dos seus erros)
+    for (const m of plan.missions) steps.push(isDone(s, m, plan.day) ? `${missionText(m).title.toLowerCase()} ✓` : `*${missionText(m).title.toLowerCase()}*`);
     steps.slice(0, 4).forEach((t, i) => lines.push(`${i + 1}. ${t}`));
     return { file: 'plano.ts', mood: 'happy', lines };
-  }, [s.current, lesson?.id, due, todayAct.puzzles, challenge.id, s.settings.persona, s.settings.swears, s.settings.heavySwears, s.name]);
+  }, [s.current, plan, s.activity, s.puzzleHistory.length, s.settings.persona, s.settings.swears, s.settings.heavySwears, s.name]);
 
   const recent = s.games.slice(0, 4);
   const streak = streakDays(s);
@@ -70,6 +71,8 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      <DailyCard />
 
       <JourneyBanner />
 
