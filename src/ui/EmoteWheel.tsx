@@ -61,7 +61,7 @@ export function EmoteWheel({ onPick, onClose }: { onPick: (w: WheelEmote) => voi
   });
   const cur = sel >= 0 ? list[sel] : undefined;
   return (
-    <div class="ew-back" onClick={onClose} role="dialog" aria-label="Roleta de animações">
+    <div class="ew-back" onClick={onClose} role="dialog" aria-label="Emotes">
       <div class="ew" onClick={(e) => e.stopPropagation()} style={sel >= 0 ? { '--ew-a': `${sel * 60 - 30}deg` } : undefined}>
         <div class={`ew-ring${sel >= 0 ? ' hl' : ''}`} />
         {Array.from({ length: WHEEL_MAX }, (_, i) => {
@@ -82,8 +82,8 @@ export function EmoteWheel({ onPick, onClose }: { onPick: (w: WheelEmote) => voi
         })}
         <div class="ew-mid">
           {cur ? <><b>{cur.n}</b><small>{cur.d}</small></>
-            : sel >= 0 ? <><b>Vazio</b><small>compre mais na lojinha</small></>
-            : <><b>Roleta</b><small>escolha uma animação</small></>}
+            : sel >= 0 ? <><b>Vazio</b><small>compre mais emotes na lojinha</small></>
+            : <><b>Emotes</b><small>escolha um</small></>}
         </div>
       </div>
       <button type="button" class="ew-close btn sm ghost" onClick={onClose}>Fechar<span class="only-desk"> (Esc)</span></button>
@@ -101,24 +101,24 @@ export function WheelPicker() {
   const toShop = WHEEL.filter((w) => !isOwned(`wheel:${w.id}`, s)).length;
   const toggle = (w: WheelEmote) => {
     const r = toggleWheel(w.id);
-    if (r === 'full') toast(`A roleta já tem ${WHEEL_MAX}: tire uma antes.`);
+    if (r === 'full') toast(`Já tem ${WHEEL_MAX} emotes equipados: tire um antes.`);
     else if (r === 'added') launch(w.anim);
   };
   return (
     <div class="card wheel-pick">
-      <button type="button" class="wp-me" onClick={() => setOpen(true)} title="Abrir a roleta" aria-label="Abrir a roleta de animações">
+      <button type="button" class="wp-me" onClick={() => setOpen(true)} title="Usar um emote" aria-label="Abrir os emotes">
         <Clawd color={color} acc={acc} mood="happy" fit="auto" anim={anim ?? undefined} />
         <span class="wp-tap">toque em mim</span>
       </button>
       <div class="grow" style={{ minWidth: 0 }}>
-        <div class="wp-head"><b>Roleta de animações</b><span class="muted small">{inWheel.length}/{WHEEL_MAX} na roleta</span></div>
-        <p class="muted small" style={{ margin: '2px 0 8px' }}>Na partida, toque no seu Clawd para abrir a roleta. Escolha aqui quais vão nela:</p>
+        <div class="wp-head"><b>Emotes</b><span class="muted small">{inWheel.length}/{WHEEL_MAX} equipados</span></div>
+        <p class="muted small" style={{ margin: '2px 0 8px' }}>Na partida, toque no seu Clawd para usar um emote. Equipe aqui até 6:</p>
         <div class="wp-list">
           {wheelOwned(getState()).map((w) => {
             const on = inWheel.includes(w.id);
             return (
               <button key={w.id} type="button" class={`wp-item${on ? ' on' : ''}`} style={{ '--rar': RARITY[w.r].color }} onClick={() => toggle(w)}
-                aria-pressed={on} title={on ? 'Tirar da roleta' : 'Pôr na roleta'}>
+                aria-pressed={on} title={on ? 'Desequipar' : 'Equipar'}>
                 <span class="wp-ico" aria-hidden="true"><Px n={w.ico} /></span>{w.n}
                 {on && <i class="wp-n" aria-hidden="true">{inWheel.indexOf(w.id) + 1}</i>}
               </button>

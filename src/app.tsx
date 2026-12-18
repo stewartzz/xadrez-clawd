@@ -109,7 +109,7 @@ export function App() {
     <div class={`shell${mini ? ' mini' : ''}`}>
       <nav class="nav">
         <div class="brand-row">
-          <button type="button" class="brand-me" onClick={() => setLookOpen(true)} title="Seu Clawd: roleta de animações, cor e acessório" aria-label="Editar o seu Clawd">
+          <button type="button" class="brand-me" onClick={() => setLookOpen(true)} title="Seu Clawd: emotes, cor e acessório" aria-label="Editar o seu Clawd">
             <Clawd mood="idle" color={s.online.color} acc={shownAcc(s.online.acc, s)} fit="auto" />
           </button>
           <a class="brand" href="#/" style={{ background: 'none', boxShadow: 'none' }}>

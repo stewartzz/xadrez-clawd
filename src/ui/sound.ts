@@ -72,6 +72,8 @@ export function previewCheck(pack: string | undefined) {
 
 /** Som da animação da roleta (se tiver). */
 export function emoteSound(anim: string) { if (SOUNDS[`emo@${anim}`]) play(`emo@${anim}`); }
+/** O som do efeito de vitória (sem efeito comprado: o do confete). */
+export function fxSound(kind: string | undefined) { play(SOUNDS[`fx@${kind}`] ? `fx@${kind}` : 'fx@confete'); }
 /** As skins mais caras têm som próprio. */
 export const skinHasSound = (acc: string | undefined) => !!acc && !!SOUNDS[`skin@${acc}`];
 export function skinSound(acc: string | undefined) { if (skinHasSound(acc)) play(`skin@${acc}`); }

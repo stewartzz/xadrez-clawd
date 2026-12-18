@@ -41,6 +41,7 @@ export const PX: Record<string, Def> = {
   // roleta: um desenho por animação
   hand: [['..X.X.X.', '..X.X.X.', '..X.X.X.', 'X.XXXXX.', 'XXXXXXX.', '.XXXXXX.', '..XXXXX.', '...XXX..'], { X: '#E7B33C' }],
   check: [['........X', '.......XX', '......XX.', 'X....XX..', 'XX..XX...', '.XXXX....', '..XX.....'], { X: '#4F9D8F' }],
+  bang: [['XX', 'XX', 'XX', 'XX', '..', 'XX'], { X: '#D9483B' }],
   question: [['.XXX.', 'X...X', '....X', '...X.', '..X..', '.....', '..X..'], { X: '#6A9BCC' }],
   zzz: [['....XXXX', '......X.', '.....X..', 'XXX.XXXX', '..X.....', '.X......', 'XXX.....'], { X: '#85837B' }],
   tear: [['..X..', '..X..', '.XXX.', 'XXXXX', 'XXXWX', '.XXX.'], { X: '#7FB2D9', W: '#E9F4FB' }],

@@ -10,6 +10,7 @@ import { RARITY, type Rarity } from './unlocks';
 import { SHOP_SKINS, CLASSIC_SHOP } from '../ui/skins-shop';
 import { getState, update, type State, type BoardTheme } from '../store';
 
+/** 'hello' (Saudação) saiu da loja: o Aceno virou emote ('wheel'); fica o tipo para saves antigos */
 export type ItemKind = 'skin' | 'board' | 'sound' | 'check' | 'emote' | 'fx' | 'hello' | 'wheel';
 export interface ShopItem { id: string; kind: ItemKind; key: string; n: string; price: number; r: Rarity; d?: string; /** skin clássica */ cl?: boolean }
 
@@ -19,9 +20,8 @@ export const KINDS: { k: ItemKind; n: string; d: string }[] = [
   { k: 'sound', n: 'Sons', d: 'o barulho das peças e o som do xeque' },
   { k: 'check', n: 'Xeque', d: 'o som do xeque e do xeque-mate' },
   { k: 'emote', n: 'Comemorações', d: 'o que o Clawd faz quando você vence' },
-  { k: 'fx', n: 'Efeitos', d: 'a festa na tela de vitória' },
-  { k: 'hello', n: 'Saudação', d: 'o oi do seu Clawd no começo da partida' },
-  { k: 'wheel', n: 'Roleta', d: 'animações para usar durante a partida: toque no seu Clawd' },
+  { k: 'fx', n: 'Efeitos', d: 'a festa na tela de vitória (cada uma com seu som)' },
+  { k: 'wheel', n: 'Emotes', d: 'animações para usar durante a partida: toque no seu Clawd' },
 ];
 
 const SKIN_PRICE: Record<string, [number, Rarity]> = {
@@ -68,19 +68,16 @@ export const EMOTES: { id: string; n: string; d: string; price: number; r: Rarit
 /** Comemorações que são animações do próprio Clawd (as outras são só CSS por cima do avatar). */
 export const EMOTE_ANIM: Record<string, ClawdAnim> = { confete: 'done', fone: 'dance' };
 
-export const HELLOS: { id: string; n: string; d: string; price: number; r: Rarity }[] = [
-  { id: 'aceno', n: 'Aceno', d: 'dá oi com a mão quando a partida começa', price: 150, r: 'comum' },
-];
-
 /** Roleta de animações: toque no seu Clawd na partida e escolha uma (até 6 na roleta). */
 export interface WheelEmote { id: string; n: string; anim: ClawdAnim; /** ícone de pixel (ui/px) */ ico: string; d: string; price: number; r: Rarity }
 /** As que já vêm com o jogo. */
 export const FREE_WHEEL: WheelEmote[] = [
-  { id: 'oi', n: 'Oi', anim: 'greet', ico: 'hand', d: 'acena', price: 0, r: 'comum' },
   { id: 'boa', n: 'Boa!', anim: 'yay', ico: 'check', d: 'comemora o lance', price: 0, r: 'comum' },
   { id: 'hmm', n: 'Hmm?', anim: 'wait', ico: 'question', d: 'fica na dúvida', price: 0, r: 'comum' },
+  { id: 'ops', n: 'Ops!', anim: 'error', ico: 'bang', d: 'leva um susto', price: 0, r: 'comum' },
 ];
 export const WHEEL: WheelEmote[] = [
+  { id: 'aceno', n: 'Aceno', anim: 'greet', ico: 'hand', d: 'dá oi com a mão (e acena sozinho quando a partida começa)', price: 150, r: 'comum' },
   { id: 'soneca', n: 'Soneca', anim: 'asleep', ico: 'zzz', d: 'cochila esperando o adversário', price: 100, r: 'comum' },
   { id: 'choro', n: 'Chorão', anim: 'cry', ico: 'tear', d: 'chora rios (e faz uma poça)', price: 150, r: 'comum' },
   { id: 'pensa', n: 'Pensante', anim: 'ponder', ico: 'bulb', d: 'pensa, pensa... e acende a lâmpada', price: 200, r: 'rara' },
@@ -88,7 +85,7 @@ export const WHEEL: WheelEmote[] = [
   { id: 'amor', n: 'Apaixonado', anim: 'love', ico: 'heart', d: 'olhos de coração e coraçõezinhos', price: 200, r: 'rara' },
   { id: 'bravo', n: 'Bravo', anim: 'angry', ico: 'vein', d: 'fica vermelho, bate o pé e solta fumaça', price: 250, r: 'epica' },
   { id: 'gg', n: 'Placa GG', anim: 'gg', ico: 'gg', d: 'levanta a placa "GG"', price: 300, r: 'epica' },
-  { id: 'oculos', n: 'Thug Life', anim: 'shades', ico: 'shades', d: 'os óculos escuros caem do céu, e o cordão de ouro também', price: 400, r: 'lendaria' },
+  { id: 'oculos', n: 'Thug Life', anim: 'shades', ico: 'shades', d: 'os óculos escuros caem do céu e encaixam', price: 400, r: 'lendaria' },
 ];
 export const WHEEL_BY: Record<string, WheelEmote | undefined> = Object.fromEntries([...FREE_WHEEL, ...WHEEL].map((w) => [w.id, w]));
 export const WHEEL_MAX = 6;
@@ -109,7 +106,6 @@ export const ITEMS: ShopItem[] = [
   ...CHECK_PACKS.map((x) => ({ id: `check:${x.id}`, kind: 'check' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...EMOTES.map((x) => ({ id: `emote:${x.id}`, kind: 'emote' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...WIN_FX.map((x) => ({ id: `fx:${x.id}`, kind: 'fx' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
-  ...HELLOS.map((x) => ({ id: `hello:${x.id}`, kind: 'hello' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...WHEEL.map((x) => ({ id: `wheel:${x.id}`, kind: 'wheel' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
 ];
 export const ITEM: Record<string, ShopItem | undefined> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
@@ -167,7 +163,7 @@ export function claimCoins(id: string, n: number): boolean {
 
 // ------------------------------------------------------------ comprar e usar
 
-export const isOwned = (id: string, s: State) => !!s.owned?.[id];
+export const isOwned = (id: string, s: State): boolean => !!s.owned?.[id] || (id === 'wheel:aceno' && !!s.owned?.['hello:aceno']);
 
 export function buy(id: string): 'ok' | 'owned' | 'poor' | 'unknown' {
   const it = ITEM[id];
@@ -204,16 +200,18 @@ export function equip(id: string) {
 
 // ------------------------------------------------------------ roleta
 
-const wheelOk = (id: string, s: State) => FREE_WHEEL.some((f) => f.id === id) || isOwned(`wheel:${id}`, s);
+// quem comprou o Aceno quando ele era "Saudação" continua com ele
+const ownsWheel = (id: string, s: State) => isOwned(`wheel:${id}`, s) || (id === 'aceno' && isOwned('hello:aceno', s));
+const wheelOk = (id: string, s: State) => FREE_WHEEL.some((f) => f.id === id) || ownsWheel(id, s);
 /** Os ids na roleta (na ordem). Sem escolha salva: as compradas (das mais caras), depois as grátis. */
 export function wheelIds(s: State): string[] {
-  const bought = WHEEL.filter((w) => isOwned(`wheel:${w.id}`, s)).sort((a, b) => b.price - a.price);
+  const bought = WHEEL.filter((w) => ownsWheel(w.id, s)).sort((a, b) => b.price - a.price);
   const pick = s.settings.wheel ?? [...bought.map((w) => w.id), ...FREE_WHEEL.map((f) => f.id)];
   return [...new Set(pick)].filter((id) => WHEEL_BY[id] && wheelOk(id, s)).slice(0, WHEEL_MAX);
 }
 export const wheelOf = (s: State): WheelEmote[] => wheelIds(s).map((id) => WHEEL_BY[id]!);
 /** Todas as que você tem (grátis + compradas). */
-export const wheelOwned = (s: State): WheelEmote[] => [...FREE_WHEEL, ...WHEEL.filter((w) => isOwned(`wheel:${w.id}`, s))];
+export const wheelOwned = (s: State): WheelEmote[] => [...FREE_WHEEL, ...WHEEL.filter((w) => ownsWheel(w.id, s))];
 /** Põe ou tira da roleta. 'full' quando já tem 6. */
 export function toggleWheel(id: string): 'added' | 'removed' | 'full' | 'no' {
   const s = getState();
@@ -259,4 +257,5 @@ export const soundPack = (s: State) => usable('sound', s.settings.soundPack, s);
 export const checkPack = (s: State) => usable('check', s.settings.checkPack, s);
 export const emoteOf = (s: State) => usable('emote', s.settings.emote, s);
 export const winFxOf = (s: State) => usable('fx', s.settings.winFx, s);
-export const helloOf = (s: State) => usable('hello', s.settings.hello, s);
+/** Com o Aceno na roleta, o seu Clawd acena sozinho quando a partida começa. */
+export const helloOf = (s: State) => (wheelIds(s).includes('aceno') ? 'aceno' : undefined);

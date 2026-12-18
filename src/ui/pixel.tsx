@@ -51,7 +51,6 @@ const FX_NOTE = ['.XX', '.X.', 'XX.'];
 const PHONES = ['.KKKKKKKKKKKK.', '.K..........K.', 'PP..........PP', 'PP..........PP'];
 // roleta
 const SHADES = ['.KKKKKKKKKKKK.', '..KWKK..KWKK..', '...KK....KK...'];
-const GOLD_CHAIN = ['...g......g...', '....gGGGGg....'];
 const VEIN = ['XX.XX', 'X...X', '.....', 'X...X', 'XX.XX'];
 const VEIN2 = ['X.X', '...', 'X.X'];
 const BULB = ['.YYY.', 'YYYYY', 'YYYyY', '.YYY.', '.GGG.', '..G..'];
@@ -66,7 +65,6 @@ const RED = '#D9483B', PINK = '#E0405E';
 function animFace(anim: ClawdAnim, ey: number, color: string) {
   switch (anim) {
     case 'shades': return <>
-      <g class="chain">{pixelRects(GOLD_CHAIN, { G: '#E7B33C', g: '#B98A1E' }, 0, 9)}</g>
       <g class="shades">{pixelRects(SHADES, { K: '#141413', W: '#FFFFFF' }, 0, 5 + ey)}</g>
       <g class="glint">{pixelRects(['.W.', 'WWW', '.W.'], { W: '#FFFFFF' }, 0, 3 + ey)}</g>
     </>;

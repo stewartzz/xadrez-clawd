@@ -8,7 +8,7 @@ import { Px } from '../ui/px';
 import { pieceSvg } from '../ui/pieces';
 import { CoinIcon } from '../ui/Coins';
 import { WinFx } from '../ui/EndGame';
-import { previewPack, previewCheck, sfx, emoteSound, skinSound, skinHasSound } from '../ui/sound';
+import { previewPack, previewCheck, sfx, emoteSound, skinSound, skinHasSound, fxSound } from '../ui/sound';
 import { tutorLook } from '../tutor/persona';
 import { BOTS } from '../data/bots';
 import {
@@ -66,7 +66,7 @@ const defaultInUse = (k: ItemKind, s: State) =>
 export function Shop({ kind: k }: { kind?: string }) {
   const s = useStore();
   // o xeque fica dentro de "Sons", numa seção separada (o link antigo loja/check cai lá)
-  const kind: ItemKind = k === 'check' ? 'sound' : (KINDS.find((x) => x.k === k)?.k) ?? 'skin';
+  const kind: ItemKind = k === 'check' ? 'sound' : k === 'hello' ? 'wheel' : (KINDS.find((x) => x.k === k)?.k) ?? 'skin';
   const [confirm, setConfirm] = useState<ShopItem | null>(null);
   const [how, setHow] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
@@ -88,9 +88,9 @@ export function Shop({ kind: k }: { kind?: string }) {
   const wheelBtn = (key: string, on: boolean) => (
     <button class={`si-btn ${on ? 'using' : 'use'}`} onClick={() => {
       const r = toggleWheel(key);
-      if (r === 'full') toast(`A roleta já tem ${WHEEL_MAX}: tire uma antes.`);
+      if (r === 'full') toast(`Já tem ${WHEEL_MAX} emotes equipados: tire um antes.`);
       else if (r === 'added') emoteSound(WHEEL_BY[key]!.anim);
-    }} title={on ? 'Tirar da roleta' : 'Pôr na roleta'}>{on ? '✓ na roleta' : 'Pôr na roleta'}</button>
+    }} title={on ? 'Desequipar' : 'Equipar'}>{on ? '✓ equipado' : 'Equipar'}</button>
   );
   const inWheel = wheelOf(s).map((w) => w.id);
 
@@ -108,7 +108,7 @@ export function Shop({ kind: k }: { kind?: string }) {
         ))}
         {DEFAULTS[kind] && (
           <div class="shop-item free">
-            <button class="si-prev" onClick={() => audible && hear(kind, undefined)} aria-label={audible ? 'Ouvir' : DEFAULTS[kind]!.n} tabIndex={audible ? 0 : -1}>
+            <button class="si-prev" onClick={() => (audible ? hear(kind, undefined) : kind === 'fx' && fxSound(undefined))} aria-label={audible || kind === 'fx' ? 'Ouvir' : DEFAULTS[kind]!.n} tabIndex={audible || kind === 'fx' ? 0 : -1}>
               <Preview it={{ kind, key: kind === 'board' ? 'claude' : '' }} s={s} playing={playing === `${kind}:`} />
               {audible && <span class="si-play">▶ ouvir</span>}
             </button>
@@ -129,6 +129,7 @@ export function Shop({ kind: k }: { kind?: string }) {
                 if (audible) return hear(kind, it.key);
                 if (kind === 'skin') skinSound(it.key);
                 if (kind === 'wheel') emoteSound(WHEEL_BY[it.key]!.anim);
+                if (kind === 'fx') fxSound(it.key);
                 if (!own) setConfirm(it);
               }} aria-label={audible ? `Ouvir ${it.n}` : it.n}>
                 <Preview it={it} s={s} playing={playing === `${kind}:${it.key}`} />
@@ -193,9 +194,9 @@ export function Shop({ kind: k }: { kind?: string }) {
       ) : kind === 'wheel' ? (
         <>
           <div class="card wheel-now">
-            <b>Na roleta ({inWheel.length}/{WHEEL_MAX}):</b>
+            <b>Equipados ({inWheel.length}/{WHEEL_MAX}):</b>
             <span class="wheel-now-list">{wheelOf(s).map((w, i) => <span key={w.id} title={w.n}><i>{i + 1}</i><Px n={w.ico} /> {w.n}</span>)}</span>
-            <small class="muted">Na partida (contra bot ou online), toque no seu Clawd para abrir a roleta. Online, o adversário vê.</small>
+            <small class="muted">Na partida (contra bot ou online), toque no seu Clawd e escolha um emote. Online, o adversário vê.</small>
           </div>
           {grid('wheel')}
         </>

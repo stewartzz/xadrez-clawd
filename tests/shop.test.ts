@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coinParts, coinBalance, coinsEarned, winCoins, WELCOME, ITEMS, ITEM, shownBoard, soundPack, wheelIds, WHEEL, FREE_WHEEL, WHEEL_MAX } from '../src/data/shop';
+import { coinsSpent, coinParts, coinBalance, coinsEarned, winCoins, WELCOME, ITEMS, ITEM, shownBoard, soundPack, wheelIds, WHEEL, FREE_WHEEL, WHEEL_MAX } from '../src/data/shop';
 import { SOUNDS, renderSound } from '../src/ui/synth';
 import { ROOM_EMOTES } from '../src/online/room';
 import { isUnlocked } from '../src/data/unlocks';
@@ -79,8 +79,8 @@ test('roleta: grátis + compradas, no máximo 6, só o que é seu', () => {
   assert.equal(w.length, WHEEL_MAX);
   assert.deepEqual(w.slice(0, 4), ['oculos', 'bravo', 'pensa', 'risada']);
   // a escolha salva vale, mas o que não foi comprado (ou não existe) some
-  const t = base({ owned: own(['gg']), settings: { ...base().settings, wheel: ['gg', 'oculos', 'nada', 'oi', 'gg'] } });
-  assert.deepEqual(wheelIds(t), ['gg', 'oi']);
+  const t = base({ owned: own(['gg']), settings: { ...base().settings, wheel: ['gg', 'oculos', 'nada', 'ops', 'gg'] } });
+  assert.deepEqual(wheelIds(t), ['gg', 'ops']);
   // toda animação da roleta tem som, é aceita no online e está na lojinha
   for (const x of [...FREE_WHEEL, ...WHEEL]) {
     assert.ok(SOUNDS[`emo@${x.anim}`], x.id);
@@ -89,12 +89,23 @@ test('roleta: grátis + compradas, no máximo 6, só o que é seu', () => {
   for (const x of WHEEL) assert.ok(ITEM[`wheel:${x.id}`]);
 });
 
+test('Aceno: quem comprou como Saudação continua com ele, agora nos emotes', () => {
+  const s = base({ owned: { 'hello:aceno': { t: 1, c: 150 } } });
+  assert.ok(wheelIds(s).includes('aceno'));
+  assert.equal(coinsSpent(s), 150); // não cobra de novo
+  assert.equal(ITEMS.some((i) => i.kind === 'hello'), false);
+});
+
+test('efeitos de vitória têm som', () => {
+  for (const k of ['confete', 'coracoes', 'estrelas', 'fogos', 'moedas']) assert.ok(SOUNDS[`fx@${k}`], k);
+});
+
 test('skins mais caras têm som', () => {
   for (const k of ['diamante', 'unicornio', 'nuvem', 'gatinho', 'crown']) assert.ok(SOUNDS[`skin@${k}`], k);
 });
 
 test('sons da roleta e das skins saem limpos (sem NaN, sem silêncio)', () => {
-  for (const name of Object.keys(SOUNDS).filter((n) => /^(emo|skin)@/.test(n))) {
+  for (const name of Object.keys(SOUNDS).filter((n) => /^(emo|skin|fx)@/.test(n))) {
     const d = renderSound(name, 22050);
     let max = 0;
     for (const v of d) { assert.ok(Number.isFinite(v), name); max = Math.max(max, Math.abs(v)); }

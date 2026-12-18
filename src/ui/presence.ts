@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getState } from '../store';
 import { helloOf } from '../data/shop';
+import { emoteSound } from './sound';
 
 /** AFK: true depois de `ms` sem `key` mudar enquanto `active` (ex.: é a vez dele e ninguém mexeu). */
 export function useIdle(key: unknown, active: boolean, ms = 60000): boolean {
@@ -16,11 +17,12 @@ export function useIdle(key: unknown, active: boolean, ms = 60000): boolean {
   return active && Date.now() - since >= ms;
 }
 
-/** Saudação da lojinha: o seu Clawd acena por alguns segundos quando a partida começa. */
+/** Com o emote Aceno equipado, o seu Clawd acena (com som) por alguns segundos quando a partida começa. */
 export function useGreeting(start: boolean, ms = 3600): boolean {
   const [on, setOn] = useState(() => start && !!helloOf(getState()));
   useEffect(() => {
     if (!on) return;
+    emoteSound('greet');
     const t = setTimeout(() => setOn(false), ms);
     return () => clearTimeout(t);
   }, []);

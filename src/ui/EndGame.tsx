@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { Clawd, Pixels, type Mood } from './pixel';
 import { useStore } from '../store';
 import { emoteOf, winFxOf, EMOTE_ANIM } from '../data/shop';
+import { fxSound } from './sound';
 import type { Accessory } from '../data/bots';
 
 /**
@@ -128,8 +129,10 @@ export function ResultCard({ sc, reason, plies, me, opp, myColor, delta, after, 
     return () => clearTimeout(t);
   }, []);
   const st = useStore();
-  if (!show) return null;
   const win = sc === 1, loss = sc === 0;
+  // o efeito de vitória tem som (toca quando o cartão aparece)
+  useEffect(() => { if (show && win) fxSound(winFxOf(st)); }, [show]);
+  if (!show) return null;
   const emote = win ? emoteOf(st) : undefined;
   const myMood: Mood = win ? 'cheer' : loss ? 'sad' : 'happy';
   // com comemoração, os braços começam abaixados (a animação é quem levanta)

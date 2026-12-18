@@ -653,7 +653,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
             anim={em ?? (!res && ((isOpp && !snap.oppOnline) || (idleTurn && game.turn === color)) ? 'asleep' : greeting && p?.id === snap.me.id ? 'greet' : undefined)} />;
           const pop = <EmotePop anim={em} color={p?.look.color} acc={p?.look.acc} down={top} />;
           return mine
-            ? <button type="button" class={`avatar me-tap${em ? ' emoting' : ''}`} onClick={() => setWheel(true)} title="Roleta de animações (o adversário vê)" aria-label="Abrir a roleta de animações">{av}{pop}</button>
+            ? <button type="button" class={`avatar me-tap${em ? ' emoting' : ''}`} onClick={() => setWheel(true)} title="Emotes (o adversário vê)" aria-label="Abrir os emotes">{av}{pop}</button>
             : <div class={`avatar${em ? ' emoting' : ''}`} style={{ position: 'relative' }}>{av}{pop}</div>;
         })()}
         <div class="grow">

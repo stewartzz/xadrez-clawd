@@ -51,7 +51,7 @@ export function Home() {
           <div class="row" style={{ justifyContent: 'space-between' }}>
             <div class="kicker">nível {rank.name.toLowerCase()} · {s.rating} elo</div>
             <span class="only-mobile row" style={{ gap: 8 }}>
-              <button type="button" class="brand-me home-me" onClick={() => dispatchEvent(new Event('xadrez:look'))} title="Seu Clawd: roleta de animações, cor e acessório" aria-label="Seu Clawd">
+              <button type="button" class="brand-me home-me" onClick={() => dispatchEvent(new Event('xadrez:look'))} title="Seu Clawd: emotes, cor e acessório" aria-label="Seu Clawd">
                 <Clawd mood="idle" color={s.online.color} acc={shownAcc(s.online.acc, s)} fit="auto" />
               </button>
               <ThemeToggle />

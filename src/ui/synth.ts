@@ -320,6 +320,8 @@ export const EMOTE_SOUNDS: Record<string, { dur: number; peak: number; draw: Dra
     { t: 0, dur: 0.07, f: nt(76), wave: 'sq25', amp: 0.45 }, { t: 0.08, dur: 0.07, f: nt(79), wave: 'sq25', amp: 0.45 },
     { t: 0.16, dur: 0.2, f: nt(84), wave: 'sq25', amp: 0.45, d: 0.15, r: 0.08 }]) },
   // "hm?": tom subindo como pergunta
+  // "ops!": dois tons caindo
+  'emo@error': { dur: 0.35, peak: 0.42, draw: (b, sr) => chip(b, sr, [{ t: 0, dur: 0.06, f: nt(76), wave: 'sq25', amp: 0.5 }, { t: 0.08, dur: 0.16, f: nt(72), f1: nt(64), wave: 'sq25', amp: 0.5, d: 0.12, r: 0.05 }]) },
   'emo@wait': { dur: 0.45, peak: 0.4, draw: (b, sr) => chip(b, sr, [{ t: 0, dur: 0.32, f: nt(64), f1: nt(71), wave: 'tri', amp: 0.8, vib: [7, 0.01], r: 0.08 }], 3500) },
   // ronco: ruído grave entrando e saindo, duas vezes
   'emo@asleep': { dur: 1.9, peak: 0.35, draw: (b, sr) => { for (const t of [0, 0.95]) chip(b, sr, [{ t, dur: 0.55, f: 180, f1: 90, wave: 'noise', amp: 0.4, r: 0.2 }, { t, dur: 0.55, f: nt(40), wave: 'tri', amp: 0.5, vib: [22, 0.04], r: 0.2 }], 1200); } },
@@ -350,6 +352,29 @@ export const EMOTE_SOUNDS: Record<string, { dur: number; peak: number; draw: Dra
     { t: 0.1, dur: 0.4, f: nt(64), wave: 'tri', amp: 0.6, r: 0.12 }]) },
 };
 Object.assign(SOUNDS, EMOTE_SOUNDS);
+
+/** Efeitos da tela de vitória: `fx@<efeito>` (confete é o de sempre). Tocam com o cartão de resultado. */
+export const FX_SOUNDS: Record<string, { dur: number; peak: number; draw: Draw }> = {
+  // confete: estouro do lança-confete e o papel caindo
+  'fx@confete': { dur: 1.3, peak: 0.6, draw: (b, sr) => { click(b, sr, 0, 0.03, 1, 0.95); drum(b, sr, 0, 160, 0.6, 0.9); swoosh(b, sr, 0.05, 0.18, 0.5);
+    for (let i = 0; i < 14; i++) click(b, sr, 0.2 + i * 0.065 + (i % 3) * 0.013, 0.012, 0.18 - i * 0.008, 0.95); } },
+  // corações: bolhinhas subindo, uma atrás da outra
+  'fx@coracoes': { dur: 1.5, peak: 0.55, draw: (b, sr) => { [0, 0.16, 0.3, 0.5, 0.62, 0.8].forEach((t, i) => bubble(b, sr, t, 520 + i * 70, 0.9, 0.08));
+    chip(b, sr, [{ t: 0.9, dur: 0.12, f: nt(79), wave: 'tri', amp: 0.4 }, { t: 1.02, dur: 0.3, f: nt(84), wave: 'tri', amp: 0.4, d: 0.2, r: 0.1 }]); } },
+  // estrelas: brilhinhos agudos espalhados
+  'fx@estrelas': { dur: 1.8, peak: 0.45, draw: (b, sr) => { [[0, 2637], [0.14, 3520], [0.3, 3136], [0.42, 4186], [0.6, 2794], [0.74, 3951], [0.92, 3520], [1.08, 4699]].forEach(([t, f], i) => bell(b, sr, t, f, 0.9 - i * 0.07)); } },
+  // fogos: assovio subindo e o estouro, três vezes
+  'fx@fogos': { dur: 2.4, peak: 0.75, draw: (b, sr) => { for (const [t, p] of [[0, 1], [0.55, 1.2], [1.05, 0.85]]) {
+    chip(b, sr, [{ t, dur: 0.35, f: 900 * p, f1: 2400 * p, wave: 'sq12', amp: 0.18, r: 0.02 }], 5000);
+    drum(b, sr, t + 0.37, 60, 1.1, 1); click(b, sr, t + 0.37, 0.5, 0.5, 0.5);
+    for (let i = 0; i < 6; i++) click(b, sr, t + 0.5 + i * 0.05, 0.01, 0.2, 0.95);
+  } } },
+  // chuva de moedas: plim-plim de moedinha caindo em cascata
+  'fx@moedas': { dur: 1.8, peak: 0.5, draw: (b, sr) => chip(b, sr, Array.from({ length: 9 }, (_, i): Tone[] => [
+    { t: i * 0.13 + (i % 2) * 0.03, dur: 0.05, f: nt(83 + (i % 3)), wave: 'sq25', amp: 0.4 },
+    { t: i * 0.13 + (i % 2) * 0.03 + 0.05, dur: 0.16, f: nt(88 + (i % 3)), wave: 'sq25', amp: 0.4, d: 0.1, r: 0.05 }]).flat()) },
+};
+Object.assign(SOUNDS, FX_SOUNDS);
 
 /** Skins mais caras têm som próprio: `skin@<skin>` (toca no começo da partida e ao escolher a skin). */
 export const SKIN_SOUNDS: Record<string, { dur: number; peak: number; draw: Draw }> = {

@@ -967,7 +967,7 @@ export class Room {
 export type RoomEvent = { k: 'joined'; who: Player } | { k: 'declined' } | { k: 'left'; id: string } | { k: 'watch'; who: Player } | { k: 'emote'; id: string; a: string };
 
 /** Animações da roleta que a sala aceita (as outras são ignoradas). */
-export const ROOM_EMOTES = ['greet', 'yay', 'wait', 'asleep', 'shades', 'angry', 'ponder', 'laugh', 'cry', 'love', 'gg'];
+export const ROOM_EMOTES = ['greet', 'yay', 'wait', 'error', 'asleep', 'shades', 'angry', 'ponder', 'laugh', 'cry', 'love', 'gg'];
 
 /** A sala aberta agora (a tela de criar passa a conexão para a tela da sala). */
 let active: Room | null = null;

@@ -446,7 +446,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     return (
       <div class="player-bar">
         {who === 'bot' ? <div class="avatar"><Clawd color={bot.color} acc={bot.acc} face={bot.face} mood={thinking ? 'think' : 'idle'} /></div>
-          : <button type="button" class={`avatar me-tap${emo ? ' emoting' : ''}`} onClick={() => setWheel(true)} title="Roleta de animações (toque no seu Clawd)" aria-label="Abrir a roleta de animações">
+          : <button type="button" class={`avatar me-tap${emo ? ' emoting' : ''}`} onClick={() => setWheel(true)} title="Emotes: toque no seu Clawd" aria-label="Abrir os emotes">
               <Clawd color={S.online.color} acc={shownAcc(S.online.acc, S)} mood="idle" anim={myAnim} fit="auto" />
               <EmotePop anim={emo} color={S.online.color} acc={shownAcc(S.online.acc, S)} down={top} />
             </button>}
