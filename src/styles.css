@@ -406,8 +406,8 @@ input:focus, textarea:focus, select:focus { outline: 2px solid color-mix(in okla
   .board-col { max-width: 100%; }
 }
 .player-bar { display: flex; align-items: center; gap: 10px; min-height: 60px; }
-.player-bar .avatar { width: 58px; height: 58px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; padding: 3px; flex: none; }
-.player-bar .avatar .clawd { width: 50px; height: 50px; }
+.player-bar .avatar { width: 58px; height: 58px; background: none; border: 0; display: grid; place-items: center; padding: 0; flex: none; overflow: visible; }
+.player-bar .avatar .clawd { width: 54px; height: 54px; transition: transform .15s; }
 .player-bar .pname { font-weight: 700; line-height: 1.1; }
 .player-bar .pname small { font-weight: 500; color: var(--muted); font-family: var(--mono); font-size: 12px; margin-left: 4px; }
 .captured { display: flex; align-items: center; height: 18px; gap: 0; }
@@ -1708,7 +1708,9 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 /* seu Clawd na barra do jogador: toque para abrir a roleta */
 .player-bar .avatar.me-tap { cursor: pointer; position: relative; font: inherit; color: inherit; }
 .player-bar .avatar.me-tap::after { content: ''; position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--clay) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M3 0h1v2H3zM2 2h3v1H2zM0 3h7v1H0zM2 4h3v1H2zM3 5h1v2H3z'/%3E%3C/svg%3E") center / 9px no-repeat; box-shadow: 0 0 0 2px var(--bg); }
-.player-bar .avatar.me-tap:hover { border-color: var(--clay); }
+.player-bar .avatar.me-tap:hover .clawd, .player-bar .avatar.me-tap:focus-visible .clawd { transform: translateY(-2px); }
+.player-bar .avatar.me-tap:focus-visible { outline: none; }
+.player-bar .avatar.me-tap:focus-visible .clawd { filter: drop-shadow(0 0 3px var(--clay)); }
 .player-bar .avatar.emoting { overflow: visible; z-index: 5; }
 .player-bar:has(.avatar.emoting) { position: relative; z-index: 6; }
 /* "Seu Clawd": quais animações vão na roleta */
@@ -1745,7 +1747,7 @@ button.look-preview { border: 0; cursor: pointer; font: inherit; }
 .px { display: inline-block; height: 1em; width: auto; vertical-align: -.14em; image-rendering: pixelated; flex: none; }
 .btn .px, .chip .px, .sg-chip .px { margin-right: 5px; }
 .px.big { height: 1.6em; }
-@media (max-width: 720px) { .player-bar { min-height: 52px; } .player-bar .avatar { width: 50px; height: 50px; } .player-bar .avatar .clawd { width: 43px; height: 43px; } }
+@media (max-width: 720px) { .player-bar { min-height: 52px; } .player-bar .avatar { width: 50px; height: 50px; } .player-bar .avatar .clawd { width: 47px; height: 47px; } }
 
 /* ================================================================ Início no celular */
 .mh { display: grid; gap: 14px; }
