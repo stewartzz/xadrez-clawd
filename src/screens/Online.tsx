@@ -27,7 +27,7 @@ import { acctTag, cloudInfo } from '../sync/cloud';
 import { onlineRatingCached, reportOnline, reportStart, useMyOnline } from '../sync/social';
 import { TimePicker } from '../ui/TimePicker';
 import { parseClock, clockLabel, clockExplain } from '../data/clocks';
-import { randomId } from '../online/mqtt';
+import { myPlayer } from '../online/me';
 import { shareText, copyText, siteLink } from '../native';
 
 // ---------------------------------------------------------------- perfil e opções
@@ -39,19 +39,7 @@ export const LOOK_ACCS: Accessory[] = ['none', 'sprout', 'bow', 'cap', 'glasses'
 const tcOf = (v: string): TC | null => { const c = parseClock(v); return c ? { base: c.min * 60e3, inc: c.inc * 1e3 } : null; };
 export const tcLabel = (tc: TC | null) => (tc ? clockLabel(Math.round(tc.base / 60000), Math.round(tc.inc / 1000)) : 'sem relógio');
 
-/** O seu jogador online (cria o id deste aparelho na primeira vez). */
-export function myPlayer(): Player {
-  let s = getState();
-  if (!s.online.id) {
-    const id = 'p' + randomId(11);
-    update((st) => { st.online.id = id; });
-    s = getState();
-  }
-  const acct = acctTag();
-  const user = cloudInfo().session?.username;
-  const or = onlineRatingCached();
-  return { id: s.online.id, name: (s.name || 'Jogador').slice(0, 24), rating: s.rating, look: { color: s.online.color, acc: shownAcc(s.online.acc, s) }, ...(acct ? { acct } : {}), ...(user ? { user } : {}), ...(or ? { or } : {}) };
-}
+export { myPlayer };
 
 /** Abas no topo de "Jogar": bots ou online. */
 export function PlayTabs({ active }: { active: 'bots' | 'online' | 'jornada' }) {
