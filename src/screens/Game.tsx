@@ -13,7 +13,8 @@ import { classify, explainMistake, narrateOpponent, praise, openingAdvice, freeb
 import { hangingPieces, moveFacts, nullMoveFen } from '../tutor/tactics';
 import { finishGame, userScore, type Result } from '../chess/session';
 import { openingName } from '../data/openings';
-import { moveSound, sfx } from '../ui/sound';
+import { moveSound, sfx, skinSound } from '../ui/sound';
+import { EmoteWheel, EmotePop, useEmote } from '../ui/EmoteWheel';
 import { endVisuals, resultDelay, ResultCard } from '../ui/EndGame';
 import { say as voice, persona, mistakeLine } from '../tutor/persona';
 import { clockLabel } from '../data/clocks';
@@ -428,9 +429,14 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   // seu Clawd: acena no começo (saudação da lojinha) e dorme se você sumir na sua vez
   const greeting = useGreeting(cur.moves.length === 0);
   const afk = useIdle(moves.length, !over && turn === me && !pending, 60000);
-  const myAnim = afk ? 'asleep' as const : greeting ? 'greet' as const : undefined;
+  // roleta: toque no seu Clawd e escolha uma animação (lojinha, aba Roleta)
+  const [wheel, setWheel] = useState(false);
+  const [emo, launchEmo] = useEmote();
+  const myAnim = emo ?? (afk ? 'asleep' as const : greeting ? 'greet' as const : undefined);
+  // skins mais caras têm som: toca quando a partida começa
+  useEffect(() => { if (cur.moves.length === 0) { const t = setTimeout(() => skinSound(shownAcc(getState().online.acc, getState())), 500); return () => clearTimeout(t); } }, []);
 
-  const PlayerBar = ({ who }: { who: 'bot' | 'me' }) => {
+  const PlayerBar = ({ who, top }: { who: 'bot' | 'me'; top: boolean }) => {
     const color = who === 'bot' ? botColor : me;
     const pcs = color === 'w' ? cap.byWhite : cap.byBlack;
     const adv = color === 'w' ? cap.diff : -cap.diff;
@@ -438,7 +444,11 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     const st = getState();
     return (
       <div class="player-bar">
-        <div class="avatar">{who === 'bot' ? <Clawd color={bot.color} acc={bot.acc} face={bot.face} mood={thinking ? 'think' : 'idle'} /> : <Clawd color={S.online.color} acc={shownAcc(S.online.acc, S)} mood="idle" anim={myAnim} fit="auto" />}</div>
+        {who === 'bot' ? <div class="avatar"><Clawd color={bot.color} acc={bot.acc} face={bot.face} mood={thinking ? 'think' : 'idle'} /></div>
+          : <button type="button" class={`avatar me-tap${emo ? ' emoting' : ''}`} onClick={() => setWheel(true)} title="Roleta de animações (toque no seu Clawd)" aria-label="Abrir a roleta de animações">
+              <Clawd color={S.online.color} acc={shownAcc(S.online.acc, S)} mood="idle" anim={myAnim} fit="auto" />
+              <EmotePop anim={emo} color={S.online.color} acc={shownAcc(S.online.acc, S)} down={top} />
+            </button>}
         <div class="grow">
           <div class="pname">{who === 'bot' ? bot.name : st.name || 'Você'}<small>{who === 'bot' ? bot.elo : st.rating}</small>{who === 'bot' && thinking && <span class="thinking"><i /><i /><i /></span>}</div>
           <Captured pieces={pcs} color={color === 'w' ? 'b' : 'w'} adv={adv} />
@@ -450,13 +460,14 @@ function GameInner({ cur }: { cur: CurrentGame }) {
 
   return (
     <div class="game-layout">
+      {wheel && <EmoteWheel onPick={(w) => launchEmo(w.anim)} onClose={() => setWheel(false)} />}
       <div class="board-col">
-        <PlayerBar who={orientation === me ? 'bot' : 'me'} />
+        {PlayerBar({ who: orientation === me ? 'bot' : 'me', top: true })}
         <div class="board-with-eval">
           {showEval && <EvalBar cp={evalW.cp} mate={evalW.mate} orientation={orientation} />}
           <Board fen={shownFen} orientation={orientation} movable={movable} onMove={onUserMove} lastMove={shownLast} arrows={view == null && !over ? arrows : []} marks={endFx ? endFx.marks : view == null ? marks : {}} pulse={view == null ? pulse : []} fallen={endFx?.fallen} fog={stage?.fog && !over && view == null ? botColor : undefined} />
         </div>
-        <PlayerBar who={orientation === me ? 'me' : 'bot'} />
+        {PlayerBar({ who: orientation === me ? 'me' : 'bot', top: false })}
         <div class="opening-name">{opening ?? ''}{view != null && <span> · vendo o lance {view} — <a href="#" onClick={(e) => { e.preventDefault(); setView(null); }}>voltar ao jogo</a></span>}</div>
       </div>
       <div class="side-col">

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useStore, update } from './store';
 import { useRoute, Icon, ToastHost, ThemeToggle, Modal } from './ui/common';
 import { Clawd } from './ui/pixel';
+import { WheelPicker } from './ui/EmoteWheel';
 import { setNotation, setWords } from './chess/util';
 import { rankFor } from './data/bots';
 import { Home } from './screens/Home';
@@ -53,6 +54,8 @@ export function App() {
   const s = useStore();
   const route = useRoute();
   const [lookOpen, setLookOpen] = useState(false);
+  // "Seu Clawd" também abre de outras telas (no celular o menu lateral some)
+  useEffect(() => { const h = () => setLookOpen(true); addEventListener('xadrez:look', h); return () => removeEventListener('xadrez:look', h); }, []);
   setNotation(s.settings.notation);
   setWords(s.settings.moveWords !== false);
 
@@ -105,7 +108,7 @@ export function App() {
     <div class={`shell${mini ? ' mini' : ''}`}>
       <nav class="nav">
         <div class="brand-row">
-          <button type="button" class="brand-me" onClick={() => setLookOpen(true)} title="Seu Clawd: clique para mudar cor e acessório" aria-label="Editar o seu Clawd">
+          <button type="button" class="brand-me" onClick={() => setLookOpen(true)} title="Seu Clawd: roleta de animações, cor e acessório" aria-label="Editar o seu Clawd">
             <Clawd mood="idle" color={s.online.color} acc={shownAcc(s.online.acc, s)} fit="auto" />
           </button>
           <a class="brand" href="#/" style={{ background: 'none', boxShadow: 'none' }}>
@@ -143,6 +146,7 @@ export function App() {
         <Modal onClose={() => setLookOpen(false)}>
           <div class="look-modal">
             <h3 style={{ marginBottom: 12 }}>Seu Clawd</h3>
+            <WheelPicker />
             <LookPicker />
             <div class="row" style={{ justifyContent: 'flex-end', marginTop: 14 }}>
               <button class="btn primary" onClick={() => setLookOpen(false)}>Pronto</button>

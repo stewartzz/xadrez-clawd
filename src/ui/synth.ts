@@ -298,6 +298,83 @@ export const CHECK_SOUNDS: Record<string, { dur: number; peak: number; draw: Dra
 };
 Object.assign(SOUNDS, CHECK_SOUNDS);
 
+// ------------------------------------------------------------ roleta e skins com som (lojinha)
+
+/** trovão: ruído grave que rola e some */
+function rumble(b: Float32Array, sr: number, t0: number, dur: number, amp = 1) {
+  const s0 = Math.floor(t0 * sr), n = Math.min(b.length - s0, Math.floor(dur * sr));
+  let y = 0, y2 = 0;
+  for (let i = 0; i < n; i++) {
+    const k = i / n;
+    y += 0.04 * ((Math.random() * 2 - 1) - y); y2 += 0.08 * (y - y2);
+    const crack = k < 0.06 ? 1 + 3 * (1 - k / 0.06) : 1;
+    b[s0 + i] += amp * y2 * 9 * crack * Math.pow(1 - k, 1.6) * (0.7 + 0.3 * Math.sin(2 * Math.PI * 3.5 * k * dur));
+  }
+}
+
+/** Animações da roleta: `emo@<animação>`. */
+export const EMOTE_SOUNDS: Record<string, { dur: number; peak: number; draw: Draw }> = {
+  // "oi": dois bipes subindo
+  'emo@greet': { dur: 0.3, peak: 0.4, draw: (b, sr) => chip(b, sr, [blip(nt(79), 0.5), { ...blip(nt(84), 0.5), t: 0.1, dur: 0.08 }]) },
+  'emo@yay': { dur: 0.5, peak: 0.42, draw: (b, sr) => chip(b, sr, [
+    { t: 0, dur: 0.07, f: nt(76), wave: 'sq25', amp: 0.45 }, { t: 0.08, dur: 0.07, f: nt(79), wave: 'sq25', amp: 0.45 },
+    { t: 0.16, dur: 0.2, f: nt(84), wave: 'sq25', amp: 0.45, d: 0.15, r: 0.08 }]) },
+  // "hm?": tom subindo como pergunta
+  'emo@wait': { dur: 0.45, peak: 0.4, draw: (b, sr) => chip(b, sr, [{ t: 0, dur: 0.32, f: nt(64), f1: nt(71), wave: 'tri', amp: 0.8, vib: [7, 0.01], r: 0.08 }], 3500) },
+  // ronco: ruído grave entrando e saindo, duas vezes
+  'emo@asleep': { dur: 1.9, peak: 0.35, draw: (b, sr) => { for (const t of [0, 0.95]) chip(b, sr, [{ t, dur: 0.55, f: 180, f1: 90, wave: 'noise', amp: 0.4, r: 0.2 }, { t, dur: 0.55, f: nt(40), wave: 'tri', amp: 0.5, vib: [22, 0.04], r: 0.2 }], 1200); } },
+  // óculos thug: risco de disco, os óculos caindo em degraus e o grave do "deal with it"
+  'emo@shades': { dur: 1.6, peak: 0.6, draw: (b, sr) => { swoosh(b, sr, 0, 0.14, 0.6); chip(b, sr, [
+    { t: 0.12, dur: 0.6, f: nt(84), f1: nt(60), steps: 4, wave: 'sq12', amp: 0.3 },
+    { t: 0.82, dur: 0.16, f: nt(36), wave: 'sq50', amp: 0.45, d: 0.12 },
+    { t: 0.82, dur: 0.5, f: nt(48), f1: nt(24), wave: 'tri', amp: 0.8, d: 0.3, r: 0.1 },
+    { t: 1.05, dur: 0.08, f: nt(43), wave: 'sq25', amp: 0.35 }, { t: 1.2, dur: 0.14, f: nt(36), wave: 'sq25', amp: 0.35, d: 0.1 }], 3500); } },
+  // bravo: resmungo grave tremido e dois pisões
+  'emo@angry': { dur: 1.1, peak: 0.6, draw: (b, sr) => { chip(b, sr, [{ t: 0, dur: 0.6, f: nt(43), f1: nt(40), wave: 'sq50', amp: 0.5, vib: [16, 0.07], r: 0.1 }], 1800); drum(b, sr, 0.62, 90, 1, 0.6); drum(b, sr, 0.84, 80, 1, 0.6); } },
+  // pensante: "hmmm" e, quando a lâmpada acende, um plim
+  'emo@ponder': { dur: 2.3, peak: 0.45, draw: (b, sr) => { chip(b, sr, [{ t: 0, dur: 0.9, f: nt(57), f1: nt(55), wave: 'tri', amp: 0.7, vib: [5, 0.015], r: 0.15 }], 2500); bell(b, sr, 1.54, 1568); bell(b, sr, 1.62, 2349, 0.6); } },
+  // risada: "ha ha ha ha" descendo
+  'emo@laugh': { dur: 0.9, peak: 0.45, draw: (b, sr) => chip(b, sr, [76, 74, 72, 69].flatMap((m, i) => [
+    { t: i * 0.15, dur: 0.08, f: nt(m), f1: nt(m - 2), wave: 'sq25' as Wave, amp: 0.45, d: 0.06, r: 0.03 },
+    { t: i * 0.15, dur: 0.03, f: 4000, wave: 'noise' as Wave, amp: 0.15, r: 0.02 }]), 4500) },
+  // choro: "buááá" descendo com vibrato e dois soluços
+  'emo@cry': { dur: 1.3, peak: 0.45, draw: (b, sr) => chip(b, sr, [
+    { t: 0, dur: 0.7, f: nt(69), f1: nt(60), wave: 'sq25', amp: 0.45, vib: [6, 0.025], r: 0.1 },
+    { t: 0.85, dur: 0.07, f: nt(64), wave: 'sq25', amp: 0.35, r: 0.03 }, { t: 1.0, dur: 0.07, f: nt(62), wave: 'sq25', amp: 0.35, r: 0.03 }], 3500) },
+  // apaixonado: "tum-tum" de coração e um brilho
+  'emo@love': { dur: 1.2, peak: 0.55, draw: (b, sr) => { drum(b, sr, 0, 70, 0.9, 0.1); drum(b, sr, 0.16, 60, 0.7, 0.1); drum(b, sr, 0.6, 70, 0.9, 0.1); drum(b, sr, 0.76, 60, 0.7, 0.1);
+    chip(b, sr, [{ t: 0.3, dur: 0.12, f: nt(79), wave: 'tri', amp: 0.4 }, { t: 0.42, dur: 0.3, f: nt(84), wave: 'tri', amp: 0.4, d: 0.2, r: 0.1 }]); } },
+  // placa GG: tá-dá
+  'emo@gg': { dur: 0.8, peak: 0.45, draw: (b, sr) => chip(b, sr, [
+    { t: 0, dur: 0.08, f: nt(72), wave: 'sq25', amp: 0.45 }, { t: 0.1, dur: 0.4, f: nt(79), wave: 'sq25', amp: 0.45, vib: [6, 0.01], d: 0.3, s: 0.4, r: 0.12 },
+    { t: 0.1, dur: 0.4, f: nt(64), wave: 'tri', amp: 0.6, r: 0.12 }]) },
+};
+Object.assign(SOUNDS, EMOTE_SOUNDS);
+
+/** Skins mais caras têm som próprio: `skin@<skin>` (toca no começo da partida e ao escolher a skin). */
+export const SKIN_SOUNDS: Record<string, { dur: number; peak: number; draw: Draw }> = {
+  // diamante: cristais brilhando, subindo
+  'skin@diamante': { dur: 1.3, peak: 0.5, draw: (b, sr) => [2093, 2637, 3136, 4186, 5274].forEach((f, i) => bell(b, sr, i * 0.07, f, 1 - i * 0.12)) },
+  // unicórnio: harpa mágica subindo e brilhinhos
+  'skin@unicornio': { dur: 1.4, peak: 0.45, draw: (b, sr) => { chip(b, sr, [72, 76, 79, 84, 88, 91, 96].map((m, i) => ({ t: i * 0.06, dur: 0.12, f: nt(m), wave: 'tri' as Wave, amp: 0.5, d: 0.15, r: 0.15 }))); bell(b, sr, 0.45, 3136, 0.5); bell(b, sr, 0.55, 4186, 0.4); } },
+  // nuvem: trovãozinho
+  'skin@nuvem': { dur: 1.6, peak: 0.7, draw: (b, sr) => { rumble(b, sr, 0, 1.5, 1); } },
+  // gatinho: miau
+  'skin@gatinho': { dur: 0.7, peak: 0.45, draw: (b, sr) => chip(b, sr, [
+    { t: 0, dur: 0.14, f: nt(74), f1: nt(81), wave: 'sq25', amp: 0.45 },
+    { t: 0.14, dur: 0.34, f: nt(81), f1: nt(70), wave: 'sq25', amp: 0.45, vib: [9, 0.02], r: 0.1 }], 3000) },
+  // coroa: fanfarra real curtinha
+  'skin@crown': { dur: 1.0, peak: 0.45, draw: (b, sr) => chip(b, sr, [
+    { t: 0, dur: 0.1, f: nt(67), wave: 'sq25', amp: 0.4 }, { t: 0.12, dur: 0.1, f: nt(72), wave: 'sq25', amp: 0.4 },
+    { t: 0.24, dur: 0.5, f: nt(76), wave: 'sq25', amp: 0.45, vib: [6, 0.01], d: 0.4, s: 0.5, r: 0.15 },
+    { t: 0.24, dur: 0.5, f: nt(60), wave: 'tri', amp: 0.6, r: 0.15 }]) },
+  // auréola: "aaah" de coral (acorde suave)
+  'skin@halo': { dur: 1.3, peak: 0.4, draw: (b, sr) => chip(b, sr, [72, 76, 79].map((m) => ({ t: 0, dur: 0.9, f: nt(m), wave: 'tri' as Wave, amp: 0.4, vib: [5, 0.006], r: 0.3 })), 2500) },
+  // mago: "plim" mágico descendo
+  'skin@wizard': { dur: 1.0, peak: 0.45, draw: (b, sr) => { chip(b, sr, [{ t: 0, dur: 0.5, f: nt(96), f1: nt(72), steps: 10, wave: 'sq12', amp: 0.35, r: 0.1 }]); bell(b, sr, 0.5, 1760, 0.6); } },
+};
+Object.assign(SOUNDS, SKIN_SOUNDS);
+
 /** Calcula as amostras de um som (normalizadas no pico do som). */
 export function renderSound(name: string, sr: number, set = SOUNDS): Float32Array {
   const s = set[name];

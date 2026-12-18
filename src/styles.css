@@ -1469,6 +1469,94 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .clawd.anim-walk .leg-a { animation: legA .3s infinite; }
 .clawd.anim-walk .leg-b { animation: legB .3s infinite; }
 .clawd.anim-walk .clawd-body { animation: bob .3s infinite; }
+/* ---- roleta (lojinha). Poses em degraus, como o resto; nada pisca rápido e o corpo nunca gira. */
+.clawd[class*='anim-'] .shades, .clawd[class*='anim-'] .chain, .clawd[class*='anim-'] .glint, .clawd[class*='anim-'] .flush, .clawd[class*='anim-'] .mouth, .clawd[class*='anim-'] .tear, .clawd[class*='anim-'] .sign, .clawd[class*='anim-'] .eyes-alt { animation-timing-function: steps(1, end) !important; }
+.clawd.anim-shades .eyes, .clawd.anim-angry .eyes, .clawd.anim-ponder .eyes, .clawd.anim-laugh .eyes, .clawd.anim-cry .eyes, .clawd.anim-love .eyes, .clawd.anim-gg .eyes { opacity: 0; animation: none; }
+/* óculos thug: caem do céu em degraus, encaixam, o cordão de ouro cai, brilho na lente e a cabeça balança no ritmo */
+.clawd.anim-shades .eyes { opacity: 1; animation: an-pre 2.8s steps(1, end) infinite; }
+.clawd.anim-shades .shades { animation: an-drop 2.8s infinite; }
+.clawd.anim-shades .chain { animation: an-chain 2.8s infinite; }
+.clawd.anim-shades .glint { opacity: 0; animation: an-glint 2.8s infinite; }
+.clawd.anim-shades .clawd-body { animation: an-nod 2.8s infinite; }
+.clawd.anim-shades .arm-up.r { animation: an-fix 2.8s infinite; }
+.clawd.anim-shades .arm.r { animation: an-fix2 2.8s infinite; }
+@keyframes an-drop { 0% { transform: translateY(-10px); } 8% { transform: translateY(-7px); } 16% { transform: translateY(-4px); } 24% { transform: translateY(-1px); } 30%, 100% { transform: translateY(0); } }
+@keyframes an-chain { 0%, 40% { opacity: 0; transform: translateY(-3px); } 44% { opacity: 1; transform: translateY(-1px); } 48%, 100% { opacity: 1; transform: none; } }
+@keyframes an-glint { 0%, 58% { opacity: 0; } 60% { opacity: 1; } 68%, 100% { opacity: 0; } }
+@keyframes an-nod { 0%, 52% { transform: none; } 56% { transform: translateY(.5px); } 64% { transform: none; } 72% { transform: translateY(.5px); } 80% { transform: none; } 88% { transform: translateY(.5px); } 96% { transform: none; } }
+@keyframes an-fix { 0%, 22% { opacity: 0; } 24% { opacity: 1; } 34%, 100% { opacity: 0; } }
+@keyframes an-fix2 { 0%, 22% { opacity: 1; } 24% { opacity: 0; } 34%, 100% { opacity: 1; } }
+@keyframes an-pre { 0% { opacity: 1; } 30%, 100% { opacity: 0; } }
+/* bravo: fica vermelho, sobrancelhas, veia pulsando, fumaça, bate o pé e soca o ar */
+.clawd.anim-angry .eyes-alt.mad { opacity: 1; }
+.clawd .flush { opacity: 0; }
+.clawd.anim-angry .flush { animation: an-flush 2.8s infinite; }
+.clawd.anim-angry .clawd-body { animation: an-shake .4s infinite; }
+.clawd.anim-angry .leg-a { animation: legA .4s infinite; }
+.clawd.anim-angry .leg-b { animation: legB .4s infinite; }
+.clawd.anim-angry .arm-up.l, .clawd.anim-angry .arm.r { animation: an-alt1 .8s infinite; }
+.clawd.anim-angry .arm-up.r, .clawd.anim-angry .arm.l { animation: an-alt2 .8s infinite; }
+.clawd.anim-angry .v1 { animation: an-alt1 .6s infinite; }
+.clawd.anim-angry .v2 { animation: an-alt2 .6s infinite; }
+.clawd.anim-angry .steam { animation: an-steam 1.2s infinite; }
+.clawd.anim-angry .s2 { animation-delay: .6s; }
+@keyframes an-flush { 0% { opacity: 0; } 10% { opacity: .16; } 20%, 100% { opacity: .3; } }
+@keyframes an-steam { 0% { opacity: 1; transform: none; } 30% { transform: translateY(-1px); } 60% { opacity: .6; transform: translateY(-2px); } 85%, 100% { opacity: 0; } }
+/* pensante: olha pra cima, bolinhas de pensamento... e a lâmpada acende (braço pra cima: "já sei!") */
+.clawd.anim-ponder .eyes-alt.up { animation: an-pre2 2.8s infinite; }
+.clawd.anim-ponder .eyes-alt.joy { animation: an-post 2.8s infinite; }
+.clawd.anim-ponder .arm.r { animation: an-pre2 2.8s infinite; }
+.clawd.anim-ponder .arm-up.r { animation: an-post 2.8s infinite; }
+.clawd.anim-ponder .arm.l { animation: an-tap .8s infinite; }
+.clawd.anim-ponder .td1 { animation: an-td1 2.8s infinite; }
+.clawd.anim-ponder .td2 { animation: an-td2 2.8s infinite; }
+.clawd.anim-ponder .td3 { animation: an-td3 2.8s infinite; }
+.clawd.anim-ponder .bulb { animation: an-post 2.8s infinite; }
+.clawd.anim-ponder .rays { animation: an-rays 2.8s infinite; }
+.clawd.anim-ponder .clawd-body { animation: an-eureka 2.8s infinite; }
+@keyframes an-pre2 { 0% { opacity: 1; } 55%, 100% { opacity: 0; } }
+@keyframes an-post { 0% { opacity: 0; } 55%, 100% { opacity: 1; } }
+@keyframes an-td1 { 0% { opacity: 0; } 10% { opacity: 1; } 55%, 100% { opacity: 0; } }
+@keyframes an-td2 { 0% { opacity: 0; } 24% { opacity: 1; } 55%, 100% { opacity: 0; } }
+@keyframes an-td3 { 0% { opacity: 0; } 38% { opacity: 1; } 55%, 100% { opacity: 0; } }
+@keyframes an-rays { 0% { opacity: 0; } 55% { opacity: 1; } 68% { opacity: 0; } 78% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes an-eureka { 0% { transform: none; } 55% { transform: translateY(-1.5px); } 62%, 100% { transform: none; } }
+/* risada: olhos fechados de alegria, boca abrindo e fechando, pulinhos e "HA" dos dois lados */
+.clawd.anim-laugh .eyes-alt.joy { opacity: 1; }
+.clawd.anim-laugh .clawd-body { animation: an-giggle .36s infinite; }
+.clawd.anim-laugh .mouth.open { animation: an-alt1 .36s infinite; }
+.clawd.anim-laugh .mouth.shut { animation: an-alt2 .36s infinite; }
+.clawd.anim-laugh .ha1 { animation: an-alt1 .72s infinite; }
+.clawd.anim-laugh .ha2 { animation: an-alt2 .72s infinite; }
+@keyframes an-giggle { 0% { transform: none; } 50% { transform: translateY(-1px); } }
+/* chorão: olhos T_T, lágrimas caindo dos dois lados, soluço e a poça crescendo */
+.clawd.anim-cry .eyes-alt.tt { opacity: 1; }
+.clawd.anim-cry .clawd-body { animation: an-sob .8s infinite; }
+.clawd.anim-cry .arm { transform: translateY(1px); }
+.clawd.anim-cry .tear { animation: an-tear .8s infinite; }
+.clawd.anim-cry .t3, .clawd.anim-cry .t4 { animation-delay: .4s; }
+.clawd.anim-cry .p1 { animation: an-p1 2.8s infinite; }
+.clawd.anim-cry .p2 { animation: an-p2 2.8s infinite; }
+.clawd.anim-cry .p3 { animation: an-p3 2.8s infinite; }
+@keyframes an-sob { 0% { transform: none; } 50% { transform: translateY(.5px); } }
+@keyframes an-tear { 0% { opacity: 1; transform: none; } 25% { transform: translateY(1px); } 50% { transform: translateY(2px); } 75% { opacity: 1; transform: translateY(3px); } 76%, 100% { opacity: 0; } }
+@keyframes an-p1 { 0% { opacity: 0; } 20%, 100% { opacity: 1; } }
+@keyframes an-p2 { 0% { opacity: 0; } 48%, 100% { opacity: 1; } }
+@keyframes an-p3 { 0% { opacity: 0; } 76%, 100% { opacity: 1; } }
+/* apaixonado: olhos de coração, bochechas rosadas, balança e coraçõezinhos subindo */
+.clawd.anim-love .eyes-alt.heart { opacity: 1; }
+.clawd.anim-love .clawd-body { animation: an-sway 1.2s infinite; }
+.clawd.anim-love .lh { opacity: 0; animation: an-float 1.8s infinite; }
+.clawd.anim-love .lh2 { animation-delay: .6s; }
+.clawd.anim-love .lh3 { animation-delay: 1.2s; }
+@keyframes an-float { 0% { opacity: 1; transform: none; } 33% { transform: translateY(-1px); } 66% { transform: translateY(-2px); } 90%, 100% { opacity: 0; transform: translateY(-3px); } }
+/* placa GG: levanta a placa com os dois braços e pula */
+.clawd.anim-gg .eyes-alt.joy { opacity: 1; }
+.clawd.anim-gg .arm { opacity: 0; }
+.clawd.anim-gg .arm-up { opacity: 1; }
+.clawd.anim-gg .sign { animation: an-sign 2.8s infinite; }
+.clawd.anim-gg .clawd-body { animation: an-hop1 1.4s infinite; }
+@keyframes an-sign { 0% { transform: translateY(4px); opacity: 0; } 6% { opacity: 1; transform: translateY(2px); } 12%, 100% { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .clawd[class*='anim-'] * { animation: none !important; } }
 
 /* ================================================================ Jornada: mapa-mundo (8-bit) */
@@ -1596,3 +1684,70 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
   .td-txt small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .td-bonus.ready, .td-bonus.ready .td-chest { animation: none; } }
+
+/* ================================================================ Roleta de animações */
+.ew-back { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; align-content: center; gap: 14px; background: rgba(12, 12, 14, .55); backdrop-filter: blur(2px); animation: fade .15s; }
+.ew { --ew-size: min(360px, 88vw); position: relative; width: var(--ew-size); height: var(--ew-size); animation: ew-in .22s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes ew-in { from { transform: scale(.7); opacity: 0; } }
+.ew-ring { position: absolute; inset: 0; border-radius: 50%;
+  background: rgba(20,20,19,.86) repeating-conic-gradient(from -30deg, transparent 0 59.2deg, rgba(255,255,255,.16) 59.2deg 60deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 41%, #000 41.5%); mask: radial-gradient(circle closest-side, transparent 41%, #000 41.5%);
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,.14); }
+.ew-ring.hl::after { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from var(--ew-a), color-mix(in oklab, var(--clay) 70%, transparent) 0 60deg, transparent 60deg); }
+.ew-slot { position: absolute; width: 23%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; color: #fff; font: inherit; z-index: 1; }
+.ew-av { width: 74%; height: 74%; display: block; transition: transform .12s; }
+.ew-slot.on .ew-av { transform: scale(1.18); }
+.ew-ico { position: absolute; right: 2%; bottom: 4%; font-size: 17px; line-height: 1; filter: drop-shadow(0 1px 0 rgba(0,0,0,.6)); }
+.ew-key { position: absolute; left: 4%; top: 2%; font-family: var(--mono); font-size: 11px; color: rgba(255,255,255,.55); }
+.ew-plus { font-size: 30px; color: rgba(255,255,255,.4); font-weight: 300; }
+.ew-slot.empty.on .ew-plus { color: #fff; }
+.ew-slot:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 12px; }
+.ew-mid { position: absolute; left: 50%; top: 50%; width: 52%; transform: translate(-50%, -50%); text-align: center; color: #fff; pointer-events: none; display: grid; gap: 3px; }
+.ew-mid b { font-size: 17px; }
+.ew-mid small { font-size: 12px; color: rgba(255,255,255,.7); line-height: 1.25; }
+.ew-close { color: #fff; border-color: rgba(255,255,255,.35); justify-self: center; }
+/* seu Clawd na barra do jogador: toque para abrir a roleta */
+.player-bar .avatar.me-tap { cursor: pointer; position: relative; font: inherit; color: inherit; }
+.player-bar .avatar.me-tap::after { content: '☺'; position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--clay); color: #fff; font-size: 11px; line-height: 16px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.player-bar .avatar.me-tap:hover { border-color: var(--clay); }
+.player-bar .avatar.emoting { overflow: visible; z-index: 5; }
+/* "Seu Clawd": quais animações vão na roleta */
+.wheel-pick { display: flex; gap: 16px; align-items: flex-start; margin-top: 12px; }
+.wp-me { width: 84px; flex: none; border: 0; background: color-mix(in oklab, var(--line) 55%, transparent); border-radius: 16px; padding: 8px 8px 4px; cursor: pointer; display: grid; gap: 2px; justify-items: center; font: inherit; color: inherit; }
+.wp-me .clawd { width: 68px; height: 62px; }
+.wp-me:hover { background: color-mix(in oklab, var(--clay) 18%, transparent); }
+.wp-tap { font-size: 11px; color: var(--muted); }
+.wp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.wp-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.wp-item { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 7px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; }
+.wp-item.on { border-color: var(--rar, var(--clay)); background: color-mix(in oklab, var(--rar, var(--clay)) 14%, var(--card)); font-weight: 600; }
+.wp-item.shop { border-style: dashed; color: var(--muted); }
+.wp-ico { font-size: 15px; }
+.wp-n { position: absolute; top: -6px; right: -4px; font-style: normal; font-size: 10px; font-family: var(--mono); background: var(--rar, var(--clay)); color: #fff; border-radius: 8px; padding: 0 4px; }
+.si-sound { font-style: normal; }
+@media (max-width: 520px) { .wheel-pick { flex-direction: column; align-items: center; } }
+.snd-ico { position: absolute; left: -3px; top: -3px; width: 15px; height: 15px; border-radius: 50%; background: var(--gold); color: #3D2E00; font-style: normal; font-size: 10px; line-height: 15px; text-align: center; box-shadow: 0 0 0 2px var(--card); }
+button.look-preview { border: 0; cursor: pointer; font: inherit; }
+.look-modal .wheel-pick { box-shadow: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0 0; background: none; }
+.wheel-now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 14px; padding: 12px 14px; }
+.wheel-now-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.wheel-now-list span { font-size: 13px; padding: 3px 9px; border-radius: 999px; background: color-mix(in oklab, var(--clay) 12%, var(--card)); border: 1px solid var(--line); }
+.wheel-now-list i { font-style: normal; font-family: var(--mono); font-size: 10px; color: var(--muted); margin-right: 4px; }
+.wheel-now small { flex-basis: 100%; }
+.si-btn.using { cursor: pointer; }
+/* o Clawd grandão da roleta, saltando da barra do jogador por cima do tabuleiro */
+.emote-pop { position: absolute; left: -6px; bottom: calc(100% + 6px); width: 118px; height: 118px; z-index: 20; pointer-events: none; padding: 22px 14px 6px;
+  background: var(--card); border-radius: 18px; box-shadow: 0 0 0 3px var(--term), 4px 4px 0 3px rgba(0,0,0,.2);
+  animation: emote-pop 2.9s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: 20px 100%; }
+.emote-pop .clawd, .player-bar .avatar .emote-pop .clawd { width: 100%; height: 100%; }
+.emote-pop::after { content: ''; position: absolute; left: 20px; bottom: -9px; border: 6px solid transparent; border-top-color: var(--term); border-bottom: 0; }
+.emote-pop.down { bottom: auto; top: calc(100% + 6px); transform-origin: 20px 0; }
+.emote-pop.down::after { bottom: auto; top: -9px; border: 6px solid transparent; border-bottom-color: var(--term); border-top: 0; }
+@keyframes emote-pop { 0% { transform: scale(.3); opacity: 0; } 8% { transform: scale(1); opacity: 1; } 88% { transform: scale(1); opacity: 1; } 100% { transform: scale(.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .emote-pop { animation: none; } }
+.k-wheel .si-prev .emote { margin-top: 20px; }
+.buy-prev.k-wheel .emote { margin-top: 24px; }
+.home-me { width: 40px; height: 40px; border: 1px solid var(--line); background: var(--card); }
+.look-modal .wheel-pick { border-top: 0; border-bottom: 1px solid var(--line); padding: 0 0 14px; margin: 0 0 14px; }
+@media (max-width: 860px) { .only-desk { display: none; } }

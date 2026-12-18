@@ -2,6 +2,7 @@ import { useMemo } from 'preact/hooks';
 import { CoinIcon } from '../ui/Coins';
 import { coinBalance } from '../data/shop';
 import { useStore, streakDays, today } from '../store';
+import { shownAcc } from '../data/unlocks';
 import { BOTS, botById, RANKS, rankFor } from '../data/bots';
 import { ALL_LESSONS, nextLesson } from '../data/lessons';
 import { Tutor, type TutorMsg } from '../ui/Tutor';
@@ -48,7 +49,12 @@ export function Home() {
         <div class="fade-in">
           <div class="row" style={{ justifyContent: 'space-between' }}>
             <div class="kicker">nível {rank.name.toLowerCase()} · {s.rating} elo</div>
-            <span class="only-mobile"><ThemeToggle /></span>
+            <span class="only-mobile row" style={{ gap: 8 }}>
+              <button type="button" class="brand-me home-me" onClick={() => dispatchEvent(new Event('xadrez:look'))} title="Seu Clawd: roleta de animações, cor e acessório" aria-label="Seu Clawd">
+                <Clawd mood="idle" color={s.online.color} acc={shownAcc(s.online.acc, s)} fit="auto" />
+              </button>
+              <ThemeToggle />
+            </span>
           </div>
           <h1 style={{ marginTop: 8 }}>Cada partida é uma <em>aula</em>.<br />Cada erro, um degrau.</h1>
           <p class="lead">Jogue contra bots do seu nível, resolva puzzles e deixe o Clawd analisar suas partidas.</p>

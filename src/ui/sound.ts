@@ -70,6 +70,12 @@ export function previewCheck(pack: string | undefined) {
   setTimeout(() => play(ck('mate', pack)), 1100);
 }
 
+/** Som da animação da roleta (se tiver). */
+export function emoteSound(anim: string) { if (SOUNDS[`emo@${anim}`]) play(`emo@${anim}`); }
+/** As skins mais caras têm som próprio. */
+export const skinHasSound = (acc: string | undefined) => !!acc && !!SOUNDS[`skin@${acc}`];
+export function skinSound(acc: string | undefined) { if (skinHasSound(acc)) play(`skin@${acc}`); }
+
 export const sfx = {
   move: () => play(pk('moveSelf')),
   moveOpp: () => play(pk('moveOpp')),

@@ -10,7 +10,7 @@ import { RARITY, type Rarity } from './unlocks';
 import { SHOP_SKINS, CLASSIC_SHOP } from '../ui/skins-shop';
 import { getState, update, type State, type BoardTheme } from '../store';
 
-export type ItemKind = 'skin' | 'board' | 'sound' | 'check' | 'emote' | 'fx' | 'hello';
+export type ItemKind = 'skin' | 'board' | 'sound' | 'check' | 'emote' | 'fx' | 'hello' | 'wheel';
 export interface ShopItem { id: string; kind: ItemKind; key: string; n: string; price: number; r: Rarity; d?: string; /** skin clássica */ cl?: boolean }
 
 export const KINDS: { k: ItemKind; n: string; d: string }[] = [
@@ -21,6 +21,7 @@ export const KINDS: { k: ItemKind; n: string; d: string }[] = [
   { k: 'emote', n: 'Comemorações', d: 'o que o Clawd faz quando você vence' },
   { k: 'fx', n: 'Efeitos', d: 'a festa na tela de vitória' },
   { k: 'hello', n: 'Saudação', d: 'o oi do seu Clawd no começo da partida' },
+  { k: 'wheel', n: 'Roleta', d: 'animações para usar durante a partida: toque no seu Clawd' },
 ];
 
 const SKIN_PRICE: Record<string, [number, Rarity]> = {
@@ -71,6 +72,27 @@ export const HELLOS: { id: string; n: string; d: string; price: number; r: Rarit
   { id: 'aceno', n: 'Aceno', d: 'dá oi com a mão quando a partida começa', price: 150, r: 'comum' },
 ];
 
+/** Roleta de animações: toque no seu Clawd na partida e escolha uma (até 6 na roleta). */
+export interface WheelEmote { id: string; n: string; anim: ClawdAnim; ico: string; d: string; price: number; r: Rarity }
+/** As que já vêm com o jogo. */
+export const FREE_WHEEL: WheelEmote[] = [
+  { id: 'oi', n: 'Oi', anim: 'greet', ico: '👋', d: 'acena', price: 0, r: 'comum' },
+  { id: 'boa', n: 'Boa!', anim: 'yay', ico: '✅', d: 'comemora o lance', price: 0, r: 'comum' },
+  { id: 'hmm', n: 'Hmm?', anim: 'wait', ico: '❓', d: 'fica na dúvida', price: 0, r: 'comum' },
+];
+export const WHEEL: WheelEmote[] = [
+  { id: 'soneca', n: 'Soneca', anim: 'asleep', ico: '💤', d: 'cochila esperando o adversário', price: 100, r: 'comum' },
+  { id: 'choro', n: 'Chorão', anim: 'cry', ico: '😭', d: 'chora rios (e faz uma poça)', price: 150, r: 'comum' },
+  { id: 'pensa', n: 'Pensante', anim: 'ponder', ico: '🤔', d: 'pensa, pensa... e acende a lâmpada', price: 200, r: 'rara' },
+  { id: 'risada', n: 'Risada', anim: 'laugh', ico: '😂', d: 'cai na gargalhada: HA HA', price: 200, r: 'rara' },
+  { id: 'amor', n: 'Apaixonado', anim: 'love', ico: '😍', d: 'olhos de coração e coraçõezinhos', price: 200, r: 'rara' },
+  { id: 'bravo', n: 'Bravo', anim: 'angry', ico: '😠', d: 'fica vermelho, bate o pé e solta fumaça', price: 250, r: 'epica' },
+  { id: 'gg', n: 'Placa GG', anim: 'gg', ico: '🪧', d: 'levanta a placa "GG"', price: 300, r: 'epica' },
+  { id: 'oculos', n: 'Thug Life', anim: 'shades', ico: '😎', d: 'os óculos escuros caem do céu, e o cordão de ouro também', price: 400, r: 'lendaria' },
+];
+export const WHEEL_BY: Record<string, WheelEmote | undefined> = Object.fromEntries([...FREE_WHEEL, ...WHEEL].map((w) => [w.id, w]));
+export const WHEEL_MAX = 6;
+
 export const WIN_FX: { id: string; n: string; d: string; price: number; r: Rarity }[] = [
   { id: 'coracoes', n: 'Corações', d: 'corações subindo', price: 200, r: 'rara' },
   { id: 'estrelas', n: 'Estrelas', d: 'estrelinhas piscando', price: 250, r: 'rara' },
@@ -88,6 +110,7 @@ export const ITEMS: ShopItem[] = [
   ...EMOTES.map((x) => ({ id: `emote:${x.id}`, kind: 'emote' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...WIN_FX.map((x) => ({ id: `fx:${x.id}`, kind: 'fx' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...HELLOS.map((x) => ({ id: `hello:${x.id}`, kind: 'hello' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
+  ...WHEEL.map((x) => ({ id: `wheel:${x.id}`, kind: 'wheel' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
 ];
 export const ITEM: Record<string, ShopItem | undefined> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export { RARITY };
@@ -170,8 +193,36 @@ export function equip(id: string) {
       case 'emote': s.settings.emote = it.key; break;
       case 'fx': s.settings.winFx = it.key; break;
       case 'hello': s.settings.hello = it.key; break;
+      case 'wheel': {
+        const w = wheelIds(s);
+        if (!w.includes(it.key) && w.length < WHEEL_MAX) s.settings.wheel = [...w, it.key];
+        break;
+      }
     }
   });
+}
+
+// ------------------------------------------------------------ roleta
+
+const wheelOk = (id: string, s: State) => FREE_WHEEL.some((f) => f.id === id) || isOwned(`wheel:${id}`, s);
+/** Os ids na roleta (na ordem). Sem escolha salva: as compradas (das mais caras), depois as grátis. */
+export function wheelIds(s: State): string[] {
+  const bought = WHEEL.filter((w) => isOwned(`wheel:${w.id}`, s)).sort((a, b) => b.price - a.price);
+  const pick = s.settings.wheel ?? [...bought.map((w) => w.id), ...FREE_WHEEL.map((f) => f.id)];
+  return [...new Set(pick)].filter((id) => WHEEL_BY[id] && wheelOk(id, s)).slice(0, WHEEL_MAX);
+}
+export const wheelOf = (s: State): WheelEmote[] => wheelIds(s).map((id) => WHEEL_BY[id]!);
+/** Todas as que você tem (grátis + compradas). */
+export const wheelOwned = (s: State): WheelEmote[] => [...FREE_WHEEL, ...WHEEL.filter((w) => isOwned(`wheel:${w.id}`, s))];
+/** Põe ou tira da roleta. 'full' quando já tem 6. */
+export function toggleWheel(id: string): 'added' | 'removed' | 'full' | 'no' {
+  const s = getState();
+  if (!wheelOk(id, s)) return 'no';
+  const w = wheelIds(s);
+  if (w.includes(id)) { update((x) => { x.settings.wheel = w.filter((k) => k !== id); }); return 'removed'; }
+  if (w.length >= WHEEL_MAX) return 'full';
+  update((x) => { x.settings.wheel = [...w, id]; });
+  return 'added';
 }
 
 /** Volta para o padrão (o que já vem com o jogo). */
@@ -184,6 +235,7 @@ export function unequip(kind: ItemKind) {
     if (kind === 'hello') s.settings.hello = undefined;
     if (kind === 'board') s.settings.board = 'claude';
     if (kind === 'skin') s.online = { ...s.online, acc: 'none' };
+    if (kind === 'wheel') s.settings.wheel = undefined;
   });
 }
 
@@ -196,6 +248,7 @@ export function inUse(it: ShopItem, s: State): boolean {
     case 'emote': return s.settings.emote === it.key;
     case 'fx': return s.settings.winFx === it.key;
     case 'hello': return s.settings.hello === it.key;
+    case 'wheel': return wheelIds(s).includes(it.key);
   }
 }
 

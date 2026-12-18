@@ -448,6 +448,7 @@ export class Room {
           if (fresh && !this.isPlayer(e.from)) this.onEvent?.({ k: 'watch', who: e.p });
         }
         if (e.k === 'say' && isNum(e.i) && REACTIONS[e.i]) this.pushChat(e.from, REACTIONS[e.i], true);
+        else if (e.k === 'emo' && isStr(e.a, 12) && ROOM_EMOTES.includes(e.a) && this.isPlayer(e.from) && e.from !== this.me.id) this.onEvent?.({ k: 'emote', id: e.from, a: e.a });
         else if (e.k === 'txt' && isStr(e.t, CHAT_MAX * 2) && isStr(e.id, 20) && this.isPlayer(e.from) && !this.chatIds.has(e.id)) {
           // só os dois jogadores escrevem; o QoS 1 pode entregar repetido
           this.chatIds.add(e.id);
@@ -865,6 +866,13 @@ export class Room {
     this.emit();
   }
 
+  /** Animação da roleta: o adversário (e quem assiste) vê o seu Clawd fazer. */
+  emote(a: string): boolean {
+    if (!ROOM_EMOTES.includes(a) || this.flood()) return false;
+    this.mq.publish(this.topic('e'), JSON.stringify({ k: 'emo', a, from: this.me.id }), { qos: 0 });
+    return true;
+  }
+
   /** Sai da sala. O anfitrião que sai antes de alguém entrar encerra a sala. */
   leave() {
     const m = this.meta;
@@ -956,7 +964,10 @@ export class Room {
   }
 }
 
-export type RoomEvent = { k: 'joined'; who: Player } | { k: 'declined' } | { k: 'left'; id: string } | { k: 'watch'; who: Player };
+export type RoomEvent = { k: 'joined'; who: Player } | { k: 'declined' } | { k: 'left'; id: string } | { k: 'watch'; who: Player } | { k: 'emote'; id: string; a: string };
+
+/** Animações da roleta que a sala aceita (as outras são ignoradas). */
+export const ROOM_EMOTES = ['greet', 'yay', 'wait', 'asleep', 'shades', 'angry', 'ponder', 'laugh', 'cry', 'love', 'gg'];
 
 /** A sala aberta agora (a tela de criar passa a conexão para a tela da sala). */
 let active: Room | null = null;

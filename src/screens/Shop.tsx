@@ -7,13 +7,13 @@ import { Clawd } from '../ui/pixel';
 import { pieceSvg } from '../ui/pieces';
 import { CoinIcon } from '../ui/Coins';
 import { WinFx } from '../ui/EndGame';
-import { previewPack, previewCheck, sfx } from '../ui/sound';
+import { previewPack, previewCheck, sfx, emoteSound, skinSound, skinHasSound } from '../ui/sound';
 import { tutorLook } from '../tutor/persona';
 import { BOTS } from '../data/bots';
 import {
   ITEMS, KINDS, RARITY, COIN, WELCOME, winCoins, coinBalance, coinParts, isOwned, buy, equip, unequip, inUse,
   type ItemKind, type ShopItem,
-  EMOTE_ANIM,
+  EMOTE_ANIM, FREE_WHEEL, WHEEL_BY, WHEEL_MAX, wheelOf, toggleWheel,
 } from '../data/shop';
 
 const BOARD_PREVIEW: (string | null)[] = [null, 'bn', null, null, null, null, 'bp', null, null, 'wp', null, null, 'wn', null, null, null];
@@ -43,6 +43,8 @@ function Preview({ it, s, playing }: { it: ShopItem | { kind: ItemKind; key: str
       return <div class={`emote emote-${it.key}`}><Clawd mood={it.key ? 'happy' : 'cheer'} anim={EMOTE_ANIM[it.key]} color={me} acc={s.online.acc} fit="auto" /></div>;
     case 'hello':
       return <div class="emote"><Clawd mood="idle" anim={it.key ? 'greet' : undefined} color={me} acc={s.online.acc} fit="auto" /></div>;
+    case 'wheel':
+      return <div class="emote"><Clawd mood="idle" anim={WHEEL_BY[it.key]?.anim} color={me} acc={s.online.acc} fit="auto" /></div>;
     case 'fx':
       return <div class="fx-box"><WinFx kind={it.key || undefined} contained /></div>;
   }
@@ -82,11 +84,27 @@ export function Shop({ kind: k }: { kind?: string }) {
     else if (r === 'poor') toast('Moedas insuficientes.');
   };
 
+  const wheelBtn = (key: string, on: boolean) => (
+    <button class={`si-btn ${on ? 'using' : 'use'}`} onClick={() => {
+      const r = toggleWheel(key);
+      if (r === 'full') toast(`A roleta já tem ${WHEEL_MAX}: tire uma antes.`);
+      else if (r === 'added') emoteSound(WHEEL_BY[key]!.anim);
+    }} title={on ? 'Tirar da roleta' : 'Pôr na roleta'}>{on ? '✓ na roleta' : 'Pôr na roleta'}</button>
+  );
+  const inWheel = wheelOf(s).map((w) => w.id);
+
   function grid(kind: ItemKind) {
     const items = ITEMS.filter((i) => i.kind === kind);
     const audible = kind === 'sound' || kind === 'check';
     return (
       <div class={`shop-grid k-${kind}`}>
+        {kind === 'wheel' && FREE_WHEEL.map((w) => (
+          <div key={w.id} class="shop-item free">
+            <button class="si-prev" onClick={() => emoteSound(w.anim)} aria-label={`Ouvir ${w.n}`}><Preview it={{ kind: 'wheel', key: w.id }} s={s} /></button>
+            <div class="si-name"><b>{w.ico} {w.n}</b><small>grátis · {w.d}</small></div>
+            {wheelBtn(w.id, inWheel.includes(w.id))}
+          </div>
+        ))}
         {DEFAULTS[kind] && (
           <div class="shop-item free">
             <button class="si-prev" onClick={() => audible && hear(kind, undefined)} aria-label={audible ? 'Ouvir' : DEFAULTS[kind]!.n} tabIndex={audible ? 0 : -1}>
@@ -106,12 +124,18 @@ export function Shop({ kind: k }: { kind?: string }) {
             ? <h3 key={`h-${i}`} class="shop-sub">{it.cl ? 'Clássicas' : 'Novas, desenhadas à mão'}</h3> : null;
           return [head, (
             <div key={it.id} class={`shop-item r-${it.r}${own ? ' own' : ''}`} style={{ '--rar': rar.color }}>
-              <button class="si-prev" onClick={() => (audible ? hear(kind, it.key) : !own && setConfirm(it))} aria-label={audible ? `Ouvir ${it.n}` : it.n}>
+              <button class="si-prev" onClick={() => {
+                if (audible) return hear(kind, it.key);
+                if (kind === 'skin') skinSound(it.key);
+                if (kind === 'wheel') emoteSound(WHEEL_BY[it.key]!.anim);
+                if (!own) setConfirm(it);
+              }} aria-label={audible ? `Ouvir ${it.n}` : it.n}>
                 <Preview it={it} s={s} playing={playing === `${kind}:${it.key}`} />
                 {audible && <span class="si-play">▶ ouvir</span>}
               </button>
-              <div class="si-name"><b>{it.n}</b><small><span style={{ color: rar.color }}>{rar.name}</span>{it.d ? ` · ${it.d}` : ''}</small></div>
-              {using ? <span class="si-btn using">✓ em uso</span>
+              <div class="si-name"><b>{kind === 'wheel' ? `${WHEEL_BY[it.key]?.ico} ` : ''}{it.n}</b><small><span style={{ color: rar.color }}>{rar.name}</span>{kind === 'skin' && skinHasSound(it.key) ? ' · ♪ com som' : ''}{it.d ? ` · ${it.d}` : ''}</small></div>
+              {kind === 'wheel' && own ? wheelBtn(it.key, using)
+                : using ? <span class="si-btn using">✓ em uso</span>
                 : own ? <button class="si-btn use" onClick={() => equip(it.id)}>Usar</button>
                 : <button class={`si-btn buy${short > 0 ? ' poor' : ''}`} onClick={() => setConfirm(it)} title={short > 0 ? `Faltam ${short} moedas` : undefined}>
                     <CoinIcon /><b class="mono">{it.price}</b>
@@ -164,6 +188,15 @@ export function Shop({ kind: k }: { kind?: string }) {
           <h3 class="shop-sub" id="xeque">Xeque e xeque-mate</h3>
           <p class="muted small" style={{ margin: '-4px 2px 12px' }}>{KINDS.find((x) => x.k === 'check')?.d}</p>
           {grid('check')}
+        </>
+      ) : kind === 'wheel' ? (
+        <>
+          <div class="card wheel-now">
+            <b>Na roleta ({inWheel.length}/{WHEEL_MAX}):</b>
+            <span class="wheel-now-list">{wheelOf(s).map((w, i) => <span key={w.id} title={w.n}><i>{i + 1}</i>{w.ico} {w.n}</span>)}</span>
+            <small class="muted">Na partida (contra bot ou online), toque no seu Clawd para abrir a roleta. Online, o adversário vê.</small>
+          </div>
+          {grid('wheel')}
         </>
       ) : grid(kind)}
 

@@ -27,6 +27,8 @@ export interface Settings {
   emote?: string;
   /** saudação da lojinha (o Clawd acena no começo da partida) */
   hello?: string;
+  /** roleta de animações (até 6 ids; sem isso: as grátis + as compradas) */
+  wheel?: string[];
   winFx?: string;
   /** a peça arrastada balança pendurada no dedo/mouse (padrão: sim) */
   sway?: boolean;

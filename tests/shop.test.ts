@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coinParts, coinBalance, coinsEarned, winCoins, WELCOME, ITEMS, ITEM, shownBoard, soundPack } from '../src/data/shop';
+import { coinParts, coinBalance, coinsEarned, winCoins, WELCOME, ITEMS, ITEM, shownBoard, soundPack, wheelIds, WHEEL, FREE_WHEEL, WHEEL_MAX } from '../src/data/shop';
+import { SOUNDS, renderSound } from '../src/ui/synth';
+import { ROOM_EMOTES } from '../src/online/room';
 import { isUnlocked } from '../src/data/unlocks';
 import { mergeSaves } from '../src/sync/merge';
 import { BOTS } from '../src/data/bots';
@@ -66,4 +68,36 @@ test('compras e prêmios de dois aparelhos se juntam sem duplicar', () => {
   assert.deepEqual(m.coinClaims, { a: 10, b: 5 });
   assert.equal(m.solvedMax, 30);
   assert.deepEqual(mergeSaves(m, cel).owned, m.owned);
+});
+
+test('roleta: grátis + compradas, no máximo 6, só o que é seu', () => {
+  const own = (ids: string[]) => Object.fromEntries(ids.map((id) => [`wheel:${id}`, { t: 1, c: 1 }]));
+  assert.deepEqual(wheelIds(base()), FREE_WHEEL.map((f) => f.id));
+  // compradas entram primeiro (das mais caras); corta em 6
+  const s = base({ owned: own(['oculos', 'bravo', 'pensa', 'risada']) });
+  const w = wheelIds(s);
+  assert.equal(w.length, WHEEL_MAX);
+  assert.deepEqual(w.slice(0, 4), ['oculos', 'bravo', 'pensa', 'risada']);
+  // a escolha salva vale, mas o que não foi comprado (ou não existe) some
+  const t = base({ owned: own(['gg']), settings: { ...base().settings, wheel: ['gg', 'oculos', 'nada', 'oi', 'gg'] } });
+  assert.deepEqual(wheelIds(t), ['gg', 'oi']);
+  // toda animação da roleta tem som, é aceita no online e está na lojinha
+  for (const x of [...FREE_WHEEL, ...WHEEL]) {
+    assert.ok(SOUNDS[`emo@${x.anim}`], x.id);
+    assert.ok(ROOM_EMOTES.includes(x.anim), x.id);
+  }
+  for (const x of WHEEL) assert.ok(ITEM[`wheel:${x.id}`]);
+});
+
+test('skins mais caras têm som', () => {
+  for (const k of ['diamante', 'unicornio', 'nuvem', 'gatinho', 'crown']) assert.ok(SOUNDS[`skin@${k}`], k);
+});
+
+test('sons da roleta e das skins saem limpos (sem NaN, sem silêncio)', () => {
+  for (const name of Object.keys(SOUNDS).filter((n) => /^(emo|skin)@/.test(n))) {
+    const d = renderSound(name, 22050);
+    let max = 0;
+    for (const v of d) { assert.ok(Number.isFinite(v), name); max = Math.max(max, Math.abs(v)); }
+    assert.ok(max > 0.1 && max <= 1, `${name}: pico ${max}`);
+  }
 });
