@@ -1746,3 +1746,37 @@ button.look-preview { border: 0; cursor: pointer; font: inherit; }
 .btn .px, .chip .px, .sg-chip .px { margin-right: 5px; }
 .px.big { height: 1.6em; }
 @media (max-width: 720px) { .player-bar { min-height: 52px; } .player-bar .avatar { width: 50px; height: 50px; } .player-bar .avatar .clawd { width: 43px; height: 43px; } }
+
+/* ================================================================ Início no celular */
+.mh { display: grid; gap: 14px; }
+.mh > .card, .mh > a.card { margin: 0; }
+.mh-top { display: flex; align-items: center; gap: 10px; }
+.mh-me { width: 52px; height: 52px; flex: none; padding: 5px; border-radius: 14px; border: 2px solid var(--term); background: var(--card); box-shadow: 3px 3px 0 color-mix(in oklab, var(--clay) 45%, transparent); cursor: pointer; }
+.mh-me .clawd { width: 100%; height: 100%; }
+.mh-who { flex: 1; min-width: 0; display: grid; line-height: 1.15; }
+.mh-who b { font-family: var(--serif); font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mh-who small { color: var(--muted); font-size: 12px; }
+.mh-top .theme-toggle { flex: none; }
+.mh-play { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 12px; border-radius: 18px; background: var(--clay); color: #fff; text-decoration: none;
+  box-shadow: 0 0 0 3px var(--term), 5px 5px 0 3px color-mix(in oklab, var(--clay) 40%, var(--term)); }
+.mh-play:active { transform: translate(2px, 2px); box-shadow: 0 0 0 3px var(--term), 2px 2px 0 3px color-mix(in oklab, var(--clay) 40%, var(--term)); }
+.mh-play-av { width: 58px; height: 58px; flex: none; padding: 5px; border-radius: 14px; background: rgba(255,255,255,.92); }
+.mh-play-av .clawd { width: 100%; height: 100%; }
+.mh-play .grow { display: grid; line-height: 1.2; min-width: 0; }
+.mh-play small { font-family: var(--pixel2); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+.mh-play b { font-size: 19px; }
+.mh-play .mono { font-size: 12px; opacity: .85; }
+.mh-play-go { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: rgba(0,0,0,.18); }
+.mh-play-go .icon { width: 16px; height: 16px; }
+.mh-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mh-tile { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 12px 6px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; text-align: center; font: inherit; cursor: pointer;
+  box-shadow: 0 2px 0 var(--line); }
+.mh-tile:active { transform: translateY(2px); box-shadow: none; }
+.mh-ic { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; color: #fff; margin-bottom: 2px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+.mh-ic .icon { width: 24px; height: 24px; }
+.mh-clawd { width: 38px; height: 36px; display: block; }
+.mh-clawd .clawd { width: 100%; height: 100%; }
+.mh-tile b { font-size: 14px; line-height: 1.1; }
+.mh-tile small { font-size: 11.5px; color: var(--muted); line-height: 1.15; }
+.mh-tutor .tutor { margin: 0; }
+.mh .section-title { margin-top: 6px; }

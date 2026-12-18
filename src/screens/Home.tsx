@@ -1,6 +1,6 @@
-import { useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Px } from '../ui/px';
-import { CoinIcon } from '../ui/Coins';
+import { CoinIcon, CoinChip } from '../ui/Coins';
 import { coinBalance } from '../data/shop';
 import { useStore, streakDays, today } from '../store';
 import { shownAcc } from '../data/unlocks';
@@ -43,6 +43,9 @@ export function Home() {
   const recent = s.games.slice(0, 4);
   const streak = streakDays(s);
   const pct = nextRank ? Math.round(((s.rating - rank.min) / (nextRank.min - rank.min)) * 100) : 100;
+
+  const mobile = useMedia('(max-width: 860px)');
+  if (mobile) return <MobileHome msg={msg} challenge={challenge} />;
 
   return (
     <div>
@@ -168,5 +171,99 @@ function JourneyBanner() {
       </span>
       <span class="btn primary sm">{stars ? 'Continuar' : 'Começar'} →</span>
     </a>
+  );
+}
+
+/** true enquanto a media query vale. */
+function useMedia(q: string) {
+  const [on, setOn] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q); const h = () => setOn(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h); }, [q]);
+  return on;
+}
+
+// ---------------------------------------------------------------- Início no celular
+// Tudo à mão logo no topo: seu Clawd, moedas, o botão de jogar e atalhos grandes para
+// Jornada, Treino do dia, Lojinha, Ranking, Online e Emotes (no celular não tem menu lateral).
+function MobileHome({ msg, challenge }: { msg: TutorMsg; challenge: (typeof BOTS)[number] }) {
+  const s = useStore();
+  const rank = rankFor(s.rating);
+  const { plan } = useDaily();
+  const done = plan.missions.filter((m) => isDone(s, m, plan.day)).length;
+  const next = nextStage(s);
+  const stars = totalStars(s);
+  const cur = s.current ? botById(s.current.botId) : null;
+  const foe = cur ?? challenge;
+  const look = () => dispatchEvent(new Event('xadrez:look'));
+  const tiles: { href?: string; on?: () => void; icon: preact.ComponentChildren; t: string; sub: string; c: string }[] = [
+    { href: '#/jornada', icon: <Icon name="map" />, t: 'Jornada', sub: next ? `fase ${next.id} · ★ ${stars}` : `★ ${stars}/${STAGES.length * 3}`, c: '#788C5D' },
+    { href: '#/treino', icon: <Icon name="target" />, t: 'Treino do dia', sub: `${done}/${plan.missions.length} hoje`, c: '#D97757' },
+    { href: '#/loja', icon: <Icon name="shop" />, t: 'Lojinha', sub: `${coinBalance(s)} moedas`, c: '#C9962B' },
+    { href: '#/ranking', icon: <Icon name="trophy" />, t: 'Ranking', sub: `${s.rating} Elo`, c: '#6A9BCC' },
+    { href: '#/online', icon: <Icon name="globe" />, t: 'Online', sub: 'jogar com amigos', c: '#8A6FB8' },
+    { on: look, icon: <span class="mh-clawd"><Clawd color={s.online.color} acc={shownAcc(s.online.acc, s)} anim="shades" fit="auto" /></span>, t: 'Emotes', sub: 'e o seu Clawd', c: '#3D3D3A' },
+  ];
+  return (
+    <div class="mh">
+      <header class="mh-top">
+        <button type="button" class="mh-me" onClick={look} aria-label="Seu Clawd: emotes, cor e acessório">
+          <Clawd mood="idle" color={s.online.color} acc={shownAcc(s.online.acc, s)} fit="auto" />
+        </button>
+        <span class="mh-who">
+          <b>{s.name || 'Jogador'}</b>
+          <small>{rank.name} · <span class="mono">{s.rating}</span> Elo</small>
+        </span>
+        <CoinChip />
+        <ThemeToggle />
+      </header>
+
+      <a class="mh-play" href={s.current ? '#/partida' : `#/jogar/${challenge.id}`}>
+        <span class="mh-play-av"><Clawd color={foe.color} acc={foe.acc} face={foe.face} mood="happy" /></span>
+        <span class="grow">
+          <small>{s.current ? 'partida em andamento' : 'próximo desafio'}</small>
+          <b>{s.current ? `Continuar contra ${foe.name}` : `Jogar contra ${foe.name}`}</b>
+          <span class="mono">{foe.elo} Elo</span>
+        </span>
+        <span class="mh-play-go" aria-hidden="true"><Icon name="next" /></span>
+      </a>
+
+      <nav class="mh-tiles" aria-label="Atalhos">
+        {tiles.map((x) => {
+          const body = <>
+            <span class="mh-ic" style={{ background: x.c }}>{x.icon}</span>
+            <b>{x.t}</b>
+            <small>{x.sub}</small>
+          </>;
+          return x.href
+            ? <a key={x.t} class="mh-tile" href={x.href}>{body}</a>
+            : <button key={x.t} type="button" class="mh-tile" onClick={x.on}>{body}</button>;
+        })}
+      </nav>
+
+      <div class="mh-tutor"><Tutor msg={msg} /></div>
+
+      <DailyCard />
+      <JourneyBanner />
+      <OnlineBanner />
+
+      <div class="section-title"><h2>Partidas recentes</h2>{s.games.length > 0 && <a href="#/progresso/partidas" class="small">ver todas</a>}</div>
+      {s.games.length === 0 ? (
+        <div class="empty"><span style={{ display: 'inline-block', width: 56, height: 56 }}><Clawd mood="sleep" /></span><p style={{ marginTop: 8 }}>Nenhuma partida ainda.</p></div>
+      ) : (
+        <div class="list">
+          {s.games.slice(0, 3).map((g) => {
+            const bot = opponentOf(g);
+            const won = (g.result === '1-0' && g.color === 'w') || (g.result === '0-1' && g.color === 'b');
+            const res = g.result === '1/2-1/2' ? 'd' : won ? 'w' : 'l';
+            return (
+              <div key={g.id} class="item" onClick={() => go('analise/' + g.id)}>
+                <span style={{ width: 34, height: 34 }}><Clawd color={bot.color} acc={bot.acc} face={bot.face} /></span>
+                <span class="grow"><b>{bot.name}</b> <span class="muted small mono">{g.botElo}</span><br /><span class="muted small">{timeAgo(g.date)}</span></span>
+                <span class={`res ${res}`}>{res === 'w' ? 'Vitória' : res === 'l' ? 'Derrota' : 'Empate'}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
