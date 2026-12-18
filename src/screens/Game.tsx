@@ -112,6 +112,8 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     readUntil.current = Math.max(readUntil.current, performance.now() + Math.min(5000, readingTime(next, getState().settings.typeSpeed)));
   };
   const coach = cur.coach;
+  /** Jornada: o tutor comenta, mas não tem dica, voltar lance, avaliação nem pergunta durante a partida */
+  const helpOk = coach && !cur.journey;
 
   // ---- persistência ----
   useEffect(() => {
@@ -123,7 +125,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     if (moves.length === 0) {
       sfx.start();
       const tutorLines = stage
-        ? [`> Jornada · fase ${stage.id}: ${stage.name}`, `// objetivo: ${goalText(stage).toLowerCase()}.`, ...(stage.fog ? ['// as peças do bot estão na neblina: olhe com atenção!'] : []), `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`]
+        ? [`> Jornada · fase ${stage.id}: ${stage.name}`, `// objetivo: ${goalText(stage).toLowerCase()}.`, '// aqui é sem dica e sem voltar lance: eu só comento.', ...(stage.fog ? ['// as peças do bot estão na neblina: olhe com atenção!'] : []), `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`]
         : [coach ? '// modo treino: eu aviso antes de você errar feio.' : '// valendo Elo: sem dicas. boa sorte!', `// você joga de ${me === 'w' ? 'brancas' : 'pretas'}.`, voice('greet') ?? ''].filter(Boolean);
       const hello = stage ? stage.story : bot.hello;
       if (splitRef.current) {
@@ -160,7 +162,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     let bits = 0;
     if (stage) {
       const endFen = replay(cur.startFen, movesRef.current).fens.at(-1)!;
-      bits = starsFor(stage, { cleared: sc === 1, myMoves: myMoveCount(cur.startFen, me, movesRef.current.length), help: (base.hintsUsed || 0) + (base.takebacks || 0), startFen: cur.startFen, endFen });
+      bits = starsFor(stage, { cleared: sc === 1, myMoves: myMoveCount(cur.startFen, me, movesRef.current.length), slips: base.slips || 0, startFen: cur.startFen, endFen });
     }
     const rec = finishGame(base, result, reason, bits);
     if (stage) jo = { bits, ...awardStage(stage.id, bits) };
@@ -296,6 +298,12 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         sfx.bad();
         setArrows(ex.arrows.filter((a) => a.color === 'red'));
         setMarks(ex.marks);
+        if (!helpOk) {
+          // Jornada: sem voltar lance. O tutor só avisa o que aconteceu, e a partida segue.
+          if (cl.cls === 'blunder') update((st) => { if (st.current && st.current.id === cur.id) st.current.slips = (st.current.slips ?? 0) + 1; });
+          say({ file: 'cuidado.ts', mood: 'shock', anim: 'error', lines: [mistakeLine(cl.cls, cl.drop, after.mate != null && after.mate > 0, mv(fenBefore, uci)), ...ex.lines.filter((l) => !l.startsWith('> melhor')), '// na Jornada não dá para voltar. respira e defende!'] }, { reset: true });
+          return;
+        }
         say({
           file: 'cuidado.ts', mood: 'shock', anim: 'error',
           lines: [mistakeLine(cl.cls, cl.drop, after.mate != null && after.mate > 0, mv(fenBefore, uci)), ...ex.lines.filter((l) => !l.startsWith('> melhor')), voice('ask')!],
@@ -430,7 +438,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     const st = getState();
     return (
       <div class="player-bar">
-        <div class="avatar">{who === 'bot' ? <Clawd color={bot.color} acc={bot.acc} mood={thinking ? 'think' : 'idle'} /> : <Clawd color={S.online.color} acc={shownAcc(S.online.acc, S)} mood="idle" anim={myAnim} fit="auto" />}</div>
+        <div class="avatar">{who === 'bot' ? <Clawd color={bot.color} acc={bot.acc} face={bot.face} mood={thinking ? 'think' : 'idle'} /> : <Clawd color={S.online.color} acc={shownAcc(S.online.acc, S)} mood="idle" anim={myAnim} fit="auto" />}</div>
         <div class="grow">
           <div class="pname">{who === 'bot' ? bot.name : st.name || 'Você'}<small>{who === 'bot' ? bot.elo : st.rating}</small>{who === 'bot' && thinking && <span class="thinking"><i /><i /><i /></span>}</div>
           <Captured pieces={pcs} color={color === 'w' ? 'b' : 'w'} adv={adv} />
@@ -455,17 +463,17 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         {over && !resultOpen && <GameOver variant="strip" over={over} me={me} bot={bot} cur={cur} plies={moves.length} onToggle={() => setResultOpen(true)} />}
         {split && <Tutor msg={narrMsg} role="narrator" label="narrador" class="tutor-narrator" onSkip={() => { readUntil.current = performance.now() + 250; }} />}
         <Tutor msg={msg} label={split ? `tutor · ${persona().name.toLowerCase()}` : undefined} onSkip={() => { readUntil.current = performance.now() + 250; }} />
-        {stage && <StageGoal stage={stage} plies={moves.length} startFen={cur.startFen} me={me} help={(S.current?.hintsUsed ?? 0) + (S.current?.takebacks ?? 0)} over={over} />}
+        {stage && <StageGoal stage={stage} plies={moves.length} startFen={cur.startFen} me={me} slips={S.current?.slips ?? 0} over={over} />}
         <div class="toolbar">
-          {coach && <button class="btn sm" onClick={hint} disabled={turn !== me || !!over || pending}><Icon name="bulb" /> Dica{hintLevel > 0 ? ` (${hintLevel}/2)` : ''}</button>}
-          {coach && <button class="btn sm" onClick={() => takeback()} disabled={moves.length === 0 || !!over}><Icon name="undo" /> Voltar</button>}
-          {coach && <button class={`btn sm${showEval ? ' dark' : ''}`} onClick={() => { setShowEval(!showEval); getPre(fen); }}><Icon name="eye" /> Avaliação</button>}
+          {helpOk && <button class="btn sm" onClick={hint} disabled={turn !== me || !!over || pending}><Icon name="bulb" /> Dica{hintLevel > 0 ? ` (${hintLevel}/2)` : ''}</button>}
+          {helpOk && <button class="btn sm" onClick={() => takeback()} disabled={moves.length === 0 || !!over}><Icon name="undo" /> Voltar</button>}
+          {helpOk && <button class={`btn sm${showEval ? ' dark' : ''}`} onClick={() => { setShowEval(!showEval); getPre(fen); }}><Icon name="eye" /> Avaliação</button>}
           <button class="btn sm" onClick={() => setOrientation(orientation === 'w' ? 'b' : 'w')}><Icon name="flip" /> Virar</button>
           <DrawTools />
           {!over && <button class="btn sm" onClick={offerDraw}>½ Empate</button>}
           {!over && <button class="btn sm" onClick={() => setConfirmResign(true)}><Icon name="flag" /> Desistir</button>}
         </div>
-        {(coach || over) && (
+        {(helpOk || over) && (
           <AskTutor
             suggestions={over ? ['O que decidiu a partida?', 'Onde eu podia ter jogado melhor?'] : ['Qual o plano aqui?', 'O que o bot está ameaçando?', 'Minha última jogada foi boa?']}
             facts={async () => [
@@ -497,12 +505,12 @@ function GameInner({ cur }: { cur: CurrentGame }) {
   );
 }
 
-/** Painel da fase da Jornada: objetivo, progresso e as 3 estrelas (a de "sem ajuda" apaga ao usar dica). */
-function StageGoal({ stage, plies, startFen, me, help, over }: { stage: Stage; plies: number; startFen: string; me: 'w' | 'b'; help: number; over: Over | null }) {
+/** Painel da fase da Jornada: objetivo, progresso e as 3 estrelas (a de "sem capivarada" apaga no primeiro erro grave). */
+function StageGoal({ stage, plies, startFen, me, slips, over }: { stage: Stage; plies: number; startFen: string; me: 'w' | 'b'; slips: number; over: Over | null }) {
   const n = myMoveCount(startFen, me, plies);
   const t = starTexts(stage);
   const got = over?.journey?.bits;
-  const live = [true, stage.goal === 'survive' ? true : n <= (stage.par ?? 0), help === 0];
+  const live = [true, stage.goal === 'survive' ? true : n <= (stage.par ?? 0), slips === 0];
   return (
     <div class={`stage-goal${stage.boss ? ' boss' : ''}`}>
       <div class="sg-head">

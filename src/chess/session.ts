@@ -1,3 +1,4 @@
+import type { Face } from '../tutor/persona';
 import { update, getState, glicko, bumpActivity, type CurrentGame, type GameRecord } from '../store';
 import { botById, type Accessory } from '../data/bots';
 import { START_FEN } from './util';
@@ -40,10 +41,10 @@ export function finishGame(cur: CurrentGame, result: Result, reason: string, jou
 }
 
 /** Quem foi o adversário de uma partida do histórico (bot ou pessoa, no modo online). */
-export function opponentOf(g: GameRecord): { name: string; color: string; acc: Accessory; elo: number; online: boolean } {
+export function opponentOf(g: GameRecord): { name: string; color: string; acc: Accessory; elo: number; online: boolean; face?: Face } {
   if (g.online) return { name: g.online.name, color: g.online.color, acc: g.online.acc, elo: g.online.rating, online: true };
   const b = botById(g.botId);
-  return { name: b.name, color: b.color, acc: b.acc, elo: g.botElo, online: false };
+  return { name: b.name, color: b.color, acc: b.acc, elo: g.botElo, online: false, face: b.face };
 }
 
 /** Guarda uma partida online no histórico (uma vez por partida; não mexe no Elo dos bots). */

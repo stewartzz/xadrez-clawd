@@ -117,7 +117,7 @@ export function Captured({ pieces, color, adv }: { pieces: string[]; color: 'w' 
 }
 
 export function BotAvatar({ bot, mood = 'idle' }: { bot: Bot; mood?: any }) {
-  return <Clawd color={bot.color} acc={bot.acc} mood={mood} title={bot.name} />;
+  return <Clawd color={bot.color} acc={bot.acc} face={bot.face} mood={mood} title={bot.name} />;
 }
 
 // ---------- lista de lances ----------

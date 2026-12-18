@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
 import { STAGES, CHAPTERS, stageFen, starsFor, myMoveCount, materialFor, isOpen, nextStage, starCount, totalStars, chapterDone } from '../src/data/journey';
-import { BOTS } from '../src/data/bots';
+import { BOTS, BOSS_BOTS } from '../src/data/bots';
 import { mergeSaves } from '../src/sync/merge';
 import { coinParts } from '../src/data/shop';
 
@@ -17,7 +17,7 @@ test('todas as fases têm posição válida, bot existente e objetivo coerente',
   const ids = new Set<string>();
   for (const st of STAGES) {
     assert.ok(!ids.has(st.id), `id repetido ${st.id}`); ids.add(st.id);
-    assert.ok(BOTS.some((b) => b.id === st.bot), `bot ${st.bot}`);
+    assert.ok([...BOTS, ...BOSS_BOTS].some((b) => b.id === st.bot), `bot ${st.bot}`);
     assert.ok(CHAPTERS[st.ch - 1], `capítulo ${st.ch}`);
     const c = new Chess(stageFen(st)); // lança se a FEN for inválida
     assert.ok(!c.isGameOver(), `${st.id} já começa terminada`);
@@ -29,21 +29,21 @@ test('todas as fases têm posição válida, bot existente e objetivo coerente',
   for (const ch of CHAPTERS) assert.ok(STAGES.filter((s) => s.ch === ch.n).at(-1)!.boss, `chefão do capítulo ${ch.n}`);
 });
 
-test('estrelas: objetivo, rapidez e sem ajuda', () => {
+test('estrelas: objetivo, rapidez e sem capivarada', () => {
   const st = STAGES.find((s) => s.goal === 'win' && s.par)!;
   const fen = stageFen(st);
-  const o = { cleared: true, myMoves: st.par!, help: 0, startFen: fen, endFen: fen };
+  const o = { cleared: true, myMoves: st.par!, slips: 0, startFen: fen, endFen: fen };
   assert.equal(starsFor(st, o), 7);
   assert.equal(starsFor(st, { ...o, myMoves: st.par! + 1 }), 5);
-  assert.equal(starsFor(st, { ...o, help: 2 }), 3);
+  assert.equal(starsFor(st, { ...o, slips: 2 }), 3);
   assert.equal(starsFor(st, { ...o, cleared: false }), 0);
   const sv = STAGES.find((s) => s.goal === 'survive')!;
   const sf = stageFen(sv);
   // aguentar: a 2ª estrela é não ficar com menos material do que no começo
-  assert.equal(starsFor(sv, { cleared: true, myMoves: 20, help: 1, startFen: sf, endFen: sf }), 3);
+  assert.equal(starsFor(sv, { cleared: true, myMoves: 20, slips: 1, startFen: sf, endFen: sf }), 3);
   const lost = sf.replace(sv.color === 'w' ? 'Q' : 'q', '1');
   assert.ok(materialFor(lost, sv.color) < materialFor(sf, sv.color));
-  assert.equal(starsFor(sv, { cleared: true, myMoves: 20, help: 1, startFen: sf, endFen: lost }), 1);
+  assert.equal(starsFor(sv, { cleared: true, myMoves: 20, slips: 1, startFen: sf, endFen: lost }), 1);
 });
 
 test('lances seus dependem de quem começa', () => {

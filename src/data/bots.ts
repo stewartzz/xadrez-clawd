@@ -2,6 +2,7 @@
 // Os nomes e personalidades são originais. A força vem do Stockfish enfraquecido (ver engine/botplay.ts).
 
 import type { Skin2Id } from '../ui/skins2';
+import type { Face } from '../tutor/persona';
 
 export type Accessory = Skin2Id | 'none' | 'sprout' | 'bow' | 'cap' | 'glasses' | 'headband' | 'beret' | 'hat' | 'monocle' | 'tophat' | 'crown' | 'halo' | 'visor' | 'mustache' | 'gentleman' | 'mic'
   | 'sunglasses' | 'bowtie' | 'santa' | 'wizard' | 'grad' | 'headphones' | 'pirate' | 'viking' | 'chef';
@@ -20,6 +21,7 @@ export interface Bot {
   hello: string; // fala no começo da partida
   win: string; // quando o bot ganha
   lose: string; // quando o bot perde
+  face?: Face; // cara do mascote (os chefões da Jornada)
 }
 
 export const BOTS: Bot[] = [
@@ -109,7 +111,15 @@ export const BOTS: Bot[] = [
     hello: 'iniciando...', win: 'fim.', lose: 'erro 404: derrota não encontrada... encontrada.' },
 ];
 
-export const botById = (id: string) => BOTS.find((b) => b.id === id) ?? BOTS[0];
+/** Chefões que só aparecem na Jornada (fora da escada de bots). */
+export const BOSS_BOTS: Bot[] = [
+  { id: 'reibravo', name: 'Rei Bravo', elo: 2000, color: '#8E2424', acc: 'crown', face: 'angry', style: 'aggressive',
+    bio: 'O dono do vulcão no topo do mapa. Grita, bufa e ataca o seu rei desde o primeiro lance.',
+    tip: 'Ele ataca demais e às vezes esquece da defesa. Aguente o primeiro ataque com calma e contra-ataque no centro.',
+    hello: 'QUEM OUSA SUBIR ATÉ O MEU TRONO?!', win: 'AJOELHA PRO REI!', lose: 'NÃO PODE SER... grrr... bem jogado.' },
+];
+
+export const botById = (id: string) => BOTS.find((b) => b.id === id) ?? BOSS_BOTS.find((b) => b.id === id) ?? BOTS[0];
 
 /** Nível do jogador por Elo (a "trajetória"). */
 export const RANKS = [

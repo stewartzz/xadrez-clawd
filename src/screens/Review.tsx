@@ -216,7 +216,7 @@ function ReviewInner({ rec, startPly, ext }: { rec: GameRecord; startPly: number
       <div class="game-layout">
         <div class="board-col">
           <div class="player-bar">
-            <div class="avatar"><Clawd color={bot.color} acc={bot.acc} /></div>
+            <div class="avatar"><Clawd color={bot.color} acc={bot.acc} face={bot.face} /></div>
             <div class="grow"><div class="pname">{bot.name}<small>{rec.botElo}</small></div><span class="small muted">precisão {rv.accuracy[rec.color === 'w' ? 'b' : 'w'].toFixed(1).replace('.', ',')}%</span></div>
             <span class={`res ${rec.result === '1/2-1/2' ? 'd' : won ? 'w' : 'l'}`}>{resultText}</span>
           </div>

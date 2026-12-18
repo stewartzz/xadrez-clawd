@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ROUTE, STAGE_AT, START_AT, islandAt, pointAt, projectOnRoute, roadTiles, WW, WH } from '../src/data/world';
+import { ROUTE, STAGE_AT, START_AT, LANDMARKS, islandAt, pointAt, roadTiles, walkGrid, findPath, clearLine, WW, WH } from '../src/data/world';
 import { STAGES } from '../src/data/journey';
 
 test('mapa: cada fase fica na grama da ilha do seu capítulo, em ordem na estrada', () => {
@@ -15,14 +15,24 @@ test('mapa: cada fase fica na grama da ilha do seu capítulo, em ordem na estrad
     const [px, py] = pointAt(ROUTE, t);
     assert.deepEqual([px, py], [x, y]);
   }
-  for (const k of roadTiles(ROUTE)) { const [x, y] = k.split(',').map(Number); assert.ok(x >= 0 && y >= 0 && x < WW && y < WH); }
+  for (const k of roadTiles(ROUTE).keys()) { const [x, y] = k.split(',').map(Number); assert.ok(x >= 0 && y >= 0 && x < WW && y < WH); }
 });
 
-test('mapa: o clique vai para o ponto mais perto da estrada, sem passar da fase liberada', () => {
-  const t13 = ROUTE.stageT['1-3'];
-  const [x, y] = STAGE_AT['1-3'];
-  assert.ok(Math.abs(projectOnRoute(ROUTE, x + 0.3, y - 0.4) - t13) < 0.6);
-  // clicar lá na torre com só a 1-2 liberada: para na 1-2
-  const max = ROUTE.stageT['1-2'];
-  assert.ok(projectOnRoute(ROUTE, ...STAGE_AT['4-6'], max) <= max + 1e-9);
+test('mapa: anda livre pela ilha liberada, atravessa a ponte e não entra em ilha trancada', () => {
+  const w1 = walkGrid(new Set([1]));
+  assert.ok(w1.at(...START_AT));
+  for (const l of LANDMARKS) assert.equal(w1.at(l.x, l.y), false, `não entra na ${l.kind}`);
+  // só a ilha 1: tocar lá na 2-1 leva até a beira, sem atravessar
+  const p1 = findPath(w1, START_AT, STAGE_AT['2-1']);
+  const end1 = p1[p1.length - 1];
+  assert.equal(islandAt(Math.round(end1[0]), Math.round(end1[1]), true)?.ch, 1);
+  // com a ilha 2 liberada, o caminho atravessa a ponte e chega lá
+  const w2 = walkGrid(new Set([1, 2]));
+  const p2 = findPath(w2, START_AT, STAGE_AT['2-1']);
+  assert.deepEqual(p2[p2.length - 1], STAGE_AT['2-1']);
+  let a: [number, number] = START_AT;
+  for (const p of p2) { assert.ok(clearLine(w2, a, p), 'cada trecho fica no chão'); a = p; }
+  // fases e o início sempre em lugar que dá para pisar
+  const all = walkGrid(new Set([1, 2, 3, 4]));
+  for (const [id, p] of Object.entries(STAGE_AT)) assert.ok(all.at(...p), id);
 });

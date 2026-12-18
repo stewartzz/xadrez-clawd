@@ -15,6 +15,7 @@ import {
 // desenhos de cada lugar do mapa (pixel art; cada letra é uma cor)
 const PAL: Record<string, string> = {
   R: '#C8643F', W: '#F3E9D8', B: '#6A9BCC', D: '#7A4E2D', G: '#788C5D', g: '#5E7348', T: '#7A4E2D', S: '#B9B2A6', s: '#8E877C', F: '#D97757', Y: '#E7B33C',
+  K: '#2A1E22', k: '#45323A', L: '#FF6A2B', l: '#FFB03B', E: '#E2472B',
 };
 const PLACES: Record<string, string[]> = {
   vila: [
@@ -55,6 +56,19 @@ const PLACES: Record<string, string[]> = {
     'SSSSsDDDsSSSS.',
     'SSSSSSSSSSSSS.',
     'GGGGGGGGGGGGGG',
+  ],
+  vulcao: [
+    '......l.L.....',
+    '.....LlLlL....',
+    '....kKLLKk....',
+    '....kKKKKk....',
+    '...kKKELKKk...',
+    '...kKKKKKKk...',
+    '..kKKKKKEKKk..',
+    '..kKLKKKKKKk..',
+    '.kKKKKKKKLKKk.',
+    'kKKKKEKKKKKKKk',
+    'LLKKKKKLLKKKLL',
   ],
   torre: [
     '.......FF.....',
@@ -118,7 +132,7 @@ function Trail({ ch, s, onPick }: { ch: Chapter; s: State; onPick: (st: Stage) =
             aria-label={`Fase ${st.id}: ${st.name}${open ? '' : ' (bloqueada)'}`}
           >
             <span class="jr-disc">
-              {open ? <span class="jr-av"><Clawd color={bot.color} acc={bot.acc} mood={bits & 1 ? 'sad' : cur ? 'happy' : 'idle'} /></span> : <span class="jr-lock">🔒</span>}
+              {open ? <span class="jr-av"><Clawd color={bot.color} acc={bot.acc} face={bot.face} mood={bits & 1 ? 'sad' : cur ? 'happy' : 'idle'} /></span> : <span class="jr-lock">🔒</span>}
               {st.boss && <span class="jr-crown">👑</span>}
             </span>
             <span class="jr-label"><b>{st.id}</b> {st.name}</span>
@@ -154,7 +168,7 @@ function StageModal({ st, s, onClose }: { st: Stage; s: State; onClose: () => vo
     <Modal onClose={onClose}>
       <div class="jr-modal">
         <div class="row" style={{ gap: 12, alignItems: 'flex-start' }}>
-          <span class="jr-modal-av"><Clawd color={bot.color} acc={bot.acc} mood="happy" /></span>
+          <span class="jr-modal-av"><Clawd color={bot.color} acc={bot.acc} face={bot.face} mood="happy" /></span>
           <div class="grow">
             <div class="small muted">Fase {st.id}{st.boss ? ' · chefão' : ''}</div>
             <h3 style={{ margin: '2px 0 6px' }}>{st.name}</h3>

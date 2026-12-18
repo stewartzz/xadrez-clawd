@@ -129,7 +129,7 @@ export function Home() {
             const res = g.result === '1/2-1/2' ? 'd' : won ? 'w' : 'l';
             return (
               <div key={g.id} class="item" onClick={() => go('analise/' + g.id)}>
-                <span style={{ width: 34, height: 34 }}><Clawd color={bot.color} acc={bot.acc} /></span>
+                <span style={{ width: 34, height: 34 }}><Clawd color={bot.color} acc={bot.acc} face={bot.face} /></span>
                 <span class="grow"><b>{bot.name}</b> <span class="muted small mono">{g.botElo}</span>{bot.online && <span class="chip sky mini-chip">online</span>}<br /><span class="muted small">{g.reason} · {Math.ceil(g.moves.length / 2)} lances · {timeAgo(g.date)}</span></span>
                 {g.accuracy != null && <span class="chip">{g.accuracy.toFixed(0)}%</span>}
                 <span class={`res ${res}`}>{res === 'w' ? 'Vitória' : res === 'l' ? 'Derrota' : 'Empate'}</span>
@@ -150,7 +150,7 @@ function JourneyBanner() {
   const bot = next ? botById(next.bot) : null;
   return (
     <a class="card hover jr-banner fade-in" href="#/jornada" style={{ '--ch': ch.color } as any}>
-      <span class="jr-banner-av">{bot ? <Clawd color={bot.color} acc={bot.acc} mood="happy" /> : <Clawd mood="cheer" />}</span>
+      <span class="jr-banner-av">{bot ? <Clawd color={bot.color} acc={bot.acc} face={bot.face} mood="happy" /> : <Clawd mood="cheer" />}</span>
       <span class="grow">
         <span class="small jr-ch-n">Jornada · {ch.name}</span>
         <b class="jr-banner-t">{next ? `Fase ${next.id}: ${next.name}` : 'Jornada completa! 🏆'}</b>

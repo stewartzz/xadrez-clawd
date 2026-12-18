@@ -102,6 +102,8 @@ export interface CurrentGame {
   clock?: { base: number; inc: number; w: number; b: number };
   hintsUsed: number;
   takebacks: number;
+  /** Jornada: capivaradas (erros graves) na partida — tira a 3ª estrela */
+  slips?: number;
   /** fase da Jornada (as regras e o objetivo vêm de data/journey) */
   journey?: string;
 }
@@ -148,7 +150,7 @@ export interface State {
   coinClaims?: Record<string, number>;
   /** maior número de puzzles resolvidos já visto (o histórico guarda só os últimos 3000) */
   solvedMax?: number;
-  /** Jornada: fase → estrelas conquistadas (bits: 1 passou, 2 rápido, 4 sem ajuda) */
+  /** Jornada: fase → estrelas conquistadas (bits: 1 passou, 2 rápido, 4 sem capivarada) */
   journey?: Record<string, number>;
   /** quando este save foi gravado pela última vez (para a sincronização) */
   savedAt?: number;

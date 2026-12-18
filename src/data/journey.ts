@@ -1,6 +1,6 @@
 // Jornada: um mapa de fases contra os bots, cada uma com uma regrinha diferente
 // (bot sem rainha, peças na neblina, relógio curto, coroar um peão, aguentar firme...).
-// Cada fase dá até 3 estrelas, guardadas como bits em `journey` (1 passou, 2 rápido, 4 sem ajuda),
+// Cada fase dá até 3 estrelas, guardadas como bits em `journey` (1 passou, 2 rápido, 4 sem capivarada),
 // e cada estrela nova vira moedas (via `coinClaims`, então nunca conta duas vezes).
 import { START_FEN } from '../chess/util';
 import { botById } from './bots';
@@ -39,7 +39,7 @@ export const CHAPTERS: Chapter[] = [
   { n: 1, name: 'Vila dos Peões', place: 'vila', color: '#788C5D', intro: 'Onde todo mundo começa: bots tranquilos e umas regrinhas para esquentar.', bonus: 100 },
   { n: 2, name: 'Floresta Tática', place: 'floresta', color: '#4E7A5A', intro: 'Garfos, cravadas e uma neblina que esconde as peças do bot.', bonus: 150 },
   { n: 3, name: 'Castelo', place: 'castelo', color: '#6A9BCC', intro: 'Os guardas jogam sério. Relógio curto, cerco e partida sem rainhas.', bonus: 200 },
-  { n: 4, name: 'Torre dos Mestres', place: 'torre', color: '#B5624A', intro: 'O topo da torre. Só os mais fortes chegam até a Valentina.', bonus: 300 },
+  { n: 4, name: 'Vulcão do Rei Bravo', place: 'vulcao', color: '#C0392B', intro: 'Terra queimada, rios de lava e o trono do Rei Bravo lá no alto. Só os mais fortes chegam até ele.', bonus: 300 },
 ];
 
 const NO_Q_B = 'rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -93,20 +93,20 @@ export const STAGES: Stage[] = [
   { id: '3-6', ch: 3, n: 6, name: 'Chefão: Rafa', bot: 'rafa', color: 'b', goal: 'win', par: 50, coins: 120, boss: true, clock: [5, 3],
     story: 'eu protejo o trono. você joga de pretas, com 5 minutos.' },
 
-  // ---- 4. Torre dos Mestres
-  { id: '4-1', ch: 4, n: 1, name: 'Primeiro andar', bot: 'iara', color: 'w', goal: 'win', par: 45, coins: 50,
-    story: 'a escada é longa. vamos ver se você aguenta o primeiro degrau.' },
-  { id: '4-2', ch: 4, n: 2, name: 'Neblina alta', bot: 'gael', color: 'w', goal: 'win', par: 50, coins: 50, fog: true,
-    story: 'aqui em cima as nuvens cobrem o tabuleiro.' },
+  // ---- 4. Vulcão do Rei Bravo
+  { id: '4-1', ch: 4, n: 1, name: 'Portão de cinzas', bot: 'iara', color: 'w', goal: 'win', par: 45, coins: 50,
+    story: 'daqui pra cima o chão é quente. vamos ver se você aguenta o primeiro passo.' },
+  { id: '4-2', ch: 4, n: 2, name: 'Fumaça', bot: 'gael', color: 'w', goal: 'win', par: 50, coins: 50, fog: true,
+    story: 'a fumaça do vulcão cobre o tabuleiro. boa sorte achando minhas peças.' },
   { id: '4-3', ch: 4, n: 3, name: 'Cavaleiro a menos', bot: 'kiko', color: 'w', goal: 'win', par: 45, coins: 55,
     fen: 'r1bqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
     story: 'te dou um cavalo de vantagem. mesmo assim eu ganho.' },
   { id: '4-4', ch: 4, n: 4, name: 'Resista', bot: 'kiko', color: 'b', goal: 'survive', survive: 25, coins: 60,
     story: 'aguente 25 lances contra mim. sem levar mate.' },
   { id: '4-5', ch: 4, n: 5, name: 'Relâmpago', bot: 'valentina', color: 'w', goal: 'win', par: 50, coins: 60, clock: [3, 2], fen: NO_Q_B,
-    story: 'jogo sem rainha, mas com 3 minutos. ainda assim sou rápida.' },
-  { id: '4-6', ch: 4, n: 6, name: 'Chefona: Valentina', bot: 'valentina', color: 'b', goal: 'win', par: 55, coins: 200, boss: true, clock: [10, 5],
-    story: 'chegou ao topo. agora é pra valer: eu contra você.' },
+    story: 'sou a guarda do Rei Bravo. sem rainha e com 3 minutos, ainda assim sou rápida.' },
+  { id: '4-6', ch: 4, n: 6, name: 'Chefão: Rei Bravo', bot: 'reibravo', color: 'b', goal: 'win', par: 55, coins: 200, boss: true, clock: [10, 5],
+    story: 'CHEGOU ATÉ O MEU TRONO?! você joga de pretas e eu não tenho pena de ninguém!' },
 ];
 
 export const STAGE: Record<string, Stage> = Object.fromEntries(STAGES.map((s) => [s.id, s]));
@@ -141,7 +141,7 @@ export function goalText(st: Stage): string {
 export function starTexts(st: Stage): [string, string, string] {
   const first = st.goal === 'promote' ? 'Coroar um peão' : st.goal === 'survive' ? `Aguentar ${st.survive} lances` : 'Vencer';
   const second = st.goal === 'survive' ? 'Sem ficar com menos peças' : `Em até ${st.par} lances seus`;
-  return [first, second, 'Sem dica e sem voltar lance'];
+  return [first, second, 'Sem nenhuma capivarada'];
 }
 
 const VAL: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
@@ -162,13 +162,14 @@ export function myMoveCount(startFen: string, color: 'w' | 'b', plies: number): 
   return first ? Math.ceil(plies / 2) : Math.floor(plies / 2);
 }
 
-/** Estrelas ganhas numa partida: bits 1 (objetivo), 2 (rápido / sem perder material), 4 (sem ajuda). */
-export function starsFor(st: Stage, o: { cleared: boolean; myMoves: number; help: number; startFen: string; endFen: string }): number {
+/** Estrelas ganhas numa partida: bits 1 (objetivo), 2 (rápido / sem perder material), 4 (sem capivarada).
+ *  Na Jornada não tem dica nem voltar lance: o tutor só comenta. */
+export function starsFor(st: Stage, o: { cleared: boolean; myMoves: number; slips: number; startFen: string; endFen: string }): number {
   if (!o.cleared) return 0;
   let bits = 1;
   if (st.goal === 'survive') { if (materialFor(o.endFen, st.color) >= materialFor(o.startFen, st.color)) bits |= 2; }
   else if (st.par && o.myMoves <= st.par) bits |= 2;
-  if (o.help === 0) bits |= 4;
+  if (o.slips === 0) bits |= 4;
   return bits;
 }
 
@@ -196,7 +197,7 @@ export function startStage(id: string) {
     s.current = {
       id: Date.now().toString(36), botId: st.bot, color: st.color, startFen: stageFen(st), moves: [], rated: false, coach: true,
       clock: st.clock ? { base: st.clock[0] * 60000, inc: st.clock[1] * 1000, w: st.clock[0] * 60000, b: st.clock[0] * 60000 } : undefined,
-      hintsUsed: 0, takebacks: 0, journey: st.id,
+      hintsUsed: 0, takebacks: 0, slips: 0, journey: st.id,
     };
   });
 }
