@@ -1,6 +1,7 @@
 // "Pergunte ao tutor": o aluno escreve uma dúvida e o Clawd (com a personalidade escolhida)
 // responde usando a IA, com os fatos da posição/partida que o jogo calcula.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { Px } from './px';
 import { askTutor, type QA } from '../sync/ask';
 import { useCloud } from './Account';
 import { Clawd } from './pixel';
@@ -76,7 +77,7 @@ export function AskTutor({ facts, placeholder = 'Ex.: por que isso é mate? dava
   }
 
   if (!open) {
-    return <button class="btn ask-open" onClick={() => setOpen(true)}>💬 Perguntar ao tutor</button>;
+    return <button class="btn ask-open" onClick={() => setOpen(true)}><Px n="chat" />Perguntar ao tutor</button>;
   }
   return (
     <div class="ask">

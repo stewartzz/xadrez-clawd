@@ -1,4 +1,5 @@
 import { Fragment } from 'preact';
+import { Px } from '../ui/px';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Chess } from 'chess.js';
 import { useStore, update, getState } from '../store';
@@ -81,7 +82,7 @@ export function LookPicker({ label = 'Seu nome na partida' }: { label?: string }
             const it = ITEM[`skin:${a}`], got = isUnlocked(a, s);
             return (
               <button key={a} class={`acc-btn${got ? '' : ' locked'}${o.acc === a ? ' on' : ''}`} style={it ? { '--rar': RARITY[it.r].color } : undefined}
-                title={got ? undefined : `${it?.n} · 🪙 ${it?.price} na lojinha`} aria-label={a === 'none' ? 'sem acessório' : got ? a : `${it?.n ?? a}, na lojinha`}
+                title={got ? undefined : `${it?.n} · ${it?.price} moedas na lojinha`} aria-label={a === 'none' ? 'sem acessório' : got ? a : `${it?.n ?? a}, na lojinha`}
                 onClick={() => (got ? (update((st) => { st.online.acc = a; }), skinSound(a)) : go('loja/skin'))}>
                 <Clawd color={o.color} acc={a} />
                 {!got && <i class="lock-ico" aria-hidden="true" />}
@@ -96,8 +97,8 @@ export function LookPicker({ label = 'Seu nome na partida' }: { label?: string }
             const u = UNLOCKS[k.id], got = isUnlocked(k.id, s);
             return (
               <button key={k.id} class={`acc-btn rar${got ? '' : ' locked'}${o.acc === k.id ? ' on' : ''}`} style={{ '--rar': RARITY[u?.r ?? 'comum'].color }}
-                title={got ? k.n : `${k.n} · 🔒 ${u ? reqText(u) : ''}`} aria-label={got ? k.n : `${k.n}, bloqueada`}
-                onClick={() => (got ? (update((st) => { st.online.acc = k.id; }), skinSound(k.id)) : toast(`🔒 ${k.n}: ${u ? reqText(u) : 'bloqueada'}`))}>
+                title={got ? k.n : `${k.n} · bloqueada: ${u ? reqText(u) : ''}`} aria-label={got ? k.n : `${k.n}, bloqueada`}
+                onClick={() => (got ? (update((st) => { st.online.acc = k.id; }), skinSound(k.id)) : toast(`${k.n} está bloqueada: ${u ? reqText(u) : 'ainda não liberou'}`))}>
                 <Clawd color={o.color} acc={k.id} fit />
                 {!got && <i class="lock-ico" aria-hidden="true" />}
                 {skinHasSound(k.id) && <i class="snd-ico" aria-hidden="true">♪</i>}
@@ -111,7 +112,7 @@ export function LookPicker({ label = 'Seu nome na partida' }: { label?: string }
             const it = ITEM[`skin:${k.id}`], got = isUnlocked(k.id, s);
             return (
               <button key={k.id} class={`acc-btn rar${got ? '' : ' locked'}${o.acc === k.id ? ' on' : ''}`} style={{ '--rar': RARITY[it?.r ?? 'comum'].color }}
-                title={got ? k.n : `${k.n} · 🪙 ${it?.price} na lojinha`} aria-label={got ? k.n : `${k.n}, na lojinha`}
+                title={got ? k.n : `${k.n} · ${it?.price} moedas na lojinha`} aria-label={got ? k.n : `${k.n}, na lojinha`}
                 onClick={() => (got ? (update((st) => { st.online.acc = k.id; }), skinSound(k.id)) : go('loja/skin'))}>
                 <Clawd color={o.color} acc={k.id} fit />
                 {!got && <i class="lock-ico" aria-hidden="true" />}
@@ -253,7 +254,7 @@ export function OnlineHome() {
                         {full ? <><b>{e.players![0].name}</b> <span class="muted small">x</span> <b>{e.players![1].name}</b></> : <><b>{e.host.name}</b> <span class="muted small mono">{e.host.or ?? e.host.rating}</span></>}<br />
                         <span class="small muted">{tcLabel(e.tc)} · {full ? 'jogando agora' : `esperando · você de ${e.color === 'w' ? 'brancas' : e.color === 'b' ? 'pretas' : 'cor aleatória'}`} · <span class="mono">{showCode(e.code)}</span></span>
                       </span>
-                      <button class={`btn sm${mine || !full ? ' primary' : ''}`} onClick={() => join(e.code)}>{mine ? 'Voltar' : full ? '👁 Assistir' : 'Entrar'}</button>
+                      <button class={`btn sm${mine || !full ? ' primary' : ''}`} onClick={() => join(e.code)}>{mine ? 'Voltar' : full ? <><Px n="eye" />Assistir</> : 'Entrar'}</button>
                     </div>
                   );
                 })}
@@ -366,7 +367,7 @@ function Watchers({ list, meId }: { list: Player[]; meId: string }) {
   return (
     <aside class={`watchers${open ? ' open' : ''}`} aria-label={`${list.length} ${list.length === 1 ? 'pessoa assistindo' : 'pessoas assistindo'}`}>
       <button class="watchers-head" onClick={() => setOpen(!open)} title={open ? 'Esconder' : 'Ver quem está assistindo'} aria-expanded={open}>
-        <span aria-hidden="true">👀</span> {list.length} assistindo
+        <Px n="eye" /> {list.length} assistindo
         <span class="watchers-tog" aria-hidden="true">{open ? '–' : '+'}</span>
       </button>
       {open && (
@@ -487,7 +488,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
   evRef.current = (e) => {
     if (e.k === 'declined') { toast(`${opp?.name ?? 'O adversário'} recusou o empate.`); say({ file: 'online.ts', mood: 'idle', lines: [`> ${opp?.name}: "não, vamos jogar!"`], quiet: true }); }
     else if (e.k === 'left' && e.id === opp?.id) say({ file: 'online.ts', mood: 'sad', lines: [`! ${opp.name} saiu da sala.`] });
-    else if (e.k === 'watch') say({ file: 'online.ts', mood: 'happy', lines: [`> ${e.who.name} está assistindo 👀`], quiet: true });
+    else if (e.k === 'watch') say({ file: 'online.ts', mood: 'happy', lines: [`> ${e.who.name} está assistindo.`], quiet: true });
     else if (e.k === 'emote') {
       setOppEmo(null);
       requestAnimationFrame(() => setOppEmo({ id: e.id, a: e.a as ClawdAnim }));
@@ -582,7 +583,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
     if (sc === 1) sfx.win(); else if (sc === 0) sfx.lose(); else sfx.draw();
     say({
       file: 'fim.ts', mood: sc === 1 ? 'cheer' : sc === 0 ? 'sad' : 'idle',
-      lines: [sc === 1 ? `+ Vitória por ${res.why}! 🎉` : sc === 0 ? `! Derrota por ${res.why}.` : `> Empate (${res.why}).`, '// a partida foi para o seu histórico.', '// bora analisar? é assim que se melhora.'],
+      lines: [sc === 1 ? `+ Vitória por ${res.why}!` : sc === 0 ? `! Derrota por ${res.why}.` : `> Empate (${res.why}).`, '// a partida foi para o seu histórico.', '// bora analisar? é assim que se melhora.'],
       actions: [{ label: 'analisar()', onClick: () => go('analise/' + id) }],
     }, { reset: true });
   }, [!!res]);
@@ -713,7 +714,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
         )}
         {res && snap.owner && <SeatPanel snap={snap} room={room} />}
         {!player && (
-          <div class="offer-strip"><span class="grow small">👁 Você está assistindo.{snap.owner ? ' No fim da partida você escolhe quem joga a próxima (pode ser você).' : ' O dono da sala pode te chamar para jogar no fim da partida.'}</span></div>
+          <div class="offer-strip"><span class="grow small"><Px n="eye" /> Você está assistindo.{snap.owner ? ' No fim da partida você escolhe quem joga a próxima (pode ser você).' : ' O dono da sala pode te chamar para jogar no fim da partida.'}</span></div>
         )}
         {player && !res && offlineFor > 45000 && game.turn !== myColor && (
           <div class="offer-strip">
@@ -738,7 +739,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
         </div>
         <MoveList sans={game.sans} cur={view == null ? game.sans.length - 1 : view - 1} onPick={(p) => setView(p + 1 >= game.fens.length - 1 ? null : p + 1)} />
         <div class="row" style={{ justifyContent: 'space-between' }}>
-          <span class="small muted">🌐 Online · {snap.broker.name}</span>
+          <span class="small muted"><Px n="globe" /> Online · {snap.broker.name}</span>
           <span class="small muted"><kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>f</kbd> virar</span>
         </div>
       </div>
@@ -762,12 +763,12 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
           note="Partida online: não muda seu Elo dos bots."
           onClose={() => setResultOpen(false)}
         >
-          <button class="btn primary lg" onClick={() => go('analise/' + recId)}>🔍 Analisar com o Clawd</button>
+          <button class="btn primary lg" onClick={() => go('analise/' + recId)}><Px n="search" />Analisar com o Clawd</button>
           <div class="grid c2">
             {rematchBtn}
             <button class="btn" onClick={onLeave}>Sair da sala</button>
           </div>
-          {snap.owner && <button class="btn ghost" onClick={() => setResultOpen(false)}>👥 Escolher quem joga</button>}
+          {snap.owner && <button class="btn ghost" onClick={() => setResultOpen(false)}><Px n="people" />Escolher quem joga</button>}
         </ResultCard>
       )}
     </div>
@@ -788,7 +789,7 @@ function SeatPanel({ snap, room }: { snap: RoomSnap; room: Room }) {
     return (
       <div class="offer-strip">
         <span class="grow small">Você é o dono da sala{watching.length ? ` · ${watching.length} ${watching.length === 1 ? 'pessoa assistindo' : 'pessoas assistindo'}` : ''}.</span>
-        <button class="btn sm" onClick={() => setOpen(true)}>👥 Escolher quem joga</button>
+        <button class="btn sm" onClick={() => setOpen(true)}><Px n="people" />Escolher quem joga</button>
       </div>
     );
   }
@@ -839,7 +840,7 @@ function ChatPanel({ lines, me, nameOf, canWrite, oppName, onSend, onQuick }: {
         <b>Chat</b>
         <span class="grow" />
         <button class="btn sm ghost" title={muted ? 'mostrar as mensagens dele' : 'esconder as mensagens dele'}
-          onClick={() => update((st) => { st.settings.muteChat = !muted; })}>{muted ? '🔇 Silenciado' : '🔔 Silenciar'}</button>
+          onClick={() => update((st) => { st.settings.muteChat = !muted; })}>{muted ? <><Px n="speakerOff" />Silenciado</> : <><Px n="bell" />Silenciar</>}</button>
       </div>
       <div class="chat-list" ref={listRef} aria-live="polite">
         {!shown.length && <div class="chat-empty">{muted ? 'Chat silenciado.' : canWrite ? `Diga oi para ${oppName}!` : 'Nenhuma mensagem ainda.'}</div>}

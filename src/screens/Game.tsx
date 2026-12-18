@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Px } from '../ui/px';
 import { Chess } from 'chess.js';
 import { useStore, update, getState, type CurrentGame } from '../store';
 import { botById, type Bot } from '../data/bots';
@@ -170,7 +171,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
     setOver({ result, reason, id: rec.id, before: rec.ratingBefore, after: rec.ratingAfter, journey: jo });
     setThinking(false);
     if (sc === 1) sfx.win(); else if (sc === 0) sfx.lose(); else sfx.draw();
-    const head = sc === 1 ? `+ Vitória por ${reason}! 🎉` : sc === 0 ? `! Derrota por ${reason}.` : `> Empate (${reason}).`;
+    const head = sc === 1 ? `+ Vitória por ${reason}!` : sc === 0 ? `! Derrota por ${reason}.` : `> Empate (${reason}).`;
     const quote = `> ${bot.name}: "${sc === 1 ? bot.lose : sc === 0 ? bot.win : 'bom jogo!'}"`;
     const end = voice(sc === 1 ? 'win' : sc === 0 ? 'lose' : 'draw') ?? '// bora analisar? é assim que se melhora.';
     const mood = sc === 1 ? 'cheer' : sc === 0 ? 'sad' : 'idle';
@@ -495,7 +496,7 @@ function GameInner({ cur }: { cur: CurrentGame }) {
         )}
         <MoveList sans={g.sans} cur={view == null ? g.sans.length - 1 : view - 1} onPick={(p) => setView(p + 1 >= g.fens.length - 1 ? null : p + 1)} />
         <div class="row" style={{ justifyContent: 'space-between' }}>
-          <span class="small muted">{stage ? `🗺️ Jornada · fase ${stage.id}` : cur.rated ? '🏆 Valendo Elo' : '🎓 Treino'}{cur.clock ? ` · ${clockLabel(cur.clock.base / 60000, cur.clock.inc / 1000)}` : ''}</span>
+          <span class="small muted">{stage ? <><Px n="map" /> Jornada · fase {stage.id}</> : cur.rated ? <><Px n="trophy" /> Valendo Elo</> : <><Px n="cap" /> Treino</>}{cur.clock ? ` · ${clockLabel(cur.clock.base / 60000, cur.clock.inc / 1000)}` : ''}</span>
           <span class="small muted"><kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>f</kbd> virar</span>
         </div>
       </div>
@@ -527,10 +528,10 @@ function StageGoal({ stage, plies, startFen, me, slips, over }: { stage: Stage; 
       <div class="sg-head">
         <span class="sg-tag">Fase {stage.id}</span>
         <b>{stage.name}</b>
-        {stage.clock && <span class="sg-chip">⏱ {stage.clock[0]}+{stage.clock[1]}</span>}
-        {stage.fog && <span class="sg-chip">🌫 neblina</span>}
+        {stage.clock && <span class="sg-chip"><Px n="clock" />{stage.clock[0]}+{stage.clock[1]}</span>}
+        {stage.fog && <span class="sg-chip"><Px n="fog" />neblina</span>}
       </div>
-      <div class="sg-goal">🎯 {goalText(stage)}
+      <div class="sg-goal"><Px n="target" /> {goalText(stage)}
         {stage.goal === 'survive' && <span class="sg-prog"> · {Math.min(n, stage.survive ?? 0)}/{stage.survive}</span>}
         {stage.goal !== 'survive' && stage.par && <span class="sg-prog"> · lance {n}</span>}
       </div>
@@ -563,18 +564,18 @@ function GameOver({ variant, over, me, bot, cur, plies, onToggle }: { variant: '
       <div class="jr-result">
         <div class="jr-stars">{[0, 1, 2].map((i) => <span key={i} class={`${jo && jo.bits & (1 << i) ? 'on' : ''}${jo && jo.fresh & (1 << i) ? ' new' : ''}`} style={{ animationDelay: `${0.25 + i * 0.25}s` }}>★</span>)}</div>
         <div class="small muted">{jo?.bits ? `Fase ${stage.id} vencida!` : 'Ainda não foi dessa vez.'}{jo?.coins ? <> · <b class="jr-coins">+{jo.coins} moedas</b></> : null}</div>
-        {jo?.chapter && <div class="jr-chbonus">🏆 Capítulo “{jo.chapter.name}” completo! (+{jo.chapter.bonus} de bônus)</div>}
+        {jo?.chapter && <div class="jr-chbonus"><Px n="trophy" /> Capítulo “{jo.chapter.name}” completo! (+{jo.chapter.bonus} de bônus)</div>}
       </div>
       {canNext ? <button class="btn primary lg" onClick={() => startStage(next!.id)}>Próxima fase: {next!.name} →</button>
         : <button class="btn primary lg" onClick={rematch}>Tentar de novo</button>}
       <div class="grid c2">
-        {canNext ? <button class="btn" onClick={rematch}>Jogar de novo</button> : <button class="btn" onClick={() => go('analise/' + over.id)}>🔍 Analisar</button>}
+        {canNext ? <button class="btn" onClick={rematch}>Jogar de novo</button> : <button class="btn" onClick={() => go('analise/' + over.id)}><Px n="search" />Analisar</button>}
         <button class="btn" onClick={() => go('jornada')}>Mapa da Jornada</button>
       </div>
     </>
   ) : (
     <>
-      <button class="btn primary lg" onClick={() => go('analise/' + over.id)}>🔍 Analisar com o Clawd</button>
+      <button class="btn primary lg" onClick={() => go('analise/' + over.id)}><Px n="search" />Analisar com o Clawd</button>
       <div class="grid c2">
         <button class="btn" onClick={rematch}>Revanche</button>
         <button class="btn" onClick={() => go('jogar')}>Outro bot</button>

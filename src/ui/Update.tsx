@@ -1,6 +1,7 @@
 // Atualizações dentro do jogo (só no APK): o app baixa sozinho os arquivos novos do jogo e,
 // quando a parte Android muda, oferece baixar e instalar o APK novo sem sair do jogo.
 import { useEffect, useState } from 'preact/hooks';
+import { Px } from './px';
 
 export interface UpdateInfo {
   native: number; web: number; apk: string;
@@ -47,7 +48,7 @@ export function UpdateBanner() {
     const busy = u.apkState === 'downloading' || u.apkState === 'installing';
     return (
       <div class="update-banner" role="status">
-        <span>📱 <b>App novo disponível.</b> {u.apkState === 'downloading' ? `baixando… ${u.total ? Math.round((u.done / u.total) * 100) + '%' : ''}` : u.apkState === 'permission' ? 'libere "instalar apps desta fonte" e toque de novo' : 'instala por cima, sem perder nada'}</span>
+        <span><Px n="phone" /> <b>App novo disponível.</b> {u.apkState === 'downloading' ? `baixando… ${u.total ? Math.round((u.done / u.total) * 100) + '%' : ''}` : u.apkState === 'permission' ? 'libere "instalar apps desta fonte" e toque de novo' : 'instala por cima, sem perder nada'}</span>
         <button class="btn sm primary" disabled={busy} onClick={installApk}>{busy ? '…' : 'Atualizar'}</button>
         <button class="update-x" aria-label="fechar" onClick={close}>×</button>
       </div>
@@ -55,7 +56,7 @@ export function UpdateBanner() {
   }
   return (
     <div class="update-banner" role="status">
-      <span>✨ <b>Versão nova do jogo baixada.</b> entra quando o app reabrir</span>
+      <span><Px n="sparkle" /> <b>Versão nova do jogo baixada.</b> entra quando o app reabrir</span>
       <button class="btn sm primary" onClick={applyUpdate}>Usar agora</button>
       <button class="update-x" aria-label="fechar" onClick={close}>×</button>
     </div>

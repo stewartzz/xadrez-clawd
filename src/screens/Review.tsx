@@ -292,7 +292,7 @@ function Summary({ rv, userColor, botName, onPick, meLabel = 'sua precisão' }: 
         <tbody>
           {rows.map((c) => (
             <tr key={c} style={{ cursor: rv.counts[userColor][c] ? 'pointer' : 'default' }} onClick={() => rv.counts[userColor][c] && onPick(c)}>
-              <td><span class={`cls-dot c-${c}`}>{CLS_INFO[c].sym === '📖' ? 'T' : CLS_INFO[c].sym}</span>{CLS_INFO[c].name}</td>
+              <td><span class={`cls-dot c-${c}`}>{CLS_INFO[c].sym}</span>{CLS_INFO[c].name}</td>
               <td>{rv.counts[userColor][c]}</td>
               <td style={{ width: 12 }} />
               <td class="muted">{rv.counts[opp][c]}</td>

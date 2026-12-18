@@ -1,4 +1,5 @@
 import { useMemo } from 'preact/hooks';
+import { Px } from '../ui/px';
 import { CoinIcon } from '../ui/Coins';
 import { coinBalance } from '../data/shop';
 import { useStore, streakDays, today } from '../store';
@@ -61,7 +62,7 @@ export function Home() {
           <div class="hero-stats">
             <div class="stat"><b>{s.rating}</b><span>Elo{s.rd > 150 ? ' (provisório)' : ''}</span></div>
             <div class="stat"><b>{s.puzzleRating}</b><span>Puzzles</span></div>
-            <div class="stat"><b>{streak}🔥</b><span>dias seguidos</span></div>
+            <div class="stat"><b>{streak}<Px n="fire" /></b><span>dias seguidos</span></div>
             <div class="stat"><b>{s.games.length}</b><span>partidas</span></div>
           </div>
         </div>
@@ -72,7 +73,7 @@ export function Home() {
               : <button class="btn primary" onClick={() => go(`jogar/${challenge.id}`)}>Jogar contra {challenge.name}</button>}
             {lesson && <button class="btn" onClick={() => go('licao/' + lesson.id)}>Aula: {lesson.title}</button>}
             {due > 0 && <button class="btn" onClick={() => go('puzzles/erros')}>Revisar erros</button>}
-            <button class="btn" onClick={() => go('ranking')}>🏆 Ranking</button>
+            <button class="btn" onClick={() => go('ranking')}><Px n="trophy" />Ranking</button>
             <button class="btn shop-btn" onClick={() => go('loja')}><CoinIcon /> Lojinha · <b class="mono">{coinBalance(s)}</b></button>
           </div>
         </div>
@@ -162,7 +163,7 @@ function JourneyBanner() {
       <span class="jr-banner-av">{bot ? <Clawd color={bot.color} acc={bot.acc} face={bot.face} mood="happy" /> : <Clawd mood="cheer" />}</span>
       <span class="grow">
         <span class="small jr-ch-n">Jornada · {ch.name}</span>
-        <b class="jr-banner-t">{next ? `Fase ${next.id}: ${next.name}` : 'Jornada completa! 🏆'}</b>
+        <b class="jr-banner-t">{next ? `Fase ${next.id}: ${next.name}` : <>Jornada completa! <Px n="trophy" /></>}</b>
         <span class="small muted">{next ? `${bot!.name} te espera.` : 'Volte para pegar as estrelas que faltam.'} ★ {stars}/{STAGES.length * 3}</span>
       </span>
       <span class="btn primary sm">{stars ? 'Continuar' : 'Começar'} →</span>

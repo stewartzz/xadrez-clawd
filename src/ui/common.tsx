@@ -166,7 +166,7 @@ export function Switch({ on, onChange }: { on: boolean; onChange: (v: boolean) =
   return <button class={`switch${on ? ' on' : ''}`} role="switch" aria-checked={on} onClick={() => onChange(!on)} />;
 }
 
-export function Seg<T extends string | number>({ value, options, onChange }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void }) {
+export function Seg<T extends string | number>({ value, options, onChange }: { value: T; options: { v: T; label: preact.ComponentChildren }[]; onChange: (v: T) => void }) {
   return (
     <div class="seg">
       {options.map((o) => <button key={String(o.v)} class={o.v === value ? 'on' : ''} onClick={() => onChange(o.v)}>{o.label}</button>)}

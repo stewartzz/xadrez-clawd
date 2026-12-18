@@ -2,6 +2,7 @@
 // ou o direcional no celular). Ao chegar perto de uma fase, aparece o cartão para entrar nela.
 // Dá para arrastar o mapa e dar zoom (rodinha do mouse, pinça no celular ou os botões + e −).
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Px } from '../ui/px';
 import type { State } from '../store';
 import { Clawd, Pixels } from '../ui/pixel';
 import { shownAcc } from '../data/unlocks';
@@ -332,7 +333,7 @@ export function WorldMap({ s, onOpen }: { s: State; onOpen: (st: Stage) => void 
           <img class="wm-ground wm-frame-b" src={frames[1]} alt="" draggable={false} />
           {ISLANDS.filter((isl) => lockedChs.includes(isl.ch)).map((isl) => (
             <div key={isl.ch} class={`wm-locked ch${isl.ch}`} style={{ left: (isl.cx + 0.5) * T, top: (isl.cy + 0.5) * T }}>
-              🔒 {CHAPTERS[isl.ch - 1].name}<small>vença o chefão de antes</small>
+              <Px n="lock" /> {CHAPTERS[isl.ch - 1].name}<small>vença o chefão de antes</small>
             </div>
           ))}
           {STAGES.filter((st) => st.boss && !lockedChs.includes(st.ch)).map((st) => {
@@ -375,7 +376,7 @@ export function WorldMap({ s, onOpen }: { s: State; onOpen: (st: Stage) => void 
               {atOpen ? <>
                 <div class="wm-pop-s">{[1, 2, 4].map((b) => <i key={b} class={bitsOf(s, atStage.id) & b ? 'on' : ''}>★</i>)}</div>
                 <button class="btn primary sm" onClick={() => onOpen(atStage)}>{bitsOf(s, atStage.id) & 1 ? 'Entrar de novo' : 'Entrar'}</button>
-              </> : <div class="wm-pop-lock">🔒 vença a {before?.id ?? 'fase anterior'} antes</div>}
+              </> : <div class="wm-pop-lock"><Px n="lock" /> vença a {before?.id ?? 'fase anterior'} antes</div>}
             </div>
           </div>
         )}

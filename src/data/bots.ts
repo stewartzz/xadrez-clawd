@@ -28,7 +28,7 @@ export const BOTS: Bot[] = [
   { id: 'pipoca', name: 'Pipoca', elo: 250, color: '#E8B04B', acc: 'sprout', style: 'random',
     bio: 'Acabou de aprender como as peças andam. Mexe em qualquer coisa que brilhe.',
     tip: 'Quase todo lance dele deixa alguma peça de graça. Antes de jogar, pergunte: "qual peça dele está sem defesa?"',
-    hello: 'oi!! qual é o cavalo mesmo?', win: 'eu ganhei?? 🎉', lose: 'boa! me ensina depois?' },
+    hello: 'oi!! qual é o cavalo mesmo?', win: 'eu ganhei?? EBAAA', lose: 'boa! me ensina depois?' },
   { id: 'bolinha', name: 'Bolinha', elo: 400, color: '#E59A8C', acc: 'bow', style: 'random',
     bio: 'Adora empurrar os peões da borda e esquece do rei no meio do tabuleiro.',
     tip: 'Desenvolva cavalos e bispos rápido e mire no peão f7 (ou f2). O rei dela costuma ficar exposto.',

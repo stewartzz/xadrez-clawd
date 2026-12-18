@@ -1,4 +1,5 @@
 import { useCloud, RecoveryNudge } from './ui/Account';
+import { Px } from './ui/px';
 import { UnlockHost } from './ui/Unlocks';
 import { UpdateBanner } from './ui/Update';
 import { shownAcc } from './data/unlocks';
@@ -46,8 +47,8 @@ const TABS = ['', 'jogar', 'aprender', 'puzzles', 'progresso', 'ajustes'];
 /** Conta na nuvem, no rodapé do menu: "☁ @usuario" ou o convite para criar conta. */
 function CloudBadge() {
   const c = useCloud();
-  if (!c.session) return <a class="cloud-badge off" href="#/ajustes/conta">☁ entrar / criar conta</a>;
-  return <a class={`cloud-badge sync-${c.status}`} href="#/ajustes/conta" title={c.lastError || ''}>☁ @{c.session.username}{c.status === 'syncing' ? ' · …' : c.status === 'offline' ? ' · offline' : c.status === 'error' ? ' · erro' : ''}</a>;
+  if (!c.session) return <a class="cloud-badge off" href="#/ajustes/conta"><Px n="cloud" /> entrar / criar conta</a>;
+  return <a class={`cloud-badge sync-${c.status}`} href="#/ajustes/conta" title={c.lastError || ''}><Px n="cloud" /> @{c.session.username}{c.status === 'syncing' ? ' · …' : c.status === 'offline' ? ' · offline' : c.status === 'error' ? ' · erro' : ''}</a>;
 }
 
 export function App() {

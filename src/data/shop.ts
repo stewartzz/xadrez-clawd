@@ -73,22 +73,22 @@ export const HELLOS: { id: string; n: string; d: string; price: number; r: Rarit
 ];
 
 /** Roleta de animações: toque no seu Clawd na partida e escolha uma (até 6 na roleta). */
-export interface WheelEmote { id: string; n: string; anim: ClawdAnim; ico: string; d: string; price: number; r: Rarity }
+export interface WheelEmote { id: string; n: string; anim: ClawdAnim; /** ícone de pixel (ui/px) */ ico: string; d: string; price: number; r: Rarity }
 /** As que já vêm com o jogo. */
 export const FREE_WHEEL: WheelEmote[] = [
-  { id: 'oi', n: 'Oi', anim: 'greet', ico: '👋', d: 'acena', price: 0, r: 'comum' },
-  { id: 'boa', n: 'Boa!', anim: 'yay', ico: '✅', d: 'comemora o lance', price: 0, r: 'comum' },
-  { id: 'hmm', n: 'Hmm?', anim: 'wait', ico: '❓', d: 'fica na dúvida', price: 0, r: 'comum' },
+  { id: 'oi', n: 'Oi', anim: 'greet', ico: 'hand', d: 'acena', price: 0, r: 'comum' },
+  { id: 'boa', n: 'Boa!', anim: 'yay', ico: 'check', d: 'comemora o lance', price: 0, r: 'comum' },
+  { id: 'hmm', n: 'Hmm?', anim: 'wait', ico: 'question', d: 'fica na dúvida', price: 0, r: 'comum' },
 ];
 export const WHEEL: WheelEmote[] = [
-  { id: 'soneca', n: 'Soneca', anim: 'asleep', ico: '💤', d: 'cochila esperando o adversário', price: 100, r: 'comum' },
-  { id: 'choro', n: 'Chorão', anim: 'cry', ico: '😭', d: 'chora rios (e faz uma poça)', price: 150, r: 'comum' },
-  { id: 'pensa', n: 'Pensante', anim: 'ponder', ico: '🤔', d: 'pensa, pensa... e acende a lâmpada', price: 200, r: 'rara' },
-  { id: 'risada', n: 'Risada', anim: 'laugh', ico: '😂', d: 'cai na gargalhada: HA HA', price: 200, r: 'rara' },
-  { id: 'amor', n: 'Apaixonado', anim: 'love', ico: '😍', d: 'olhos de coração e coraçõezinhos', price: 200, r: 'rara' },
-  { id: 'bravo', n: 'Bravo', anim: 'angry', ico: '😠', d: 'fica vermelho, bate o pé e solta fumaça', price: 250, r: 'epica' },
-  { id: 'gg', n: 'Placa GG', anim: 'gg', ico: '🪧', d: 'levanta a placa "GG"', price: 300, r: 'epica' },
-  { id: 'oculos', n: 'Thug Life', anim: 'shades', ico: '😎', d: 'os óculos escuros caem do céu, e o cordão de ouro também', price: 400, r: 'lendaria' },
+  { id: 'soneca', n: 'Soneca', anim: 'asleep', ico: 'zzz', d: 'cochila esperando o adversário', price: 100, r: 'comum' },
+  { id: 'choro', n: 'Chorão', anim: 'cry', ico: 'tear', d: 'chora rios (e faz uma poça)', price: 150, r: 'comum' },
+  { id: 'pensa', n: 'Pensante', anim: 'ponder', ico: 'bulb', d: 'pensa, pensa... e acende a lâmpada', price: 200, r: 'rara' },
+  { id: 'risada', n: 'Risada', anim: 'laugh', ico: 'ha', d: 'cai na gargalhada: HA HA', price: 200, r: 'rara' },
+  { id: 'amor', n: 'Apaixonado', anim: 'love', ico: 'heart', d: 'olhos de coração e coraçõezinhos', price: 200, r: 'rara' },
+  { id: 'bravo', n: 'Bravo', anim: 'angry', ico: 'vein', d: 'fica vermelho, bate o pé e solta fumaça', price: 250, r: 'epica' },
+  { id: 'gg', n: 'Placa GG', anim: 'gg', ico: 'gg', d: 'levanta a placa "GG"', price: 300, r: 'epica' },
+  { id: 'oculos', n: 'Thug Life', anim: 'shades', ico: 'shades', d: 'os óculos escuros caem do céu, e o cordão de ouro também', price: 400, r: 'lendaria' },
 ];
 export const WHEEL_BY: Record<string, WheelEmote | undefined> = Object.fromEntries([...FREE_WHEEL, ...WHEEL].map((w) => [w.id, w]));
 export const WHEEL_MAX = 6;

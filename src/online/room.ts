@@ -272,7 +272,7 @@ export interface RoomSnap {
   watchers: Player[];
 }
 
-export const REACTIONS = ['👋 Olá!', 'Boa jogada!', 'Ops…', '😅', 'Boa partida!', 'Obrigado!', 'Revanche?', '🔥'];
+export const REACTIONS = ['Olá!', 'Boa jogada!', 'Ops…', 'Ufa…', 'Boa partida!', 'Obrigado!', 'Revanche?', 'Que jogo!'];
 
 export interface CreateOpts { tc: TC | null; color: 'w' | 'b' | 'r'; listed: boolean }
 

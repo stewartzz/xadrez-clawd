@@ -15,7 +15,7 @@ export const CLS_INFO: Record<Cls, { name: string; sym: string; mood: 'cheer' | 
   best: { name: 'Melhor', sym: '★', mood: 'happy' },
   excellent: { name: 'Excelente', sym: '✓', mood: 'happy' },
   good: { name: 'Bom', sym: '·', mood: 'idle' },
-  book: { name: 'Teoria', sym: '📖', mood: 'idle' },
+  book: { name: 'Teoria', sym: 'T', mood: 'idle' },
   inaccuracy: { name: 'Imprecisão', sym: '?!', mood: 'think' },
   mistake: { name: 'Erro', sym: '?', mood: 'sad' },
   blunder: { name: 'Capivarada', sym: '??', mood: 'shock' },
@@ -264,7 +264,7 @@ export function praise(fen: string, uci: string, cls: Cls): string[] {
   const f = moveFacts(fen, uci);
   const m = mv(fen, uci);
   if (!f) return [];
-  if (f.mate) return [`+ ${m} Xeque-mate! 🏁`];
+  if (f.mate) return [`+ ${m} Xeque-mate!`];
   if (cls === 'brilliant') {
     const si = sacrificeInfo(fen, uci);
     const what = si ? `${si.sq === f.to ? 'Entregou ' + yourPiece(si.piece) : 'Deixou ' + yourPiece(si.piece) + ' em ' + si.sq} ${si.by[0] ? '(' + byPiece(si.by[0].type).replace(/^pel/, 'pode ser capturad' + (si.piece === 'r' || si.piece === 'q' ? 'a' : 'o') + ' pel') + ' ' + si.by[0].sq + ')' : ''}`.trim() : 'Sacrifício que funciona';
@@ -278,7 +278,7 @@ export function praise(fen: string, uci: string, cls: Cls): string[] {
   if (f.discovered.length) return [`+ ${m} Ataque descoberto!`];
   if (f.castle) return [`+ ${m} Roque: rei em segurança e torre ativa.`];
   if (f.develops) return [`+ ${m} Desenvolveu ${the(f.piece)}.`];
-  if (f.center) return [`+ ${m} Peão no centro. 👍`];
+  if (f.center) return [`+ ${m} Peão no centro. Boa.`];
   if (cls === 'best') return [`+ ${m} Exatamente o lance do motor.`];
   return [`+ ${m} Bom lance.`];
 }

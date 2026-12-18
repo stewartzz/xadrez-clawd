@@ -1,6 +1,7 @@
 // Treino do dia: as três missões de hoje (feitas a partir dos seus erros), o bônus, a sequência
 // e o plano da semana com o baú. O cartãozinho do Início (DailyCard) mostra o mesmo resumido.
 import { useEffect } from 'preact/hooks';
+import { Px } from '../ui/px';
 import { useStore, getState, today, type State } from '../store';
 import {
   ALL_DONE_BONUS, WEEK_CHEST, WEEK_GOAL, allId, claimAll, claimMission, claimWeek, claimed, daysDone, ensurePlan, isDone, makePlan,
@@ -50,7 +51,7 @@ function BonusRow({ s, plan }: { s: State; plan: DailyPlan }) {
   const got = claimed(s, allId(plan.day));
   return (
     <div class={`td-bonus${got ? ' got' : allClaimed ? ' ready' : ''}`}>
-      <span class="td-chest" aria-hidden="true">{got ? '🎉' : '🎁'}</span>
+      <span class="td-chest" aria-hidden="true"><Px n={got ? 'confetti' : 'gift'} /></span>
       <span class="grow">
         <b>{got ? 'Treino de hoje completo!' : 'Feche as três missões'}</b>
         <small>{got ? 'volte amanhã para manter a sequência' : `bônus de ${ALL_DONE_BONUS} moedas e +1 dia na sequência`}</small>
@@ -70,7 +71,7 @@ export function DailyCard() {
     <section class="card td-card fade-in">
       <div class="td-head">
         <a href="#/treino" class="grow td-title"><span class="td-kick">Treino do dia · {nDone}/{plan.missions.length}</span><b>Foco da semana: {themeName(plan.focus)}</b></a>
-        {streak > 0 && <span class="td-streak" title="dias seguidos com o treino completo">🔥 {streak}</span>}
+        {streak > 0 && <span class="td-streak" title="dias seguidos com o treino completo"><Px n="fire" /> {streak}</span>}
         <a class="btn sm" href="#/treino">Plano da semana →</a>
       </div>
       {plan.missions.map((_, i) => <MissionRow key={i} s={s} plan={plan} i={i} compact />)}
@@ -92,12 +93,12 @@ export function Daily() {
     <div class="td-page">
       <div class="section-title" style={{ marginTop: 0 }}>
         <h1 style={{ fontSize: 34 }}>Treino do dia</h1>
-        <span class="muted">{streak > 0 ? `🔥 ${streak} ${streak === 1 ? 'dia' : 'dias'} seguidos` : 'complete as três para começar a sequência'}</span>
+        <span class="muted">{streak > 0 ? <><Px n="fire" /> {streak} {streak === 1 ? 'dia' : 'dias'} seguidos</> : 'complete as três para começar a sequência'}</span>
       </div>
       <Tutor msg={{
         file: 'treino.ts', mood: nDone === plan.missions.length ? 'cheer' : 'happy',
         lines: [
-          nDone === plan.missions.length ? '+ missões de hoje feitas! 🎉' : `> hoje: ${plan.missions.length - nDone} ${plan.missions.length - nDone === 1 ? 'missão' : 'missões'} pela frente.`,
+          nDone === plan.missions.length ? '+ missões de hoje feitas!' : `> hoje: ${plan.missions.length - nDone} ${plan.missions.length - nDone === 1 ? 'missão' : 'missões'} pela frente.`,
           `> foco da semana: *${themeName(plan.focus)}*`,
           `// por quê: ${plan.why}.`,
           ...(tip ? [`// dica: ${tip}`] : []),
@@ -123,7 +124,7 @@ export function Daily() {
           })}
         </div>
         <div class={`td-bonus week${chestGot ? ' got' : nWeek >= WEEK_GOAL ? ' ready' : ''}`}>
-          <span class="td-chest" aria-hidden="true">{chestGot ? '🏆' : '🧰'}</span>
+          <span class="td-chest" aria-hidden="true"><Px n={chestGot ? 'trophy' : 'chest'} /></span>
           <span class="grow">
             <b>{chestGot ? 'Baú da semana aberto!' : 'Baú da semana'}</b>
             <small>{chestGot ? 'semana que vem tem outro' : `feche o treino em ${WEEK_GOAL} dias desta semana`}</small>

@@ -4,6 +4,7 @@ import { ALL_DONE_BONUS, WEEK_CHEST } from '../data/daily';
 import { useStore, type State } from '../store';
 import { go, toast, Modal } from '../ui/common';
 import { Clawd } from '../ui/pixel';
+import { Px } from '../ui/px';
 import { pieceSvg } from '../ui/pieces';
 import { CoinIcon } from '../ui/Coins';
 import { WinFx } from '../ui/EndGame';
@@ -101,7 +102,7 @@ export function Shop({ kind: k }: { kind?: string }) {
         {kind === 'wheel' && FREE_WHEEL.map((w) => (
           <div key={w.id} class="shop-item free">
             <button class="si-prev" onClick={() => emoteSound(w.anim)} aria-label={`Ouvir ${w.n}`}><Preview it={{ kind: 'wheel', key: w.id }} s={s} /></button>
-            <div class="si-name"><b>{w.ico} {w.n}</b><small>grátis · {w.d}</small></div>
+            <div class="si-name"><b><Px n={w.ico} /> {w.n}</b><small>grátis · {w.d}</small></div>
             {wheelBtn(w.id, inWheel.includes(w.id))}
           </div>
         ))}
@@ -133,7 +134,7 @@ export function Shop({ kind: k }: { kind?: string }) {
                 <Preview it={it} s={s} playing={playing === `${kind}:${it.key}`} />
                 {audible && <span class="si-play">▶ ouvir</span>}
               </button>
-              <div class="si-name"><b>{kind === 'wheel' ? `${WHEEL_BY[it.key]?.ico} ` : ''}{it.n}</b><small><span style={{ color: rar.color }}>{rar.name}</span>{kind === 'skin' && skinHasSound(it.key) ? ' · ♪ com som' : ''}{it.d ? ` · ${it.d}` : ''}</small></div>
+              <div class="si-name"><b>{kind === 'wheel' && <><Px n={WHEEL_BY[it.key]!.ico} /> </>}{it.n}</b><small><span style={{ color: rar.color }}>{rar.name}</span>{kind === 'skin' && skinHasSound(it.key) ? ' · ♪ com som' : ''}{it.d ? ` · ${it.d}` : ''}</small></div>
               {kind === 'wheel' && own ? wheelBtn(it.key, using)
                 : using ? <span class="si-btn using">✓ em uso</span>
                 : own ? <button class="si-btn use" onClick={() => equip(it.id)}>Usar</button>
@@ -193,7 +194,7 @@ export function Shop({ kind: k }: { kind?: string }) {
         <>
           <div class="card wheel-now">
             <b>Na roleta ({inWheel.length}/{WHEEL_MAX}):</b>
-            <span class="wheel-now-list">{wheelOf(s).map((w, i) => <span key={w.id} title={w.n}><i>{i + 1}</i>{w.ico} {w.n}</span>)}</span>
+            <span class="wheel-now-list">{wheelOf(s).map((w, i) => <span key={w.id} title={w.n}><i>{i + 1}</i><Px n={w.ico} /> {w.n}</span>)}</span>
             <small class="muted">Na partida (contra bot ou online), toque no seu Clawd para abrir a roleta. Online, o adversário vê.</small>
           </div>
           {grid('wheel')}

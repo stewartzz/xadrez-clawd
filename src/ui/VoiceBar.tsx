@@ -1,5 +1,6 @@
 // Barra do chat de voz na partida online: ligar/desligar, mudo, volume do adversário.
 import { useEffect, useState } from 'preact/hooks';
+import { Px } from './px';
 import { Voice, type VoiceState } from '../online/voice';
 import { getState, update } from '../store';
 
@@ -23,14 +24,14 @@ export function VoiceBar({ voice, oppName }: { voice: Voice; oppName: string }) 
     <div class="voice">
       <span class="voice-state">{state}</span>
       {!on ? (
-        <button class="btn sm primary" disabled={s.status === 'mic'} onClick={() => void voice.join()}>🎙 Ligar voz</button>
+        <button class="btn sm primary" disabled={s.status === 'mic'} onClick={() => void voice.join()}><Px n="mic" />Ligar voz</button>
       ) : (
         <>
           <button class={`btn sm voice-mic${s.muted ? ' muted' : ''}${s.meSpeaking ? ' talk' : ''}`} aria-pressed={s.muted}
             title={s.muted ? 'ligar seu microfone de novo' : `silenciar só o seu microfone (você continua ouvindo ${oppName})`}
-            onClick={() => voice.setMuted(!s.muted)}>{s.muted ? '🔇 Desmutar' : '🎙 Mutar microfone'}</button>
+            onClick={() => voice.setMuted(!s.muted)}>{s.muted ? <><Px n="micOff" />Desmutar</> : <><Px n="mic" />Mutar microfone</>}</button>
           <label class="voice-vol" title={`volume de ${oppName}`}>
-            {s.volume === 0 ? '🔈' : '🔊'}
+            <Px n={s.volume === 0 ? 'speakerOff' : 'speaker'} />
             <input type="range" class="vol" min={0} max={100} step={5} value={Math.round(s.volume * 100)} aria-label={`volume de ${oppName}`}
               onInput={(e) => setVol(+(e.target as HTMLInputElement).value / 100)} />
           </label>

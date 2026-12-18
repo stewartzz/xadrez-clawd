@@ -5,6 +5,7 @@ import { getState, useStore } from '../store';
 import { shownAcc } from '../data/unlocks';
 import { wheelOf, wheelOwned, toggleWheel, WHEEL, WHEEL_MAX, RARITY, isOwned, type WheelEmote } from '../data/shop';
 import { Clawd, type ClawdAnim } from './pixel';
+import { Px } from './px';
 import { emoteSound } from './sound';
 import { go, toast } from './common';
 
@@ -73,7 +74,7 @@ export function EmoteWheel({ onPick, onClose }: { onPick: (w: WheelEmote) => voi
               aria-label={w ? `${i + 1}: ${w.n}` : `${i + 1}: vazio (lojinha)`}>
               {w ? <>
                 <span class="ew-av"><Clawd color={color} acc={acc} mood="idle" fit="auto" anim={sel === i ? w.anim : undefined} /></span>
-                <span class="ew-ico" aria-hidden="true">{w.ico}</span>
+                <span class="ew-ico" aria-hidden="true"><Px n={w.ico} /></span>
               </> : <span class="ew-plus" aria-hidden="true">+</span>}
               <span class="ew-key" aria-hidden="true">{i + 1}</span>
             </button>
@@ -118,7 +119,7 @@ export function WheelPicker() {
             return (
               <button key={w.id} type="button" class={`wp-item${on ? ' on' : ''}`} style={{ '--rar': RARITY[w.r].color }} onClick={() => toggle(w)}
                 aria-pressed={on} title={on ? 'Tirar da roleta' : 'Pôr na roleta'}>
-                <span class="wp-ico" aria-hidden="true">{w.ico}</span>{w.n}
+                <span class="wp-ico" aria-hidden="true"><Px n={w.ico} /></span>{w.n}
                 {on && <i class="wp-n" aria-hidden="true">{inWheel.indexOf(w.id) + 1}</i>}
               </button>
             );

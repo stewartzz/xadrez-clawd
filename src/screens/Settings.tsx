@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { Px } from '../ui/px';
 import { useStore, update, exportData, importData, resetAll, type BoardTheme, type ThemeName } from '../store';
 import { AccountCard } from '../ui/Account';
 import { overwriteCloud } from '../sync/cloud';
@@ -185,12 +186,12 @@ export function SettingsScreen() {
                 {draftRar && <span class="rar-tag">{draftRar.name}</span>}
                 {draftShop ? (
                   <div class="lock-req">
-                    <span>🔒 na lojinha</span>
+                    <span><Px n="lock" /> na lojinha</span>
                     <a class="btn sm" href="#/loja/skin" style={{ marginTop: 6 }}><CoinIcon /> {draftShop.price} · ver na loja</a>
                   </div>
                 ) : draftLock ? (
                   <div class="lock-req">
-                    <span>🔒 {reqText(draftLock)}</span>
+                    <span><Px n="lock" /> {reqText(draftLock)}</span>
                     {(() => { const [a, b] = progress(draftLock, stats); return <><div class="upd-bar"><i style={{ width: `${Math.min(100, (a / b) * 100)}%` }} /></div><small>{Math.min(a, b)} / {b}</small></>; })()}
                   </div>
                 ) : (
@@ -208,7 +209,7 @@ export function SettingsScreen() {
                     const it = ITEM[`skin:${k.a}`], got = !it || k.a === p.acc || isUnlocked(k.a, s);
                     return (
                       <button key={k.a} class={`acc-btn${got ? '' : ' locked'}${draft.acc === k.a ? ' on' : ''}`} style={it ? { '--rar': RARITY[it.r].color } : undefined}
-                        title={got ? k.n : `${k.n} · 🪙 ${it?.price} na lojinha`} aria-label={got ? k.n : `${k.n}, na lojinha`} onClick={() => setDraft({ ...draft, acc: k.a })}>
+                        title={got ? k.n : `${k.n} · ${it?.price} moedas na lojinha`} aria-label={got ? k.n : `${k.n}, na lojinha`} onClick={() => setDraft({ ...draft, acc: k.a })}>
                         <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} />
                         {!got && <i class="lock-ico" aria-hidden="true" />}
                       </button>
@@ -225,7 +226,7 @@ export function SettingsScreen() {
                     const u = UNLOCKS[k.a], got = isUnlocked(k.a, s);
                     return (
                       <button key={k.a} class={`acc-btn rar${got ? '' : ' locked'}${draft.acc === k.a ? ' on' : ''}`} style={{ '--rar': RARITY[u?.r ?? 'comum'].color }}
-                        title={got ? k.n : `${k.n} · 🔒 ${u ? reqText(u) : ''}`} aria-label={got ? k.n : `${k.n}, bloqueada`} onClick={() => setDraft({ ...draft, acc: k.a })}>
+                        title={got ? k.n : `${k.n} · bloqueada: ${u ? reqText(u) : ''}`} aria-label={got ? k.n : `${k.n}, bloqueada`} onClick={() => setDraft({ ...draft, acc: k.a })}>
                         <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} fit />
                         {!got && <i class="lock-ico" aria-hidden="true" />}
                       </button>
@@ -241,7 +242,7 @@ export function SettingsScreen() {
                     const it = ITEM[`skin:${k.a}`], got = isUnlocked(k.a, s);
                     return (
                       <button key={k.a} class={`acc-btn rar${got ? '' : ' locked'}${draft.acc === k.a ? ' on' : ''}`} style={{ '--rar': RARITY[it?.r ?? 'comum'].color }}
-                        title={got ? k.n : `${k.n} · 🪙 ${it?.price ?? ''} na lojinha`} aria-label={got ? k.n : `${k.n}, na lojinha`} onClick={() => setDraft({ ...draft, acc: k.a })}>
+                        title={got ? k.n : `${k.n} · ${it?.price ?? ''} moedas na lojinha`} aria-label={got ? k.n : `${k.n}, na lojinha`} onClick={() => setDraft({ ...draft, acc: k.a })}>
                         <Clawd mood="idle" color={draft.color} acc={k.a} face={p.face} fit />
                         {!got && <i class="lock-ico" aria-hidden="true" />}
                       </button>
@@ -279,7 +280,7 @@ export function SettingsScreen() {
                 {SHOP_BOARDS.map((b) => {
                   const got = isOwned(`board:${b.id}`, s);
                   return (
-                    <button key={b.id} class={`board-swatch${st.board === b.id && got ? ' on' : ''}${got ? '' : ' locked'}`} title={got ? b.n : `${b.n} · 🪙 ${b.price} na lojinha`} aria-label={got ? b.n : `${b.n}, na lojinha`}
+                    <button key={b.id} class={`board-swatch${st.board === b.id && got ? ' on' : ''}${got ? '' : ' locked'}`} title={got ? b.n : `${b.n} · ${b.price} moedas na lojinha`} aria-label={got ? b.n : `${b.n}, na lojinha`}
                       onClick={() => (got ? set('board', b.id) : (location.hash = '#/loja/board'))}>
                       <i style={{ background: b.l }} /><i style={{ background: b.d }} /><i style={{ background: b.d }} /><i style={{ background: b.l }} />
                       {!got && <span class="lock-ico" aria-hidden="true" />}

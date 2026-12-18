@@ -1,5 +1,6 @@
 // Cartão "Conta": entrar / criar conta com nome de usuário + senha, e o estado da sincronização.
 import { useEffect, useState } from 'preact/hooks';
+import { Px } from './px';
 import { cloudInfo, onCloud, signIn, signUp, signOut, syncNow, usernameError, adoptName, newRecoveryCode, setRecovery, hasRecovery, recoverPassword, changePassword, showRecovery } from '../sync/cloud';
 import { timeAgo, toast, Modal } from './common';
 import { copyText, saveFile } from '../native';
@@ -53,7 +54,7 @@ function Security({ user }: { user: string }) {
     <>
       <div class={`settings-row${has === null ? ' rec-warn' : ''}`}>
         <div class="lbl"><b>Código de recuperação</b>
-          <small>{has === undefined ? 'conferindo…' : has === null ? '⚠ você ainda não tem: sem ele, esqueceu a senha, perdeu a conta' : `criado em ${new Date(has).toLocaleDateString('pt-BR')} · gerar um novo invalida o antigo`}</small></div>
+          <small>{has === undefined ? 'conferindo…' : has === null ? <><Px n="warn" /> você ainda não tem: sem ele, esqueceu a senha, perdeu a conta</> : `criado em ${new Date(has).toLocaleDateString('pt-BR')} · gerar um novo invalida o antigo`}</small></div>
         <button class={`btn sm${has === null ? ' primary' : ''}`} disabled={busy} onClick={gen}>{has ? 'Gerar novo' : 'Gerar código'}</button>
       </div>
       <div class="settings-row">
@@ -101,7 +102,7 @@ export function AccountCard({ compact = false, onDone, start = 'in' }: { compact
         <div class="settings-row">
           <div class="lbl">
             <b>@{c.session.username}</b>
-            <small class={`sync-${c.status}`}>☁ {STATUS[c.status] ?? c.status}{c.status === 'ok' && c.lastSync ? ` · ${timeAgo(c.lastSync)}` : ''}{c.status === 'error' && c.lastError ? ` · ${c.lastError}` : ''}</small>
+            <small class={`sync-${c.status}`}><Px n="cloud" /> {STATUS[c.status] ?? c.status}{c.status === 'ok' && c.lastSync ? ` · ${timeAgo(c.lastSync)}` : ''}{c.status === 'error' && c.lastError ? ` · ${c.lastError}` : ''}</small>
           </div>
           <div class="row" style={{ gap: 6 }}>
             <button class="btn sm" disabled={c.status === 'syncing'} onClick={() => void syncNow()}>Sincronizar</button>
@@ -197,7 +198,7 @@ export function RecoveryNudge() {
   const close = () => { sessionStorage.setItem('rec-nudge', user); setShow(false); };
   return (
     <div class="update-banner" role="status">
-      <span>🔑 <b>Crie seu código de recuperação.</b> se esquecer a senha, é ele que salva a conta</span>
+      <span><Px n="key" /> <b>Crie seu código de recuperação.</b> se esquecer a senha, é ele que salva a conta</span>
       <a class="btn sm primary" href="#/ajustes/conta" onClick={close}>Criar</a>
       <button class="update-x" aria-label="fechar" onClick={close}>×</button>
     </div>

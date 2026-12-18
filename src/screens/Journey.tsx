@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { Px } from '../ui/px';
 import { useStore, type State } from '../store';
 import { botById } from '../data/bots';
 import { Clawd } from '../ui/pixel';
@@ -132,8 +133,8 @@ function Trail({ ch, s, onPick }: { ch: Chapter; s: State; onPick: (st: Stage) =
             aria-label={`Fase ${st.id}: ${st.name}${open ? '' : ' (bloqueada)'}`}
           >
             <span class="jr-disc">
-              {open ? <span class="jr-av"><Clawd color={bot.color} acc={bot.acc} face={bot.face} mood={bits & 1 ? 'sad' : cur ? 'happy' : 'idle'} /></span> : <span class="jr-lock">🔒</span>}
-              {st.boss && <span class="jr-crown">👑</span>}
+              {open ? <span class="jr-av"><Clawd color={bot.color} acc={bot.acc} face={bot.face} mood={bits & 1 ? 'sad' : cur ? 'happy' : 'idle'} /></span> : <span class="jr-lock"><Px n="lock" /></span>}
+              {st.boss && <span class="jr-crown"><Px n="crown" /></span>}
             </span>
             <span class="jr-label"><b>{st.id}</b> {st.name}</span>
             {open && <Stars bits={bits} />}
@@ -176,11 +177,11 @@ function StageModal({ st, s, onClose }: { st: Stage; s: State; onClose: () => vo
           </div>
         </div>
         <div class="jr-rules">
-          <span class="chip">🎯 {goalText(st)}</span>
+          <span class="chip"><Px n="target" />{goalText(st)}</span>
           <span class="chip">{st.color === 'w' ? '♔ você de brancas' : '♚ você de pretas'}</span>
           {st.fen && st.goal === 'win' && <span class="chip">♟ posição especial</span>}
-          {st.clock && <span class="chip">⏱ {st.clock[0]} min + {st.clock[1]}s</span>}
-          {st.fog && <span class="chip">🌫 peças dele na neblina</span>}
+          {st.clock && <span class="chip"><Px n="clock" />{st.clock[0]} min + {st.clock[1]}s</span>}
+          {st.fog && <span class="chip"><Px n="fog" />peças dele na neblina</span>}
         </div>
         <ul class="jr-goals">
           {txt.map((t, i) => (
@@ -193,7 +194,7 @@ function StageModal({ st, s, onClose }: { st: Stage; s: State; onClose: () => vo
         <p class="small muted" style={{ margin: '10px 0 14px' }}>O Clawd te acompanha como no treino (avisa antes de erros). Dica e “voltar lance” estão liberados, mas custam a 3ª estrela.</p>
         {open
           ? <button class="btn primary lg" style={{ width: '100%' }} onClick={() => { if (playStage(st.id, s)) onClose(); }}>{bits & 1 ? 'Jogar de novo' : 'Jogar fase'}</button>
-          : <div class="jr-locked-note">🔒 Vença a fase anterior para liberar.</div>}
+          : <div class="jr-locked-note"><Px n="lock" /> Vença a fase anterior para liberar.</div>}
       </div>
     </Modal>
   );
@@ -230,7 +231,7 @@ export function Journey({ view }: { view?: string }) {
         </div>
         {next ? (
           <button class="btn primary lg" onClick={() => setPick(next)}>▶ Fase {next.id}: {next.name}</button>
-        ) : <div class="jr-done">🏆 Jornada completa!</div>}
+        ) : <div class="jr-done"><Px n="trophy" /> Jornada completa!</div>}
       </section>}
 
       {list && CHAPTERS.map((ch) => {

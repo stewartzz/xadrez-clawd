@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { Px } from '../ui/px';
 import { useStore, update, newId, expected } from '../store';
 import { BOTS, botById } from '../data/bots';
 import { Clawd } from '../ui/pixel';
@@ -97,7 +98,7 @@ export function PlaySetup() {
 
           <div class="card">
             <div class="small muted" style={{ marginBottom: 6 }}>Modo</div>
-            <Seg value={mode} onChange={setMode} options={[{ v: 'coach', label: '🎓 Treino com tutor' }, { v: 'rated', label: '🏆 Valendo Elo' }]} />
+            <Seg value={mode} onChange={setMode} options={[{ v: 'coach', label: <><Px n="cap" /> Treino com tutor</> }, { v: 'rated', label: <><Px n="trophy" /> Valendo Elo</> }]} />
             <p class="small muted" style={{ marginTop: 8 }}>
               {mode === 'coach' ? 'O Clawd comenta, avisa quando você vai errar feio, dá dicas e deixa voltar lances. Não muda seu Elo.' : 'Sem dicas nem voltar lance. O resultado muda seu Elo. A análise fica disponível no fim.'}
             </p>
