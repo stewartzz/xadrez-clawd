@@ -204,14 +204,42 @@ public class MainActivity extends Activity {
         // se o estado salvo não puder ser restaurado, abre a tela inicial
         boolean fresh = freshStart;
         freshStart = false;
-        if (fresh || savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(START);
+        // aberto pela notificação de mensagem: vai direto para a conversa
+        String open = openHash(getIntent());
+        if (fresh || savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(START + open);
+        else if (!open.isEmpty()) web.evaluateJavascript("location.hash=" + JSONObject.quote(open), null);
 
         // procura atualização do jogo pouco depois de abrir
         root.postDelayed(() -> checkWebUpdate(), 5000);
     }
 
+    /** Só aceita abrir uma conversa ("#/mensagens/usuario"). */
+    private static String openHash(Intent i) {
+        String h = i == null ? null : i.getStringExtra("open");
+        return h != null && h.matches("#/mensagens/[a-z0-9._]{1,20}") ? h : "";
+    }
+
     /** Funções que o app web chama (window.XadrezApp). */
     private class Bridge {
+        /** Mensagens: liga a conferência a cada ~15 min (e pede a permissão de notificação no Android 13+). */
+        @JavascriptInterface
+        public void dmNotify(final String key) {
+            runOnUiThread(() -> {
+                DmJob.schedule(MainActivity.this, key);
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
+            });
+        }
+
+        @JavascriptInterface
+        public void dmNotifyOff() { DmJob.cancel(MainActivity.this); }
+
+        @JavascriptInterface
+        public String dmNotifyState() {
+            boolean perm = Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+            return "{\"on\":" + DmJob.isOn(MainActivity.this) + ",\"perm\":" + perm + "}";
+        }
+
         /** Versões e o andamento das atualizações (JSON). */
         @JavascriptInterface
         public String updateInfo() {
@@ -355,12 +383,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        DmJob.foreground = false;
         web.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        DmJob.foreground = true;
         web.onResume();
         // voltou das configurações ("instalar apps desta fonte"): avisa o jogo
         if ("permission".equals(apkState)) { apkState = "idle"; notifyWeb(); }
@@ -589,6 +619,8 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        String open = openHash(intent);
+        if (!open.isEmpty()) { web.evaluateJavascript("location.hash=" + JSONObject.quote(open), null); return; }
         if (intent == null || !ACTION_INSTALL.equals(intent.getAction())) return;
         int st = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
         if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
