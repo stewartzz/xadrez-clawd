@@ -77,9 +77,9 @@ function connect(inbox: string) {
   mq = new Mqtt({
     url: brokers()[0].url,
     onMessage: (m) => {
-      const ping = parsePing(m.payload, new Set(st.threads.map((t) => t.username).concat(st.conv ? [st.conv.peer] : [])));
+      const ping = parsePing(m.payload, new Set(st.threads.filter((t) => !t.blocked).map((t) => t.username).concat(st.conv && !st.conv.info?.blocked ? [st.conv.peer] : [])));
       if (!ping) return;
-      if (ping.k === 'new') void refresh();
+      if (ping.k === 'new') { void refresh(); if (st.conv) void loadConv(st.conv.peer, true); }
       else typingHit(ping.from);
     },
   });

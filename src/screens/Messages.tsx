@@ -115,7 +115,7 @@ function Conversation({ peer }: { peer: string }) {
           <b>{info?.name || peer}</b>
           <small class={typ ? 'dm-typing' : 'muted'}>{typ ? 'digitando…' : '@' + peer}</small>
         </div>
-        {!info?.blocked && <button class="btn sm primary" onClick={() => setInviting(true)}><Icon name="play" /> Convidar</button>}
+        {!info?.blocked && <button class="btn sm primary dm-inv-btn" onClick={() => setInviting(true)} aria-label="Convidar para jogar"><Icon name="play" /><span> Convidar</span></button>}
         <div class="dm-menu">
           <button class="btn icon ghost" onClick={() => setMenu(!menu)} aria-label="Mais opções" aria-expanded={menu}>⋯</button>
           {menu && (
@@ -183,15 +183,19 @@ function InviteCard({ m, who }: { m: DmMsg; who: string }) {
         <b>{m.mine ? `Você chamou ${who} para jogar` : `${who} te chamou para jogar`}</b>
         <small class="muted">{tcLabel(tc)}{st === 'pending' ? ' · vale por 10 min' : st === 'accepted' ? ' · aceito' : st === 'declined' ? ' · recusado' : st === 'canceled' ? ' · cancelado' : ' · expirou'}</small>
       </div>
-      {st === 'pending' && !m.mine && <>
-        <button class="btn sm ghost" onClick={() => answerInvite(m, false)}>Agora não</button>
-        <button class="btn sm primary" onClick={() => answerInvite(m, true)}>Aceitar</button>
-      </>}
-      {st === 'pending' && m.mine && <>
-        <a class="btn sm" href={'#/online/' + m.invite!.code}>Ir para a sala</a>
-        <button class="btn sm ghost" onClick={() => cancelInvite(m.id)}>Cancelar</button>
-      </>}
-      {st === 'accepted' && <a class="btn sm" href={'#/online/' + m.invite!.code}>Abrir a sala</a>}
+      {(st === 'pending' || st === 'accepted') && (
+        <div class="dm-inv-actions">
+          {st === 'pending' && !m.mine && <>
+            <button class="btn sm ghost" onClick={() => answerInvite(m, false)}>Agora não</button>
+            <button class="btn sm primary" onClick={() => answerInvite(m, true)}>Aceitar</button>
+          </>}
+          {st === 'pending' && m.mine && <>
+            <button class="btn sm ghost" onClick={() => cancelInvite(m.id)}>Cancelar</button>
+            <a class="btn sm" href={'#/online/' + m.invite!.code}>Ir para a sala</a>
+          </>}
+          {st === 'accepted' && <a class="btn sm" href={'#/online/' + m.invite!.code}>Abrir a sala</a>}
+        </div>
+      )}
     </div>
   );
 }
