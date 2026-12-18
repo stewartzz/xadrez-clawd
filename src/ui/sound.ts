@@ -111,3 +111,6 @@ export function moveSound(san: string, mine = true) {
   if (san.includes('x')) return sfx.capture();
   if (mine) sfx.move(); else sfx.moveOpp();
 }
+
+/** mensagem nova (baixinho durante a partida) */
+export function dmSound(quiet = false) { play('dm', SOUNDS, 1, quiet ? 0.35 : 1); }

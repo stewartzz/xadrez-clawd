@@ -1,3 +1,4 @@
+import { disableDmNotify } from './DmNotify';
 // Cartão "Conta": entrar / criar conta com nome de usuário + senha, e o estado da sincronização.
 import { useEffect, useState } from 'preact/hooks';
 import { Px } from './px';
@@ -106,7 +107,7 @@ export function AccountCard({ compact = false, onDone, start = 'in' }: { compact
           </div>
           <div class="row" style={{ gap: 6 }}>
             <button class="btn sm" disabled={c.status === 'syncing'} onClick={() => void syncNow()}>Sincronizar</button>
-            <button class="btn sm ghost" onClick={async () => { await signOut(); toast('Você saiu da conta. O progresso continua neste aparelho.'); }}>Sair</button>
+            <button class="btn sm ghost" onClick={async () => { await disableDmNotify(); await signOut(); toast('Você saiu da conta. O progresso continua neste aparelho.'); }}>Sair</button>
           </div>
         </div>
         {!compact && <Security user={c.session.username} />}

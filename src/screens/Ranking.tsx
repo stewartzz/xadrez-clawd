@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { go, Seg, Icon, Switch, toast, timeAgo } from '../ui/common';
 import { Clawd } from '../ui/pixel';
+import { Px } from '../ui/px';
+import { cloudInfo } from '../sync/cloud';
 import { useCloud } from '../ui/Account';
 import { fetchFeed, type FeedItem, fetchRanking, fetchProfile, setProfile, unpublishGame, loadPublished, type RankKind, type RankRow, type PlayerProfile, type PublishedItem } from '../sync/social';
 import { rankFor } from '../data/bots';
@@ -202,6 +204,7 @@ export function PlayerScreen({ uname }: { uname?: string }) {
           {p.bio && !p.me && <p style={{ margin: '10px 0 0' }}>{p.bio}</p>}
           {p.hidden && <p class="small" style={{ color: 'var(--red)', margin: '8px 0 0' }}>Seu perfil está escondido: só você vê esta página.</p>}
         </div>
+        {!p.me && cloudInfo().session && <a class="btn primary" href={'#/mensagens/' + p.username}><Px n="chat" /> Mensagem</a>}
       </div>
 
       <div class="player-stats">

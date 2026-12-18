@@ -19,6 +19,7 @@ import { UNLOCKS, RARITY, isUnlocked, reqText, progress, statsOf } from '../data
 import { UpdateCard } from '../ui/Update';
 import { SHOP_SKINS } from '../ui/skins-shop';
 import { NeonPicker } from '../ui/Neon';
+import { DmSettings } from '../ui/DmNotify';
 import { SHOP_BOARDS, SOUND_PACKS, CHECK_PACKS, ITEM, isOwned, soundPack, checkPack } from '../data/shop';
 import { CoinIcon } from '../ui/Coins';
 import { previewPack, previewCheck } from '../ui/sound';
@@ -435,6 +436,7 @@ export function SettingsScreen() {
             </div>
           </div>
 
+          <DmSettings />
           <div class="card">
             <h3>App e atualizações</h3>
             <UpdateCard />

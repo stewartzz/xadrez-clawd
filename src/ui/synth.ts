@@ -170,6 +170,7 @@ export const SOUNDS: Record<string, { dur: number; peak: number; draw: Draw }> =
   ]) },
   // o "tique" do tutor quando começa a falar (não mudou)
   blip: { dur: 0.08, peak: 0.12, draw: (b, sr) => mode(b, sr, 0, 1600, 0.012, 1) },
+  dm: { dur: 0.35, peak: 0.34, draw: (b, sr) => chip(b, sr, [{ t: 0, dur: 0.06, f: nt(81), wave: 'tri', amp: 0.7 }, { t: 0.08, dur: 0.16, f: nt(88), wave: 'tri', amp: 0.7, d: 0.12, r: 0.06 }]) },
   star: { dur: 0.5, peak: 0.3, draw: (b, sr) => chip(b, sr, [0, 0.18].flatMap((t0, e) =>
     [nt(88), nt(92), nt(95), nt(100)].map((f, i) => ({ t: t0 + i * 0.045, dur: 0.05, f, wave: 'sq12' as Wave, amp: e ? 0.18 : 0.5, d: 0.05, r: 0.03 })))) },
 };

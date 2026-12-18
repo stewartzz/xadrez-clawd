@@ -8,6 +8,9 @@ import { useStore, update } from './store';
 import { useRoute, Icon, ToastHost, ThemeToggle, Modal } from './ui/common';
 import { Clawd } from './ui/pixel';
 import { WheelPicker } from './ui/EmoteWheel';
+import { Messages } from './screens/Messages';
+import { DmToast } from './ui/DmToast';
+import { startInbox, useInbox } from './social/inbox';
 import { applyNeon } from './ui/Neon';
 import { setNotation, setWords } from './chess/util';
 import { rankFor } from './data/bots';
@@ -35,6 +38,7 @@ const NAV = [
   { path: 'treino', label: 'Treino do dia', icon: 'target' },
   { path: 'jornada', label: 'Jornada', icon: 'map' },
   { path: 'online', label: 'Online', icon: 'globe' },
+  { path: 'mensagens', label: 'Mensagens', icon: 'chat' },
   { path: 'aprender', label: 'Aprender', icon: 'learn' },
   { path: 'puzzles', label: 'Puzzles', icon: 'puzzle' },
   { path: 'tabuleiro', label: 'Análise', icon: 'search' },
@@ -43,7 +47,9 @@ const NAV = [
   { path: 'loja', label: 'Lojinha', icon: 'shop' },
   { path: 'ajustes', label: 'Ajustes', icon: 'gear' },
 ];
-const TABS = ['', 'jogar', 'aprender', 'puzzles', 'progresso', 'ajustes'];
+const TABS = ['', 'jogar', 'mensagens', 'aprender', 'puzzles', 'progresso', 'ajustes'];
+
+startInbox();
 
 /** Conta na nuvem, no rodapé do menu: "☁ @usuario" ou o convite para criar conta. */
 function CloudBadge() {
@@ -55,6 +61,7 @@ function CloudBadge() {
 export function App() {
   const s = useStore();
   const route = useRoute();
+  const ib = useInbox();
   const [lookOpen, setLookOpen] = useState(false);
   // "Seu Clawd" também abre de outras telas (no celular o menu lateral some)
   useEffect(() => { const h = () => setLookOpen(true); addEventListener('xadrez:look', h); return () => removeEventListener('xadrez:look', h); }, []);
@@ -97,6 +104,7 @@ export function App() {
     case 'loja': screen = <Shop kind={r1} />; break;
     case 'jornada': screen = <Journey view={r1} />; break;
     case 'treino': screen = <Daily />; break;
+    case 'mensagens': screen = <Messages peer={r1} />; break;
     case 'ajustes': screen = <SettingsScreen />; break;
     case 'tabuleiro': screen = <AnalysisBoard fen={r1} from={route[2]} />; break;
     default: screen = <Home />;
@@ -121,6 +129,7 @@ export function App() {
         {NAV.map((n) => (
           <a key={n.path} href={'#/' + n.path} class={active(n.path) ? 'on' : ''} title={mini ? n.label : undefined}>
             <span class="ni"><Icon name={n.icon} /></span><span class="nl">{n.label}</span>
+            {n.path === 'mensagens' && ib.unread > 0 && <i class="nav-badge">{ib.unread > 9 ? '9+' : ib.unread}</i>}
           </a>
         ))}
         <div class="spacer" />
@@ -142,7 +151,7 @@ export function App() {
       <main class="main" key={r0}>{screen}</main>
       <nav class="tabbar">
         {NAV.filter((n) => TABS.includes(n.path)).map((n) => (
-          <a key={n.path} href={'#/' + n.path} class={activeTab(n.path) ? 'on' : ''}><Icon name={n.icon} />{n.label}</a>
+          <a key={n.path} href={'#/' + n.path} class={activeTab(n.path) ? 'on' : ''}><Icon name={n.icon} />{n.path === 'mensagens' ? 'Chat' : n.label}{n.path === 'mensagens' && ib.unread > 0 && <i class="nav-badge">{ib.unread > 9 ? '9+' : ib.unread}</i>}</a>
         ))}
       </nav>
       {lookOpen && (
@@ -157,6 +166,7 @@ export function App() {
           </div>
         </Modal>
       )}
+      <DmToast route={route} />
       <ToastHost />
       <UnlockHost />
       <CoinHost />

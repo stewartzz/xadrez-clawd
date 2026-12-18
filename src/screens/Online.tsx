@@ -28,6 +28,7 @@ import { onlineRatingCached, reportOnline, reportStart, useMyOnline } from '../s
 import { TimePicker } from '../ui/TimePicker';
 import { parseClock, clockLabel, clockExplain } from '../data/clocks';
 import { myPlayer } from '../online/me';
+import { cancelInviteForRoom } from '../social/inbox';
 import { shareText, copyText, siteLink } from '../native';
 
 // ---------------------------------------------------------------- perfil e opções
@@ -297,7 +298,7 @@ function RoomView({ code }: { code: string }) {
 
   const room = roomRef.current;
   if (!snap || !room) return <Connecting code={code} />;
-  const leave = () => { room.leave(); update((st) => { st.online.room = null; }); go('online'); };
+  const leave = () => { cancelInviteForRoom(code); room.leave(); update((st) => { st.online.room = null; }); go('online'); };
 
   switch (snap.phase) {
     case 'connecting':

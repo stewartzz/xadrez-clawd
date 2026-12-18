@@ -64,6 +64,7 @@ const ICONS: Record<string, string[]> = {
   arrow: ['...XXXXX', '.....XXX', '....XXXX', '...XXX.X', '..XXX...', '.XXX....', 'XXX.....', 'XX......'],
   pinOff: ['XXXXXXX', 'X.....X', 'X.....X', 'X.....X', 'X.....X', 'X..X..X', 'X.X.X.X', 'XX...XX'],
   trash: ['..XXX..', 'XXXXXXX', '.......', '.XXXXX.', '.X.X.X.', '.X.X.X.', '.X.X.X.', '.XXXXX.'],
+  chat: ['XXXXXXXXX', 'X.......X', 'X.XX.XX.X', 'X.......X', 'XXXXXXXXX', '..XX.....', '.XX......', 'XX.......'],
   moon: ['...XXX...', '.XXXX..X.', '.XXX..XXX', 'XXXX...X.', 'XXXX.....', 'XXXXX...X', '.XXXXXXXX', '.XXXXXXX.', '...XXX...'],
 };
 export function Icon({ name, class: cls }: { name: keyof typeof ICONS | string; class?: string }) {
