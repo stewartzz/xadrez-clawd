@@ -10,6 +10,8 @@ import { Clawd } from './ui/pixel';
 import { WheelPicker } from './ui/EmoteWheel';
 import { Messages } from './screens/Messages';
 import { DmToast } from './ui/DmToast';
+import { ChatDock } from './ui/ChatDock';
+import { openDock } from './social/inbox';
 import { startInbox, useInbox } from './social/inbox';
 import { applyNeon } from './ui/Neon';
 import { setNotation, setWords } from './chess/util';
@@ -115,6 +117,9 @@ export function App() {
   const rank = rankFor(s.rating);
   const mini = s.settings.navMini === true;
   const toggleNav = () => update((st) => { st.settings.navMini = !mini; });
+  // durante uma partida, "Mensagens" abre a janelinha em vez de sair do jogo
+  const playing = r0 === 'partida' || (r0 === 'online' && !!r1);
+  const chatClick = (e: MouseEvent) => { if (!playing) return; e.preventDefault(); openDock(null); };
   return (
     <div class={`shell${mini ? ' mini' : ''}`}>
       <nav class="nav">
@@ -127,7 +132,7 @@ export function App() {
           </a>
         </div>
         {NAV.map((n) => (
-          <a key={n.path} href={'#/' + n.path} class={active(n.path) ? 'on' : ''} title={mini ? n.label : undefined}>
+          <a key={n.path} href={'#/' + n.path} class={active(n.path) ? 'on' : ''} title={mini ? n.label : undefined} onClick={n.path === 'mensagens' ? chatClick : undefined}>
             <span class="ni"><Icon name={n.icon} /></span><span class="nl">{n.label}</span>
             {n.path === 'mensagens' && ib.unread > 0 && <i class="nav-badge">{ib.unread > 9 ? '9+' : ib.unread}</i>}
           </a>
@@ -151,7 +156,7 @@ export function App() {
       <main class="main" key={r0}>{screen}</main>
       <nav class="tabbar">
         {NAV.filter((n) => TABS.includes(n.path)).map((n) => (
-          <a key={n.path} href={'#/' + n.path} class={activeTab(n.path) ? 'on' : ''}><Icon name={n.icon} />{n.path === 'mensagens' ? 'Chat' : n.label}{n.path === 'mensagens' && ib.unread > 0 && <i class="nav-badge">{ib.unread > 9 ? '9+' : ib.unread}</i>}</a>
+          <a key={n.path} href={'#/' + n.path} class={activeTab(n.path) ? 'on' : ''} onClick={n.path === 'mensagens' ? chatClick : undefined}><Icon name={n.icon} />{n.path === 'mensagens' ? 'Chat' : n.label}{n.path === 'mensagens' && ib.unread > 0 && <i class="nav-badge">{ib.unread > 9 ? '9+' : ib.unread}</i>}</a>
         ))}
       </nav>
       {lookOpen && (
@@ -166,6 +171,7 @@ export function App() {
           </div>
         </Modal>
       )}
+      <ChatDock route={route} />
       <DmToast route={route} />
       <ToastHost />
       <UnlockHost />

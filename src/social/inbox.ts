@@ -10,9 +10,11 @@ import * as api from './dmApi';
 import { inboxTopic, mergeMsgs, parsePing, totalUnread, TypingClock, TYPING_EVERY_MS, type DmMsg, type DmPeer, type DmThread } from './dm';
 
 export interface Conv { peer: string; info: DmPeer | null; msgs: DmMsg[]; more: boolean; loading: boolean; error?: string }
-export interface InboxState { on: boolean; me: { inbox: string; open: boolean } | null; threads: DmThread[]; conv: Conv | null; unread: number; v: number }
+/** Janelinha flutuante (estilo chat do Google): uma conversa (ou a lista, peer null), aberta ou minimizada. */
+export interface Dock { peer: string | null; min: boolean }
+export interface InboxState { on: boolean; me: { inbox: string; open: boolean } | null; threads: DmThread[]; conv: Conv | null; dock: Dock | null; unread: number; v: number }
 
-const EMPTY: InboxState = { on: false, me: null, threads: [], conv: null, unread: 0, v: 0 };
+const EMPTY: InboxState = { on: false, me: null, threads: [], conv: null, dock: null, unread: 0, v: 0 };
 let st: InboxState = EMPTY;
 const subs = new Set<() => void>();
 const newSubs = new Set<(t: DmThread) => void>();
@@ -131,6 +133,11 @@ export async function loadConv(peer: string, quiet = false) {
   }
 }
 export function closeConv() { if (st.conv) set({ conv: null }); }
+
+/** Abre a janelinha: numa conversa (peer) ou na lista de conversas (null). */
+export function openDock(peer: string | null, min = false) { set({ dock: { peer: peer ? peer.toLowerCase() : null, min } }); }
+export function minimizeDock(min: boolean) { if (st.dock) set({ dock: { ...st.dock, min } }); }
+export function closeDock() { if (st.dock) set({ dock: null }); }
 
 export async function loadOlder() {
   const c = st.conv;
