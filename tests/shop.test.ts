@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coinsSpent, coinParts, coinBalance, coinsEarned, winCoins, WELCOME, ITEMS, ITEM, shownBoard, soundPack, wheelIds, WHEEL, FREE_WHEEL, WHEEL_MAX } from '../src/data/shop';
+import { SOUND_PACKS, CHECK_PACKS, coinsSpent, coinParts, coinBalance, coinsEarned, winCoins, WELCOME, ITEMS, ITEM, shownBoard, soundPack, wheelIds, WHEEL, FREE_WHEEL, WHEEL_MAX } from '../src/data/shop';
 import { SOUNDS, renderSound } from '../src/ui/synth';
 import { ROOM_EMOTES } from '../src/online/room';
 import { isUnlocked } from '../src/data/unlocks';
@@ -105,10 +105,18 @@ test('skins mais caras têm som', () => {
 });
 
 test('sons da roleta e das skins saem limpos (sem NaN, sem silêncio)', () => {
-  for (const name of Object.keys(SOUNDS).filter((n) => /^(emo|skin|fx)@/.test(n))) {
+  for (const name of Object.keys(SOUNDS).filter((n) => n.includes('@'))) {
     const d = renderSound(name, 22050);
     let max = 0;
     for (const v of d) { assert.ok(Number.isFinite(v), name); max = Math.max(max, Math.abs(v)); }
     assert.ok(max > 0.1 && max <= 1, `${name}: pico ${max}`);
   }
+});
+
+test('cada pacote da lojinha tem todos os sons (peças, xeque e mate)', () => {
+  for (const p of SOUND_PACKS) for (const n of ['moveSelf', 'moveOpp', 'capture', 'castle', 'premove']) assert.ok(SOUNDS[`${n}@${p.id}`], `${n}@${p.id}`);
+  for (const p of CHECK_PACKS) for (const n of ['check', 'mate']) assert.ok(SOUNDS[`${n}@${p.id}`], `${n}@${p.id}`);
+  const r = (id: string) => CHECK_PACKS.find((p) => p.id === id)?.r;
+  assert.equal(r('espada'), 'lendaria');
+  assert.equal(r('fanfarra'), 'epica');
 });

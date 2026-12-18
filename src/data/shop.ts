@@ -32,28 +32,38 @@ const SKIN_PRICE: Record<string, [number, Rarity]> = {
 };
 
 /** Tabuleiros da loja (cores: casa clara, casa escura). Os 5 primeiros do jogo são de graça. */
-export const SHOP_BOARDS: { id: BoardTheme; n: string; l: string; d: string; price: number; r: Rarity }[] = [
+export const SHOP_BOARDS: { id: BoardTheme; n: string; l: string; d: string; price: number; r: Rarity; desc?: string }[] = [
   { id: 'menta', n: 'Menta', l: '#E6F2EA', d: '#6FA88A', price: 150, r: 'comum' },
   { id: 'rosa', n: 'Rosa', l: '#FBEAF0', d: '#D88CA3', price: 150, r: 'comum' },
   { id: 'oceano', n: 'Oceano', l: '#DDEBF5', d: '#5B8DB8', price: 200, r: 'rara' },
   { id: 'madeira', n: 'Madeira', l: '#EBCB9C', d: '#A8703F', price: 200, r: 'rara' },
   { id: 'noite', n: 'Noite', l: '#B9C2DA', d: '#47527A', price: 250, r: 'epica' },
-  { id: 'neon', n: 'Neon', l: '#3A3354', d: '#1C1830', price: 400, r: 'lendaria' },
+  { id: 'neon', n: 'Neon', l: '#3A3354', d: '#1C1830', price: 400, r: 'lendaria', desc: 'brilha no escuro, e você escolhe as cores do neon' },
 ];
 
 export const SOUND_PACKS: { id: string; n: string; d: string; price: number; r: Rarity }[] = [
   { id: 'chip', n: '8-bit', d: 'bipes de videogame antigo', price: 200, r: 'rara' },
   { id: 'bolha', n: 'Bolhas', d: 'cada lance faz "ploc"', price: 200, r: 'rara' },
   { id: 'pedra', n: 'Pedra', d: 'peças pesadas de mármore', price: 200, r: 'rara' },
+  { id: 'gota', n: 'Gotas', d: 'pinga uma gotinha a cada lance', price: 150, r: 'comum' },
+  { id: 'maquina', n: 'Máquina de escrever', d: 'tec-tec das teclas; plim no roque', price: 200, r: 'rara' },
+  { id: 'xilo', n: 'Xilofone', d: 'cada lance é uma notinha', price: 250, r: 'rara' },
   { id: 'vidro', n: 'Cristal', d: 'tilintar de sininho', price: 250, r: 'epica' },
+  { id: 'metal', n: 'Ferro', d: 'peças de metal: clanc! na captura', price: 300, r: 'epica' },
+  { id: 'espaco', n: 'Espacial', d: 'bipes de nave e raio laser na captura', price: 400, r: 'lendaria' },
 ];
 
 export const CHECK_PACKS: { id: string; n: string; d: string; price: number; r: Rarity }[] = [
   { id: 'tambor', n: 'Tambor', d: 'batuque no xeque, rufar e prato no mate', price: 150, r: 'comum' },
   { id: 'sino', n: 'Sino', d: 'plim no xeque, sinos e gongo no mate', price: 200, r: 'rara' },
   { id: 'sirene', n: 'Sirene 8-bit', d: 'alarme no xeque, explosão no mate', price: 200, r: 'rara' },
-  { id: 'espada', n: 'Espada', d: 'tlim de espada; golpe final no mate', price: 300, r: 'epica' },
-  { id: 'fanfarra', n: 'Fanfarra', d: 'tá-dá no xeque, fanfarra inteira no mate', price: 400, r: 'lendaria' },
+  { id: 'apito', n: 'Apito', d: 'apito de juiz no xeque; três apitos no mate', price: 150, r: 'comum' },
+  { id: 'laser', n: 'Laser', d: 'piu-piu no xeque, raio carregado no mate', price: 200, r: 'rara' },
+  { id: 'trovao', n: 'Trovão', d: 'estalo de raio no xeque, trovoada no mate', price: 250, r: 'rara' },
+  { id: 'fanfarra', n: 'Fanfarra', d: 'tá-dá no xeque, fanfarra inteira no mate', price: 300, r: 'epica' },
+  { id: 'magia', n: 'Magia', d: 'brilho mágico no xeque, feitiço explodindo no mate', price: 300, r: 'epica' },
+  { id: 'espada', n: 'Espada', d: 'tlim de espada; golpe final no mate', price: 400, r: 'lendaria' },
+  { id: 'dragao', n: 'Dragão', d: 'rugido no xeque; rugido e labareda no mate', price: 450, r: 'lendaria' },
 ];
 
 export const EMOTES: { id: string; n: string; d: string; price: number; r: Rarity }[] = [
@@ -101,7 +111,7 @@ export const ITEMS: ShopItem[] = [
   ...SHOP_SKINS.map((k) => { const [price, r] = SKIN_PRICE[k.id] ?? [150, 'comum' as Rarity]; return { id: `skin:${k.id}`, kind: 'skin' as const, key: k.id, n: k.n, price, r }; }),
   ...Object.entries(CLASSIC_SHOP).map(([key, [n, price]]) => ({ id: `skin:${key}`, kind: 'skin' as const, key, n, price, cl: true,
     r: (price >= 250 ? 'epica' : price >= 150 ? 'rara' : 'comum') as Rarity })),
-  ...SHOP_BOARDS.map((b) => ({ id: `board:${b.id}`, kind: 'board' as const, key: b.id, n: b.n, price: b.price, r: b.r })),
+  ...SHOP_BOARDS.map((b) => ({ id: `board:${b.id}`, kind: 'board' as const, key: b.id, n: b.n, price: b.price, r: b.r, d: b.desc })),
   ...SOUND_PACKS.map((x) => ({ id: `sound:${x.id}`, kind: 'sound' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...CHECK_PACKS.map((x) => ({ id: `check:${x.id}`, kind: 'check' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),
   ...EMOTES.map((x) => ({ id: `emote:${x.id}`, kind: 'emote' as const, key: x.id, n: x.n, price: x.price, r: x.r, d: x.d })),

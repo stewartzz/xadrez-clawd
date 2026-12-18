@@ -1160,11 +1160,13 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .board.theme-oceano { --light: #DDEBF5; --dark: #5B8DB8; --bs: #F0EEE6; --hl: rgba(240, 192, 64, .55); }
 .board.theme-madeira { --light: #EBCB9C; --dark: #A8703F; --bs: #E9C99C; }
 .board.theme-noite { --light: #B9C2DA; --dark: #47527A; --bs: #C9D2F0; --hl: rgba(240, 192, 64, .55); }
-.board.theme-neon { --light: #3A3354; --dark: #1C1830; --wf: #FFF4FD; --ws: #2A1440; --bf: #15121F; --bs: #4FE3FF; --bo: #4FE3FF;
-  --hl: rgba(255, 79, 176, .45); --sel: rgba(79, 227, 255, .45); box-shadow: 0 0 0 3px #4FE3FF, 0 0 22px 2px rgba(79, 227, 255, .45), 6px 6px 0 3px rgba(255, 79, 176, .5); }
-.board.theme-neon .piece.w svg { filter: drop-shadow(0 0 2px rgba(255, 79, 176, .9)); }
-.board.theme-neon .piece.b svg { filter: drop-shadow(0 0 2px rgba(79, 227, 255, .9)); }
-.board.theme-neon .coord { color: #4FE3FF; }
+:root { --na: #4FE3FF; --na35: rgba(79, 227, 255, .35); --na45: rgba(79, 227, 255, .45); --na80: rgba(79, 227, 255, .8); --na90: rgba(79, 227, 255, .9);
+  --nb: #FF4FB0; --nb45: rgba(255, 79, 176, .45); --nb50: rgba(255, 79, 176, .5); --nb60: rgba(255, 79, 176, .6); --nb80: rgba(255, 79, 176, .8); --nb90: rgba(255, 79, 176, .9); }
+.board.theme-neon { --light: #3A3354; --dark: #1C1830; --wf: #FFF4FD; --ws: #2A1440; --bf: #15121F; --bs: var(--na); --bo: var(--na);
+  --hl: var(--nb45); --sel: var(--na45); box-shadow: 0 0 0 3px var(--na), 0 0 22px 2px var(--na45), 6px 6px 0 3px var(--nb50); }
+.board.theme-neon .piece.w svg { filter: drop-shadow(0 0 2px var(--nb90)); }
+.board.theme-neon .piece.b svg { filter: drop-shadow(0 0 2px var(--na90)); }
+.board.theme-neon .coord { color: var(--na); }
 
 /* comemorações do Clawd (quando você vence): poses por partes, em passos, como pixel art de verdade.
    Gerado a partir de uma lista de poses (corpo, pernas, braço levantado ou abaixado). */
@@ -1269,8 +1271,8 @@ html[data-bfont='normal'] .gutter { font-family: var(--mono); }
 .nav .me a.coin-chip { display: flex; width: fit-content; padding: 3px 10px 3px 6px; gap: 6px; font-weight: 400; }
 .si-prev .emote .clawd { width: 92px; height: 83px; }
 /* Neon: bolinhas de lance possível brilhando (fáceis de ver mesmo com o monitor escuro) */
-.board.theme-neon .dest { width: 28%; height: 28%; background: #4FE3FF; box-shadow: 0 0 0 2px rgba(79, 227, 255, .35), 0 0 10px 2px rgba(79, 227, 255, .8); }
-.board.theme-neon .dest.capture { width: 88%; height: 88%; background: transparent; border-color: #FF4FB0; box-shadow: 0 0 10px 1px rgba(255, 79, 176, .8), inset 0 0 8px rgba(255, 79, 176, .6); }
+.board.theme-neon .dest { width: 28%; height: 28%; background: var(--na); box-shadow: 0 0 0 2px var(--na35), 0 0 10px 2px var(--na80); }
+.board.theme-neon .dest.capture { width: 88%; height: 88%; background: transparent; border-color: var(--nb); box-shadow: 0 0 10px 1px var(--nb80), inset 0 0 8px var(--nb60); }
 .shop-sub { grid-column: 1 / -1; margin: 6px 2px -2px; font-size: 15px; }
 .shop-sub:not(:first-child) { margin-top: 14px; }
 
@@ -1782,3 +1784,14 @@ button.look-preview { border: 0; cursor: pointer; font: inherit; }
 .mh-tile small { font-size: 11.5px; color: var(--muted); line-height: 1.15; }
 .mh-tutor .tutor { margin: 0; }
 .mh .section-title { margin-top: 6px; }
+
+/* cores do tabuleiro Neon */
+.neon-pick { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.np-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.np-chip { display: inline-flex; gap: 4px; padding: 6px 8px; border-radius: 999px; background: #1C1830; border: 2px solid transparent; cursor: pointer; }
+.np-chip i { width: 12px; height: 12px; border-radius: 50%; }
+.np-chip.on { border-color: var(--ink); }
+.np-custom { display: flex; gap: 12px; }
+.np-custom label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.np-custom input[type=color] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+.neon-card { margin-top: 14px; display: grid; gap: 10px; }

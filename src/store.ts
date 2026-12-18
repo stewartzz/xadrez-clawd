@@ -29,6 +29,8 @@ export interface Settings {
   hello?: string;
   /** roleta de animações (até 6 ids; sem isso: as grátis + as compradas) */
   wheel?: string[];
+  /** cores do tabuleiro Neon (quem comprou escolhe) */
+  neon?: [string, string];
   winFx?: string;
   /** a peça arrastada balança pendurada no dedo/mouse (padrão: sim) */
   sway?: boolean;

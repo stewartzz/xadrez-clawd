@@ -339,10 +339,8 @@ export const EMOTE_SOUNDS: Record<string, { dur: number; peak: number; draw: Dra
   'emo@laugh': { dur: 0.9, peak: 0.45, draw: (b, sr) => chip(b, sr, [76, 74, 72, 69].flatMap((m, i) => [
     { t: i * 0.15, dur: 0.08, f: nt(m), f1: nt(m - 2), wave: 'sq25' as Wave, amp: 0.45, d: 0.06, r: 0.03 },
     { t: i * 0.15, dur: 0.03, f: 4000, wave: 'noise' as Wave, amp: 0.15, r: 0.02 }]), 4500) },
-  // choro: "buááá" descendo com vibrato e dois soluços
-  'emo@cry': { dur: 1.3, peak: 0.45, draw: (b, sr) => chip(b, sr, [
-    { t: 0, dur: 0.7, f: nt(69), f1: nt(60), wave: 'sq25', amp: 0.45, vib: [6, 0.025], r: 0.1 },
-    { t: 0.85, dur: 0.07, f: nt(64), wave: 'sq25', amp: 0.35, r: 0.03 }, { t: 1.0, dur: 0.07, f: nt(62), wave: 'sq25', amp: 0.35, r: 0.03 }], 3500) },
+  // chorão: um "hm-hmmm" triste de boca fechada, caindo devagar (nada de sirene)
+  'emo@cry': { dur: 1.35, peak: 0.34, draw: (b, sr) => { hum(b, sr, 0, 0.2, nt(63), nt(62), 0.8); hum(b, sr, 0.3, 0.85, nt(62), nt(55), 1); } },
   // apaixonado: "tum-tum" de coração e um brilho
   'emo@love': { dur: 1.2, peak: 0.55, draw: (b, sr) => { drum(b, sr, 0, 70, 0.9, 0.1); drum(b, sr, 0.16, 60, 0.7, 0.1); drum(b, sr, 0.6, 70, 0.9, 0.1); drum(b, sr, 0.76, 60, 0.7, 0.1);
     chip(b, sr, [{ t: 0.3, dur: 0.12, f: nt(79), wave: 'tri', amp: 0.4 }, { t: 0.42, dur: 0.3, f: nt(84), wave: 'tri', amp: 0.4, d: 0.2, r: 0.1 }]); } },
@@ -411,3 +409,129 @@ export function renderSound(name: string, sr: number, set = SOUNDS): Float32Arra
   for (let i = 0; i < d.length; i++) d[i] *= k * (i > d.length - fade ? (d.length - i) / fade : 1);
   return d;
 }
+
+// ------------------------------------------------------------ mais sons da lojinha
+
+/** "hmm" de boca fechada: quase só a fundamental, com um tremidinho de voz */
+function hum(b: Float32Array, sr: number, t0: number, dur: number, f0: number, f1: number, amp = 1) {
+  const s0 = Math.floor(t0 * sr), rel = 0.16, n = Math.min(b.length - s0, Math.floor((dur + rel) * sr));
+  const w = [1, 0.42, 0.2, 0.09, 0.04];
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, k = Math.min(1, t / dur);
+    const f = f0 * Math.pow(f1 / f0, k) * (1 + 0.012 * Math.sin(2 * Math.PI * 5.2 * t) * Math.min(1, t / 0.15));
+    ph += f / sr;
+    let v = 0; for (let h = 0; h < w.length; h++) v += w[h] * Math.sin(2 * Math.PI * (h + 1) * ph);
+    const env = Math.min(1, t / 0.07) * (t > dur ? Math.max(0, 1 - (t - dur) / rel) : 1) * (1 - 0.25 * k);
+    b[s0 + i] += 0.5 * amp * v * env;
+  }
+}
+/** gotinha: senoide que sobe rápido de tom, com um eco baixinho */
+function drip(b: Float32Array, sr: number, t0: number, f: number, amp = 1) {
+  for (const [dt, a] of [[0, 1], [0.07, 0.22]] as const) {
+    const s0 = Math.floor((t0 + dt) * sr), n = Math.min(b.length - s0, Math.floor(0.09 * sr));
+    let ph = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      ph += f * (1 + 1.8 * Math.min(1, t / 0.018)) / sr;
+      b[s0 + i] += amp * a * Math.sin(2 * Math.PI * ph) * Math.min(1, i / (0.001 * sr)) * Math.exp(-t / 0.022);
+    }
+  }
+}
+/** tecla de máquina de escrever: estalo seco + batida da haste */
+function key(b: Float32Array, sr: number, t0: number, pitch = 1, amp = 1) {
+  click(b, sr, t0, 0.012, 0.9 * amp, 0.95);
+  mode(b, sr, t0, 2300 * pitch, 0.008, 0.35 * amp);
+  mode(b, sr, t0 + 0.004, 190 * pitch, 0.02, 0.55 * amp);
+}
+/** lâmina de xilofone: madeira dura afinada */
+function xylo(b: Float32Array, sr: number, t0: number, f: number, amp = 1) {
+  mode(b, sr, t0, f, 0.14, 0.75 * amp);
+  mode(b, sr, t0, f * 3.93, 0.035, 0.22 * amp);
+  mode(b, sr, t0, f * 9.1, 0.01, 0.08 * amp);
+  click(b, sr, t0, 0.004, 0.25 * amp, 0.6);
+}
+/** peça de ferro: parciais inarmônicos curtinhos */
+function clank(b: Float32Array, sr: number, t0: number, pitch = 1, amp = 1) {
+  for (const [k, d, a] of [[1, 0.06, 0.5], [2.7, 0.04, 0.35], [5.2, 0.025, 0.22], [8.1, 0.012, 0.12]] as const) mode(b, sr, t0, 520 * pitch * k, d, a * amp);
+  click(b, sr, t0, 0.006, 0.7 * amp, 0.9);
+  mode(b, sr, t0, 130 * pitch, 0.03, 0.4 * amp);
+}
+/** apito de juiz: tom agudo com o "trrr" da bolinha */
+function whistle(b: Float32Array, sr: number, t0: number, dur: number, amp = 1) {
+  const s0 = Math.floor(t0 * sr), n = Math.min(b.length - s0, Math.floor((dur + 0.04) * sr));
+  let ph = 0, y = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    ph += 2750 * (1 + 0.01 * Math.sin(2 * Math.PI * 38 * t)) / sr;
+    y += 0.3 * ((Math.random() * 2 - 1) - y);
+    const trill = 0.65 + 0.35 * Math.sin(2 * Math.PI * 38 * t);
+    const env = Math.min(1, t / 0.015) * (t > dur ? Math.max(0, 1 - (t - dur) / 0.04) : 1);
+    b[s0 + i] += amp * env * (0.6 * trill * Math.sin(2 * Math.PI * ph) + 0.08 * y);
+  }
+}
+/** rugido: grave áspero tremendo + ruído escuro, que cresce e some */
+function roar(b: Float32Array, sr: number, t0: number, dur: number, amp = 1) {
+  chip(b, sr, [
+    { t: t0, dur, f: nt(40), f1: nt(33), wave: 'sq50', amp: 0.5 * amp, vib: [27, 0.09], r: 0.15 },
+    { t: t0, dur, f: nt(47), f1: nt(38), wave: 'sq25', amp: 0.25 * amp, vib: [31, 0.1], r: 0.15 },
+    { t: t0, dur, f: 900, f1: 260, wave: 'noise', amp: 0.55 * amp, r: 0.2 },
+  ], 1400);
+}
+
+Object.assign(SOUNDS, {
+  // gotas
+  'moveSelf@gota': { dur: 0.2, peak: 0.55, draw: (b, sr) => drip(b, sr, 0, 900) },
+  'moveOpp@gota': { dur: 0.2, peak: 0.47, draw: (b, sr) => drip(b, sr, 0, 720) },
+  'capture@gota': { dur: 0.26, peak: 0.62, draw: (b, sr) => { drip(b, sr, 0, 1150, 0.8); drip(b, sr, 0.045, 640); } },
+  'castle@gota': { dur: 0.3, peak: 0.55, draw: (b, sr) => { drip(b, sr, 0, 760); drip(b, sr, 0.12, 980); } },
+  'premove@gota': { dur: 0.14, peak: 0.28, draw: (b, sr) => drip(b, sr, 0, 1400, 0.6) },
+  // máquina de escrever
+  'moveSelf@maquina': { dur: 0.1, peak: 0.6, draw: (b, sr) => key(b, sr, 0, 1) },
+  'moveOpp@maquina': { dur: 0.1, peak: 0.5, draw: (b, sr) => key(b, sr, 0, 0.88, 0.9) },
+  'capture@maquina': { dur: 0.16, peak: 0.7, draw: (b, sr) => { key(b, sr, 0, 1.05); key(b, sr, 0.05, 0.85, 1.1); } },
+  'castle@maquina': { dur: 0.75, peak: 0.6, draw: (b, sr) => { key(b, sr, 0, 1); key(b, sr, 0.08, 0.9); bell(b, sr, 0.16, 2637, 0.9); } },
+  'premove@maquina': { dur: 0.06, peak: 0.3, draw: (b, sr) => key(b, sr, 0, 1.3, 0.6) },
+  // xilofone
+  'moveSelf@xilo': { dur: 0.5, peak: 0.5, draw: (b, sr) => xylo(b, sr, 0, nt(79)) },
+  'moveOpp@xilo': { dur: 0.5, peak: 0.44, draw: (b, sr) => xylo(b, sr, 0, nt(74)) },
+  'capture@xilo': { dur: 0.6, peak: 0.55, draw: (b, sr) => { xylo(b, sr, 0, nt(88), 0.8); xylo(b, sr, 0.06, nt(81)); } },
+  'castle@xilo': { dur: 0.7, peak: 0.5, draw: (b, sr) => { xylo(b, sr, 0, nt(72)); xylo(b, sr, 0.09, nt(76)); xylo(b, sr, 0.18, nt(79)); } },
+  'premove@xilo': { dur: 0.35, peak: 0.25, draw: (b, sr) => xylo(b, sr, 0, nt(93), 0.6) },
+  // ferro
+  'moveSelf@metal': { dur: 0.25, peak: 0.6, draw: (b, sr) => clank(b, sr, 0, 1) },
+  'moveOpp@metal': { dur: 0.25, peak: 0.52, draw: (b, sr) => clank(b, sr, 0, 0.86, 0.9) },
+  'capture@metal': { dur: 0.8, peak: 0.75, draw: (b, sr) => { clank(b, sr, 0, 1.1); clang(b, sr, 0.03, 640, 0.8); } },
+  'castle@metal': { dur: 0.4, peak: 0.6, draw: (b, sr) => { clank(b, sr, 0, 1); clank(b, sr, 0.12, 0.9); } },
+  'premove@metal': { dur: 0.14, peak: 0.3, draw: (b, sr) => clank(b, sr, 0, 1.5, 0.6) },
+  // espacial
+  'moveSelf@espaco': { dur: 0.14, peak: 0.42, draw: (b, sr) => chip(b, sr, [{ t: 0, dur: 0.06, f: nt(84), f1: nt(91), wave: 'tri', amp: 0.8, r: 0.04 }, { t: 0, dur: 0.06, f: nt(72), f1: nt(79), wave: 'sq12', amp: 0.2, r: 0.04 }]) },
+  'moveOpp@espaco': { dur: 0.14, peak: 0.36, draw: (b, sr) => chip(b, sr, [{ t: 0, dur: 0.06, f: nt(86), f1: nt(79), wave: 'tri', amp: 0.8, r: 0.04 }, { t: 0, dur: 0.06, f: nt(74), f1: nt(67), wave: 'sq12', amp: 0.2, r: 0.04 }]) },
+  'capture@espaco': { dur: 0.3, peak: 0.5, draw: (b, sr) => chip(b, sr, [
+    { t: 0, dur: 0.16, f: 2600, f1: 260, wave: 'sq12', amp: 0.45, r: 0.05 },
+    { t: 0.02, dur: 0.18, f: 1800, f1: 200, wave: 'noise', amp: 0.25, d: 0.1, r: 0.05 }], 5000) },
+  'castle@espaco': { dur: 0.35, peak: 0.42, draw: (b, sr) => chip(b, sr, [{ t: 0, dur: 0.25, f: nt(76), wave: 'tri', amp: 0.7, vib: [18, 0.05], r: 0.08 }, { t: 0.1, dur: 0.15, f: nt(83), wave: 'sq12', amp: 0.2, r: 0.06 }]) },
+  'premove@espaco': { dur: 0.08, peak: 0.24, draw: (b, sr) => chip(b, sr, [{ t: 0, dur: 0.035, f: nt(96), wave: 'tri', amp: 0.7, r: 0.02 }]) },
+
+  // apito
+  'check@apito': { dur: 0.45, peak: 0.45, draw: (b, sr) => { wood(b, sr, 0, 1, 0.7); whistle(b, sr, 0.03, 0.28); } },
+  'mate@apito': { dur: 1.6, peak: 0.5, draw: (b, sr) => { wood(b, sr, 0, 1); whistle(b, sr, 0.04, 0.16); whistle(b, sr, 0.3, 0.16); whistle(b, sr, 0.56, 0.85); } },
+  // laser
+  'check@laser': { dur: 0.5, peak: 0.45, draw: (b, sr) => { wood(b, sr, 0, 1, 0.7); chip(b, sr, [0.03, 0.18].map((t) => ({ t, dur: 0.12, f: 2400, f1: 380, wave: 'sq12' as Wave, amp: 0.45, r: 0.03 })), 5000); } },
+  'mate@laser': { dur: 1.7, peak: 0.6, draw: (b, sr) => { wood(b, sr, 0, 1); chip(b, sr, [
+    { t: 0.04, dur: 0.7, f: nt(48), f1: nt(96), steps: 14, wave: 'sq25', amp: 0.35, vib: [24, 0.02] },
+    { t: 0.76, dur: 0.5, f: 2400, f1: 60, wave: 'noise', amp: 0.6, d: 0.3, r: 0.15 },
+    { t: 0.76, dur: 0.6, f: nt(52), f1: nt(28), wave: 'tri', amp: 0.8, d: 0.4, r: 0.15 }], 4500); } },
+  // trovão
+  'check@trovao': { dur: 0.8, peak: 0.75, draw: (b, sr) => { wood(b, sr, 0, 1, 0.6); click(b, sr, 0.02, 0.05, 1.2, 0.97); rumble(b, sr, 0.04, 0.7, 0.7); } },
+  'mate@trovao': { dur: 2.4, peak: 0.85, draw: (b, sr) => { wood(b, sr, 0, 1); click(b, sr, 0.03, 0.08, 1.4, 0.97); click(b, sr, 0.12, 0.05, 0.9, 0.95); rumble(b, sr, 0.06, 2.2, 1.1); gong(b, sr, 0.1, 55, 0.7); } },
+  // magia
+  'check@magia': { dur: 0.9, peak: 0.5, draw: (b, sr) => { wood(b, sr, 0, 1, 0.6); [1568, 2093, 2637, 3136].forEach((f, i) => bell(b, sr, 0.03 + i * 0.05, f, 0.8)); chip(b, sr, [{ t: 0.03, dur: 0.4, f: nt(84), wave: 'tri', amp: 0.25, vib: [9, 0.02], r: 0.2 }]); } },
+  'mate@magia': { dur: 2.2, peak: 0.6, draw: (b, sr) => { wood(b, sr, 0, 1);
+    chip(b, sr, [{ t: 0.04, dur: 0.6, f: nt(60), f1: nt(96), steps: 12, wave: 'sq12', amp: 0.3 },
+      ...[72, 76, 79, 84].map((m) => ({ t: 0.7, dur: 1.0, f: nt(m), wave: 'tri' as Wave, amp: 0.3, vib: [5, 0.008] as [number, number], r: 0.35 }))]);
+    drum(b, sr, 0.68, 60, 1.1, 0.5); [4186, 3520, 3136, 2637, 2349, 2093].forEach((f, i) => bell(b, sr, 0.72 + i * 0.07, f, 0.7)); } },
+  // dragão
+  'check@dragao': { dur: 0.9, peak: 0.7, draw: (b, sr) => { wood(b, sr, 0, 1, 0.6); roar(b, sr, 0.03, 0.55, 1); } },
+  'mate@dragao': { dur: 2.4, peak: 0.8, draw: (b, sr) => { wood(b, sr, 0, 1); roar(b, sr, 0.04, 1.1, 1.1); swoosh(b, sr, 0.9, 1.0, 0.8); rumble(b, sr, 0.95, 1.1, 0.5); gong(b, sr, 1.0, 82, 0.9); } },
+} satisfies Record<string, { dur: number; peak: number; draw: Draw }>);

@@ -11,6 +11,7 @@ import { WinFx } from '../ui/EndGame';
 import { previewPack, previewCheck, sfx, emoteSound, skinSound, skinHasSound, fxSound } from '../ui/sound';
 import { tutorLook } from '../tutor/persona';
 import { BOTS } from '../data/bots';
+import { NeonPicker } from '../ui/Neon';
 import {
   ITEMS, KINDS, RARITY, COIN, WELCOME, winCoins, coinBalance, coinParts, isOwned, buy, equip, unequip, inUse,
   type ItemKind, type ShopItem,
@@ -199,6 +200,17 @@ export function Shop({ kind: k }: { kind?: string }) {
             <small class="muted">Na partida (contra bot ou online), toque no seu Clawd e escolha um emote. Online, o adversário vê.</small>
           </div>
           {grid('wheel')}
+        </>
+      ) : kind === 'board' ? (
+        <>
+          {grid('board')}
+          {isOwned('board:neon', s) && (
+            <div class="card neon-card">
+              <b>Cores do Neon</b>
+              <NeonPicker />
+              <small class="muted">A prévia do Neon acima já muda junto. Vale para todas as partidas.</small>
+            </div>
+          )}
         </>
       ) : grid(kind)}
 

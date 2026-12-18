@@ -18,6 +18,7 @@ import { SKINS2 } from '../ui/skins2';
 import { UNLOCKS, RARITY, isUnlocked, reqText, progress, statsOf } from '../data/unlocks';
 import { UpdateCard } from '../ui/Update';
 import { SHOP_SKINS } from '../ui/skins-shop';
+import { NeonPicker } from '../ui/Neon';
 import { SHOP_BOARDS, SOUND_PACKS, CHECK_PACKS, ITEM, isOwned, soundPack, checkPack } from '../data/shop';
 import { CoinIcon } from '../ui/Coins';
 import { previewPack, previewCheck } from '../ui/sound';
@@ -289,6 +290,12 @@ export function SettingsScreen() {
                 })}
               </div>
             </div>
+            {st.board === 'neon' && isOwned('board:neon', s) && (
+              <div class="settings-row">
+                <div class="lbl"><b>Cores do Neon</b><small>o brilho da moldura e das peças</small></div>
+                <NeonPicker />
+              </div>
+            )}
             <div class="settings-row">
               <div class="lbl"><b>Coordenadas</b><small>letras e números na borda</small></div>
               <Switch on={st.coords} onChange={(v) => set('coords', v)} />

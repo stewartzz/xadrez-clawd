@@ -8,6 +8,7 @@ import { useStore, update } from './store';
 import { useRoute, Icon, ToastHost, ThemeToggle, Modal } from './ui/common';
 import { Clawd } from './ui/pixel';
 import { WheelPicker } from './ui/EmoteWheel';
+import { applyNeon } from './ui/Neon';
 import { setNotation, setWords } from './chess/util';
 import { rankFor } from './data/bots';
 import { Home } from './screens/Home';
@@ -59,6 +60,7 @@ export function App() {
   useEffect(() => { const h = () => setLookOpen(true); addEventListener('xadrez:look', h); return () => removeEventListener('xadrez:look', h); }, []);
   setNotation(s.settings.notation);
   setWords(s.settings.moveWords !== false);
+  useEffect(() => applyNeon(s.settings.neon), [String(s.settings.neon)]);
 
   useEffect(() => {
     const apply = () => {
