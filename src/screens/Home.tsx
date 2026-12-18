@@ -29,8 +29,9 @@ export function Home() {
   const hour = new Date().getHours();
   const hello = hour < 12 ? 'bom dia' : hour < 18 ? 'boa tarde' : 'boa noite';
 
+  // a saudação é sorteada uma vez: sincronizar/salvar o progresso não pode trocar a frase no meio
+  const hh = useMemo(() => homeHello(hello, s.name), [hello, s.name, s.settings.persona, s.settings.swears, s.settings.heavySwears]);
   const msg: TutorMsg = useMemo(() => {
-    const hh = homeHello(hello, s.name);
     const lines: string[] = [`> ${hh.hi}`, hh.plan];
     const steps: string[] = [];
     if (s.current) steps.push(`continuar a partida contra *${botById(s.current.botId).name}*`);
@@ -38,7 +39,7 @@ export function Home() {
     for (const m of plan.missions) steps.push(isDone(s, m, plan.day) ? `${missionText(m).title.toLowerCase()} ✓` : `*${missionText(m).title.toLowerCase()}*`);
     steps.slice(0, 4).forEach((t, i) => lines.push(`${i + 1}. ${t}`));
     return { file: 'plano.ts', mood: 'happy', lines };
-  }, [s.current, plan, s.activity, s.puzzleHistory.length, s.settings.persona, s.settings.swears, s.settings.heavySwears, s.name]);
+  }, [hh, s.current, plan, s.activity, s.puzzleHistory.length]);
 
   const recent = s.games.slice(0, 4);
   const streak = streakDays(s);

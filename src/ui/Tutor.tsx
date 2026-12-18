@@ -75,11 +75,16 @@ function tokenize(line: string): { kind: string; toks: Tok[] } {
   return { kind, toks };
 }
 
+/** Identidade da fala pelo conteúdo: a tela redesenha (minimizar, rolar, salvar...) e cria um objeto novo
+ *  com o mesmo texto — isso não pode fazer o tutor digitar de novo nem tocar o som outra vez. */
+export const msgSig = (m: TutorMsg | null | undefined) => m ? JSON.stringify([m.file, m.mood, m.lines, m.instant, m.keep, m.quiet, m.anim]) : '';
+
 const PREFIX: Record<string, string> = { prompt: '$', warn: '!', good: '+', ask: '?' };
 
 export function Bubble({ msg, onDone, onSkip, onTick, tail = 'left' }: { msg: TutorMsg; onDone?: () => void; onSkip?: () => void; onTick?: () => void; tail?: 'left' | 'bottom' | 'none' }) {
   const { typeSpeed: speed, typeTicks: ticks = 'word' } = useStore().settings;
-  const parsed = useMemo(() => msg.lines.map(tokenize), [msg]);
+  const sig = msgSig(msg);
+  const parsed = useMemo(() => msg.lines.map(tokenize), [sig]);
   const lineLen = (l: { toks: Tok[] }) => l.toks.reduce((a, t) => a + t.text.length, 0) + 1;
   const total = useMemo(() => parsed.reduce((n, l) => n + lineLen(l), 0), [parsed]);
   // linhas de histórico já aparecem prontas; a digitação continua a partir delas
@@ -110,11 +115,11 @@ export function Bubble({ msg, onDone, onSkip, onTick, tail = 'left' }: { msg: Tu
       if (n >= total) { clearInterval(timer.current); onDone?.(); }
     }, Math.max(8, speed));
     return () => clearInterval(timer.current);
-  }, [msg, total]);
+  }, [sig]);
 
   const done = shown >= total;
   // o balão tem altura máxima: acompanha a última linha, como um terminal
-  useLayoutEffect(() => { const el = codeRef.current; if (el) el.scrollTop = el.scrollHeight; }, [shown, msg]);
+  useLayoutEffect(() => { const el = codeRef.current; if (el) el.scrollTop = el.scrollHeight; }, [shown, sig]);
   let budget = shown;
   return (
     <div class={`bubble tail-${tail}`} onClick={() => { if (!done) { clearInterval(timer.current); setShown(total); onDone?.(); } onSkip?.(); }}>
@@ -161,15 +166,16 @@ export function Tutor({ msg, color, acc, face, role = 'tutor', label, layout = '
 }) {
   const [talking, setTalking] = useState(false);
   useStore(); // redesenha quando a personalidade/skin muda
+  const sig = msgSig(msg);
   const look = role === 'narrator' ? { color: '#D97757', acc: 'mic' as Accessory, face: 'normal' as Face } : tutorLook();
   useEffect(() => {
     if (!msg) return;
     setTalking(!msg.instant);
     if (sound && !msg.instant && !msg.quiet && !(role === 'tutor' && !color && tutorVoice(getState().settings.persona, msg.mood ?? 'idle'))) sfx.blip();
-  }, [msg]);
+  }, [sig]);
   // a animação só vale para o tutor (não para o narrador nem bots) e se combina com a personalidade
   const anim = role === 'tutor' && !color && msg?.anim && (ANIMS_BY_PERSONA[getState().settings.persona] ?? []).includes(msg.anim) ? msg.anim : undefined;
-  const animKey = useMemo(() => Math.random(), [msg]);
+  const animKey = useMemo(() => Math.random(), [sig]);
   const tick = sound && role === 'tutor' && !color && msg && !msg.quiet ? () => typeTick(getState().settings.persona) : undefined;
   return (
     <div class={`tutor tutor-${layout} tutor-role-${role} ${cls}`} style={role === 'tutor' ? { '--who': color ?? look.color } : undefined}>
