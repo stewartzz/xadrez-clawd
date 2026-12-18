@@ -404,3 +404,245 @@ language sql security definer set search_path = '' stable as $$
 $$;
 revoke execute on function public.published_game(uuid) from public;
 grant execute on function public.published_game(uuid) to anon, authenticated;
+
+-- ============================================================ mensagens (chat fora da partida)
+-- Tudo passa por funções: as tabelas não são lidas direto pelo app.
+alter table public.profiles add column if not exists inbox text unique;
+alter table public.profiles add column if not exists dm_open boolean not null default true;
+
+create table if not exists public.dm_messages (
+  id bigint generated always as identity primary key,
+  sender uuid not null references auth.users(id) on delete cascade,
+  recipient uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('text', 'invite')),
+  body text not null default '' check (char_length(body) <= 300),
+  invite jsonb,
+  state text check (state in ('pending', 'accepted', 'declined', 'canceled')),
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists dm_messages_recipient on public.dm_messages(recipient, created_at desc);
+create index if not exists dm_messages_sender on public.dm_messages(sender, created_at desc);
+alter table public.dm_messages enable row level security;
+revoke all on public.dm_messages from anon, authenticated;
+
+create table if not exists public.dm_blocks (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  blocked uuid not null references auth.users(id) on delete cascade,
+  primary key (user_id, blocked)
+);
+alter table public.dm_blocks enable row level security;
+revoke all on public.dm_blocks from anon, authenticated;
+
+create table if not exists public.dm_devices (
+  key_hash text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  last_check timestamptz not null default now()
+);
+alter table public.dm_devices enable row level security;
+revoke all on public.dm_devices from anon, authenticated;
+
+-- caixa (tópico do "toque" MQTT): id aleatório, criado na primeira vez
+create or replace function public.dm_ensure_inbox(uid uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v text;
+begin
+  perform public.profile_ensure(uid);
+  select inbox into v from public.profiles where user_id = uid;
+  if v is null then
+    v := substr(md5(gen_random_uuid()::text || clock_timestamp()::text), 1, 16);
+    update public.profiles set inbox = v where user_id = uid;
+  end if;
+  return v;
+end; $$;
+revoke execute on function public.dm_ensure_inbox(uuid) from public, anon, authenticated;
+
+-- uma mensagem vista por quem pede (mine, estado do convite com "expired")
+create or replace function public.dm_msg_json(m public.dm_messages) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'id', m.id, 'mine', m.sender = auth.uid(), 'kind', m.kind, 'body', m.body, 'invite', m.invite,
+    'state', case when m.kind = 'invite' and m.state = 'pending' and m.created_at < now() - interval '10 minutes' then 'expired' else m.state end,
+    'at', m.created_at, 'read', m.read_at is not null);
+$$;
+revoke execute on function public.dm_msg_json(public.dm_messages) from public, anon, authenticated;
+
+create or replace function public.dm_peer_id(p_peer text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select user_id from public.profiles where username = lower(trim(p_peer));
+$$;
+revoke execute on function public.dm_peer_id(text) from public, anon, authenticated;
+
+create or replace function public.dm_me() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); ib text;
+begin
+  if me is null then raise exception 'Entre na sua conta para usar as mensagens.'; end if;
+  ib := public.dm_ensure_inbox(me);
+  return jsonb_build_object('inbox', ib, 'open', (select dm_open from public.profiles where user_id = me));
+end; $$;
+
+create or replace function public.dm_threads() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then return '[]'::jsonb; end if;
+  return coalesce((
+    with m as (
+      select case when x.sender = me then x.recipient else x.sender end as peer, x.id, x.recipient, x.read_at
+      from public.dm_messages x where x.sender = me or x.recipient = me
+    ),
+    last as (select distinct on (peer) peer, id from m order by peer, id desc),
+    unread as (select peer, count(*) as n from m where recipient = me and read_at is null group by peer)
+    select jsonb_agg(jsonb_build_object(
+      'username', p.username, 'name', p.name, 'look', p.look, 'inbox', p.inbox,
+      'last', public.dm_msg_json(d), 'unread', coalesce(u.n, 0),
+      'blocked', exists(select 1 from public.dm_blocks b where b.user_id = me and b.blocked = l.peer)
+    ) order by l.id desc)
+    from last l
+    join public.dm_messages d on d.id = l.id
+    join public.profiles p on p.user_id = l.peer
+    left join unread u on u.peer = l.peer
+  ), '[]'::jsonb);
+end; $$;
+
+create or replace function public.dm_history(p_peer text, p_before bigint default null, p_lim int default 50) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid(); pid uuid := public.dm_peer_id(p_peer); pr public.profiles;
+begin
+  if me is null then raise exception 'Entre na sua conta para usar as mensagens.'; end if;
+  if pid is null then raise exception 'Não achei ninguém com esse @usuário.'; end if;
+  select * into pr from public.profiles where user_id = pid;
+  return jsonb_build_object(
+    'peer', jsonb_build_object('username', pr.username, 'name', pr.name, 'look', pr.look, 'inbox', pr.inbox,
+      'blocked', exists(select 1 from public.dm_blocks b where b.user_id = me and b.blocked = pid)),
+    'msgs', coalesce((
+      select jsonb_agg(public.dm_msg_json(x) order by x.id desc) from (
+        select * from public.dm_messages y
+        where ((y.sender = me and y.recipient = pid) or (y.sender = pid and y.recipient = me))
+          and (p_before is null or y.id < p_before)
+        order by y.id desc limit least(greatest(p_lim, 1), 100)) x), '[]'::jsonb));
+end; $$;
+
+create or replace function public.dm_send(p_peer text, p_kind text, p_body text default '', p_invite jsonb default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); pid uuid := public.dm_peer_id(p_peer); n int; r public.dm_messages; b text := trim(coalesce(p_body, ''));
+begin
+  if me is null then raise exception 'Entre na sua conta para mandar mensagens.'; end if;
+  if pid is null then raise exception 'Não achei ninguém com esse @usuário.'; end if;
+  if pid = me then raise exception 'Você não pode mandar mensagem para você mesmo.'; end if;
+  if exists(select 1 from public.dm_blocks where (user_id = pid and blocked = me) or (user_id = me and blocked = pid)) then
+    raise exception 'Não dá para mandar mensagem para essa pessoa.';
+  end if;
+  if not coalesce((select dm_open from public.profiles where user_id = pid), true)
+     and not exists(select 1 from public.dm_messages where sender = pid and recipient = me) then
+    raise exception 'Essa pessoa não aceita mensagens novas.';
+  end if;
+  select count(*) into n from public.dm_messages where sender = me and created_at > now() - interval '1 minute';
+  if n >= 20 then raise exception 'Calma! Muitas mensagens em pouco tempo. Espere um pouquinho.'; end if;
+  if p_kind = 'text' then
+    if b = '' then raise exception 'Mensagem vazia.'; end if;
+    if char_length(b) > 300 then raise exception 'Mensagem longa demais (máximo 300 letras).'; end if;
+    insert into public.dm_messages(sender, recipient, kind, body) values (me, pid, 'text', b) returning * into r;
+  elsif p_kind = 'invite' then
+    if coalesce(p_invite->>'code', '') !~ '^[A-Z2-9]{6}$' then raise exception 'Convite inválido.'; end if;
+    update public.dm_messages set state = 'canceled' where sender = me and recipient = pid and kind = 'invite' and state = 'pending';
+    insert into public.dm_messages(sender, recipient, kind, invite, state)
+      values (me, pid, 'invite', jsonb_build_object('code', p_invite->>'code', 'tc', p_invite->'tc'), 'pending') returning * into r;
+  else
+    raise exception 'Tipo de mensagem inválido.';
+  end if;
+  return jsonb_build_object('msg', public.dm_msg_json(r), 'inbox', public.dm_ensure_inbox(pid));
+end; $$;
+
+create or replace function public.dm_read(p_peer text) returns void
+language sql security definer set search_path = '' as $$
+  update public.dm_messages set read_at = now()
+  where recipient = auth.uid() and sender = public.dm_peer_id(p_peer) and read_at is null;
+$$;
+
+create or replace function public.dm_answer(p_id bigint, p_accept boolean) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.dm_messages;
+begin
+  update public.dm_messages set state = case when p_accept then 'accepted' else 'declined' end, read_at = coalesce(read_at, now())
+  where id = p_id and recipient = auth.uid() and kind = 'invite' and state = 'pending' and created_at > now() - interval '10 minutes'
+  returning * into r;
+  if r.id is null then raise exception 'Esse convite não vale mais.'; end if;
+  return jsonb_build_object('msg', public.dm_msg_json(r), 'inbox', public.dm_ensure_inbox(r.sender));
+end; $$;
+
+create or replace function public.dm_cancel(p_id bigint) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.dm_messages;
+begin
+  update public.dm_messages set state = 'canceled'
+  where id = p_id and sender = auth.uid() and kind = 'invite' and state = 'pending' returning * into r;
+  if r.id is null then return null; end if;
+  return jsonb_build_object('msg', public.dm_msg_json(r), 'inbox', public.dm_ensure_inbox(r.recipient));
+end; $$;
+
+create or replace function public.dm_block(p_peer text, p_on boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare pid uuid := public.dm_peer_id(p_peer);
+begin
+  if auth.uid() is null or pid is null then return; end if;
+  if p_on then insert into public.dm_blocks(user_id, blocked) values (auth.uid(), pid) on conflict do nothing;
+  else delete from public.dm_blocks where user_id = auth.uid() and blocked = pid; end if;
+end; $$;
+
+create or replace function public.dm_find(p_q text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('username', username, 'name', name, 'look', look) order by username), '[]'::jsonb)
+  from (select username, name, look from public.profiles
+        where char_length(lower(trim(p_q))) >= 2 and left(username, char_length(lower(trim(p_q)))) = lower(trim(p_q))
+          and not hidden and user_id <> coalesce(auth.uid(), '00000000-0000-0000-0000-000000000000'::uuid)
+        order by username limit 8) x;
+$$;
+
+create or replace function public.dm_set_open(p_on boolean) returns void
+language sql security definer set search_path = '' as $$
+  update public.profiles set dm_open = p_on where user_id = auth.uid();
+$$;
+
+create or replace function public.dm_device_register(p_key text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or char_length(coalesce(p_key, '')) < 32 then raise exception 'Chave inválida.'; end if;
+  insert into public.dm_devices(key_hash, user_id, last_check) values (encode(sha256(convert_to(p_key, 'UTF8')), 'hex'), auth.uid(), now())
+  on conflict (key_hash) do update set user_id = excluded.user_id, last_check = now();
+end; $$;
+
+create or replace function public.dm_device_forget(p_key text) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.dm_devices where key_hash = encode(sha256(convert_to(coalesce(p_key, ''), 'UTF8')), 'hex') and user_id = auth.uid();
+$$;
+
+-- chamada pelo APK em segundo plano (sem login): só a chave do aparelho
+create or replace function public.dm_poll(p_key text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare h text := encode(sha256(convert_to(coalesce(p_key, ''), 'UTF8')), 'hex'); d public.dm_devices; n int; m public.dm_messages; pr public.profiles;
+begin
+  select * into d from public.dm_devices where key_hash = h;
+  if d.key_hash is null then return jsonb_build_object('n', 0, 'gone', true); end if;
+  select count(*) into n from public.dm_messages x
+  where x.recipient = d.user_id and x.read_at is null and x.created_at > d.last_check
+    and not exists(select 1 from public.dm_blocks b where b.user_id = d.user_id and b.blocked = x.sender);
+  select * into m from public.dm_messages x
+  where x.recipient = d.user_id and x.read_at is null and x.created_at > d.last_check
+    and not exists(select 1 from public.dm_blocks b where b.user_id = d.user_id and b.blocked = x.sender)
+  order by x.id desc limit 1;
+  update public.dm_devices set last_check = now() where key_hash = h;
+  if n = 0 then return jsonb_build_object('n', 0); end if;
+  select * into pr from public.profiles where user_id = m.sender;
+  return jsonb_build_object('n', n, 'peer', pr.username, 'name', pr.name, 'kind', m.kind);
+end; $$;
+
+revoke execute on function public.dm_me(), public.dm_threads(), public.dm_history(text, bigint, int), public.dm_send(text, text, text, jsonb),
+  public.dm_read(text), public.dm_answer(bigint, boolean), public.dm_cancel(bigint), public.dm_block(text, boolean), public.dm_find(text),
+  public.dm_set_open(boolean), public.dm_device_register(text), public.dm_device_forget(text) from public, anon;
+grant execute on function public.dm_me(), public.dm_threads(), public.dm_history(text, bigint, int), public.dm_send(text, text, text, jsonb),
+  public.dm_read(text), public.dm_answer(bigint, boolean), public.dm_cancel(bigint), public.dm_block(text, boolean), public.dm_find(text),
+  public.dm_set_open(boolean), public.dm_device_register(text), public.dm_device_forget(text) to authenticated;
+revoke execute on function public.dm_poll(text) from public;
+grant execute on function public.dm_poll(text) to anon, authenticated;
