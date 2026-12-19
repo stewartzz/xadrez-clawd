@@ -17,6 +17,14 @@ export function parseClock(v: string): { min: number; inc: number } | null {
 
 export const clockLabel = (min: number, inc: number) => (inc ? `${min}+${inc}` : `${min} min`);
 
+/** Relógio em milissegundos (como vai na sala online) a partir de "10+5" / "none". */
+export function clockToTc(v: string): { base: number; inc: number } | null {
+  const c = parseClock(v);
+  return c ? { base: c.min * 60e3, inc: c.inc * 1e3 } : null;
+}
+/** O contrário: { base, inc } em ms → "10+5" (ou "none" sem relógio), o valor do seletor. */
+export const tcToClock = (tc: { base: number; inc: number } | null) => (tc ? `${Math.round(tc.base / 60000)}+${Math.round(tc.inc / 1000)}` : 'none');
+
 /** Explicação curta do ritmo escolhido (aparece embaixo do seletor). */
 export function clockExplain(v: string): string {
   const c = parseClock(v);

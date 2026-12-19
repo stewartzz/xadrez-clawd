@@ -1907,3 +1907,5 @@ button.look-preview { border: 0; cursor: pointer; font: inherit; }
   .dock-min-on .update-banner { bottom: 70px; }
   .dock-min-on .update-banner + .update-banner { bottom: 126px; }
 }
+.room-rules { margin-top: 14px; }
+.room-rules .tc-pick .seg, .seat-panel .tc-pick .seg { flex-wrap: wrap; }

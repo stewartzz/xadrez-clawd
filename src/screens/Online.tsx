@@ -26,7 +26,7 @@ import { LobbyWatch } from '../online/lobby';
 import { acctTag, cloudInfo } from '../sync/cloud';
 import { onlineRatingCached, reportOnline, reportStart, useMyOnline } from '../sync/social';
 import { TimePicker } from '../ui/TimePicker';
-import { parseClock, clockLabel, clockExplain } from '../data/clocks';
+import { clockLabel, clockExplain, clockToTc, tcToClock } from '../data/clocks';
 import { myPlayer } from '../online/me';
 import { cancelInviteForRoom } from '../social/inbox';
 import { shareText, copyText, siteLink } from '../native';
@@ -37,7 +37,7 @@ export const LOOK_COLORS = ['#D97757', '#E8B04B', '#788C5D', '#6A9BCC', '#9B7EC8
 export const LOOK_ACCS: Accessory[] = ['none', 'sprout', 'bow', 'cap', 'glasses', 'headband', 'beret', 'hat', 'tophat', 'crown', 'mustache', 'gentleman', 'sunglasses', 'bowtie', 'santa', 'wizard', 'grad', 'headphones', 'pirate', 'viking', 'chef'];
 
 /** "10+5" → relógio da sala (em ms); "none" → sem relógio. */
-const tcOf = (v: string): TC | null => { const c = parseClock(v); return c ? { base: c.min * 60e3, inc: c.inc * 1e3 } : null; };
+const tcOf = (v: string): TC | null => clockToTc(v);
 export const tcLabel = (tc: TC | null) => (tc ? clockLabel(Math.round(tc.base / 60000), Math.round(tc.inc / 1000)) : 'sem relógio');
 
 export { myPlayer };
@@ -329,7 +329,7 @@ function RoomView({ code }: { code: string }) {
         </Notice>
       );
     case 'waiting':
-      return <Waiting snap={snap} onCancel={leave} />;
+      return <Waiting snap={snap} room={room} onCancel={leave} />;
     default:
       return <OnlineGameWrap snap={snap} room={room} evRef={evRef} onLeave={leave} />;
   }
@@ -393,7 +393,7 @@ function Notice({ mood, title, text, children }: { mood: any; title: string; tex
   );
 }
 
-function Waiting({ snap, onCancel }: { snap: RoomSnap; onCancel: () => void }) {
+function Waiting({ snap, room, onCancel }: { snap: RoomSnap; room: Room; onCancel: () => void }) {
   const m = snap.meta!;
   const link = siteLink('online/' + snap.code);
   const msg: TutorMsg = {
@@ -422,9 +422,30 @@ function Waiting({ snap, onCancel }: { snap: RoomSnap; onCancel: () => void }) {
         </div>
         <div>
           <Tutor msg={msg} color={m.host.look.color} acc={m.host.look.acc} />
+          {snap.owner && <RoomRules snap={snap} room={room} />}
           <button class="btn ghost" style={{ marginTop: 14 }} onClick={onCancel}>Cancelar sala</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Dono, esperando o adversário: muda o relógio e a cor (vale para quem entrar e para a lista de salas). */
+function RoomRules({ snap, room }: { snap: RoomSnap; room: Room }) {
+  const m = snap.meta!;
+  const set = (tc: TC | null, color: 'w' | 'b' | 'r') => {
+    if (!room.setOptions(tc, color)) { toast('Alguém já entrou: mude no fim da partida.'); return; }
+    // vira o padrão das próximas salas também
+    update((st) => { st.online.tc = tcToClock(tc); st.online.side = color; });
+  };
+  return (
+    <div class="card room-rules">
+      <b>Regras da partida</b>
+      <p class="small muted" style={{ margin: '2px 0 10px' }}>Você é o dono da sala: dá para mudar até seu amigo entrar.</p>
+      <div class="small muted" style={{ margin: '4px 0 6px' }}>Relógio</div>
+      <TimePicker value={tcToClock(m.tc)} onChange={(v) => set(tcOf(v), m.colorChoice)} />
+      <div class="small muted" style={{ margin: '12px 0 6px' }}>Você joga de</div>
+      <Seg value={m.colorChoice} onChange={(v) => set(m.tc, v as 'w' | 'b' | 'r')} options={[{ v: 'w', label: '♔ Brancas' }, { v: 'r', label: 'Aleatório' }, { v: 'b', label: '♚ Pretas' }]} />
     </div>
   );
 }
@@ -438,6 +459,14 @@ function OnlineGameWrap({ snap, room, evRef, onLeave }: { snap: RoomSnap; room: 
   // saiu do lugar de jogador (o dono trocou): desliga a voz
   const seated = snap.role === 'host' || snap.role === 'guest';
   useEffect(() => { if (!seated) voice.leave(); }, [seated]);
+  // o dono mudou o relógio: avisa quem não é o dono
+  const tcNow = tcToClock(snap.meta?.tc ?? null);
+  const tcWas = useRef(tcNow);
+  useEffect(() => {
+    if (tcNow === tcWas.current) return;
+    tcWas.current = tcNow;
+    if (!snap.owner) toast(`O dono da sala mudou o relógio: ${tcLabel(snap.meta?.tc ?? null)}`);
+  }, [tcNow]);
   // cada partida (revanche) recomeça o estado da tela
   return <OnlineGame key={snap.game?.g ?? 0} snap={snap} room={room} evRef={evRef} onLeave={onLeave} voice={voice} />;
 }
@@ -700,7 +729,7 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
             <button class="btn sm ghost" onClick={onLeave}>Sair</button>
           </div>
         )}
-        {res && snap.owner && <SeatPanel snap={snap} room={room} />}
+        {snap.owner && (res || !game.moves.length) && <SeatPanel key={res ? 'fim' : 'antes'} snap={snap} room={room} />}
         {!player && (
           <div class="offer-strip"><span class="grow small"><Px n="eye" /> Você está assistindo.{snap.owner ? ' No fim da partida você escolhe quem joga a próxima (pode ser você).' : ' O dono da sala pode te chamar para jogar no fim da partida.'}</span></div>
         )}
@@ -763,21 +792,23 @@ function OnlineGame({ snap, room, evRef, onLeave, voice }: { snap: RoomSnap; roo
   );
 }
 
-/** Dono da sala, no fim da partida: escolhe quem joga a próxima (ele mesmo, quem jogou ou quem assiste). */
+/** Dono da sala, no fim da partida (ou antes do 1º lance): escolhe quem joga, com que peças e o relógio. */
 function SeatPanel({ snap, room }: { snap: RoomSnap; room: Room }) {
   const people = snap.people;
+  const before = !snap.game?.result; // ninguém jogou ainda: só ajusta as regras desta
   const [open, setOpen] = useState(false);
-  // padrão: como numa revanche (as cores trocam)
-  const [w, setW] = useState(snap.black?.id ?? '');
-  const [b, setB] = useState(snap.white?.id ?? '');
+  // padrão: no fim, como numa revanche (as cores trocam); antes do 1º lance, como está
+  const [w, setW] = useState((before ? snap.white?.id : snap.black?.id) ?? '');
+  const [b, setB] = useState((before ? snap.black?.id : snap.white?.id) ?? '');
+  const [tc, setTc] = useState(tcToClock(snap.meta?.tc ?? null));
   const [rand, setRand] = useState(false);
   const watching = people.filter((p) => p.id !== snap.white?.id && p.id !== snap.black?.id);
   const label = (p: Player) => `${p.name}${p.id === snap.me.id ? ' (você)' : p.id === snap.white?.id || p.id === snap.black?.id ? '' : ' (assistindo)'}`;
   if (!open) {
     return (
       <div class="offer-strip">
-        <span class="grow small">Você é o dono da sala{watching.length ? ` · ${watching.length} ${watching.length === 1 ? 'pessoa assistindo' : 'pessoas assistindo'}` : ''}.</span>
-        <button class="btn sm" onClick={() => setOpen(true)}><Px n="people" />Escolher quem joga</button>
+        <span class="grow small">Você é o dono da sala{before ? ': antes do 1º lance ainda dá para mudar o relógio e as peças' : ''}{watching.length ? ` · ${watching.length} ${watching.length === 1 ? 'pessoa assistindo' : 'pessoas assistindo'}` : ''}.</span>
+        <button class="btn sm" onClick={() => setOpen(true)}><Px n="people" />{before ? 'Mudar regras' : 'Próxima partida'}</button>
       </div>
     );
   }
@@ -791,7 +822,7 @@ function SeatPanel({ snap, room }: { snap: RoomSnap; room: Room }) {
   return (
     <div class="card seat-panel">
       <div class="row" style={{ justifyContent: 'space-between' }}>
-        <b>Quem joga a próxima</b>
+        <b>{before ? 'Regras desta partida' : 'Próxima partida'}</b>
         <button class="btn sm ghost" onClick={() => setOpen(false)}>Fechar</button>
       </div>
       <p class="small muted" style={{ margin: '4px 0 10px' }}>Pode ser você, quem jogou ou quem está assistindo. Quem ficar de fora assiste.</p>
@@ -799,8 +830,14 @@ function SeatPanel({ snap, room }: { snap: RoomSnap; room: Room }) {
         <label>{rand ? 'Jogador 1' : '♔ Brancas'} {pick(w, setW)}</label>
         <label>{rand ? 'Jogador 2' : '♚ Pretas'} {pick(b, setB)}</label>
       </div>
-      <label class="row small" style={{ gap: 8, margin: '10px 0' }}><input type="checkbox" checked={rand} onChange={(e) => setRand((e.target as HTMLInputElement).checked)} /> sortear as cores</label>
-      <button class="btn primary block" disabled={!ok} onClick={() => { if (room.setSeats(w, b, rand ? 'r' : 'w')) { setOpen(false); toast('Nova partida!'); } else toast('Não deu: confira os jogadores.'); }}>Começar nova partida</button>
+      <div class="row small" style={{ gap: 8, margin: '10px 0', flexWrap: 'wrap' }}>
+        <label class="row" style={{ gap: 8 }}><input type="checkbox" checked={rand} onChange={(e) => setRand((e.target as HTMLInputElement).checked)} /> sortear as cores</label>
+        {!rand && <button type="button" class="btn sm ghost" onClick={() => { setW(b); setB(w); }}>⇄ trocar as peças</button>}
+      </div>
+      <div class="small muted" style={{ margin: '4px 0 6px' }}>Relógio</div>
+      <TimePicker value={tc} onChange={setTc} />
+      <div style={{ height: 12 }} />
+      <button class="btn primary block" disabled={!ok} onClick={() => { if (room.setSeats(w, b, rand ? 'r' : 'w', tcOf(tc))) { setOpen(false); toast(before ? 'Regras atualizadas!' : 'Nova partida!'); } else toast(before ? 'Não deu: a partida já começou.' : 'Não deu: confira os jogadores.'); }}>{before ? 'Usar essas regras' : 'Começar nova partida'}</button>
       {w && w === b && <p class="small" style={{ color: 'var(--red)', marginTop: 6 }}>Escolha duas pessoas diferentes.</p>}
     </div>
   );

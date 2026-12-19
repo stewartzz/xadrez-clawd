@@ -1,4 +1,4 @@
-import { parseClock, clockLabel, clockExplain, PLAIN } from '../src/data/clocks';
+import { parseClock, clockLabel, clockExplain, PLAIN, clockToTc, tcToClock } from '../src/data/clocks';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deriveGame, colorOf, canMate, parseCode, showCode, parseState, parseMeta, type Meta, type PState } from '../src/online/room';
@@ -100,4 +100,12 @@ test('relógio: "10+5" tem acréscimo, "10+0" não, "none" é sem relógio', () 
   assert.match(clockExplain('10+5'), /\+5 segundos/);
   assert.match(clockExplain('3+0'), /só diminui/);
   assert.ok(PLAIN.some((c) => c.v === '3+0') && PLAIN.some((c) => c.v === '5+0') && PLAIN.some((c) => c.v === '10+0'));
+});
+
+test('relógio: ida e volta entre o seletor ("5+3") e a sala (ms)', () => {
+  assert.deepEqual(clockToTc('5+3'), { base: 300000, inc: 3000 });
+  assert.equal(clockToTc('none'), null);
+  for (const v of ['3+0', '5+3', '10+5', '15+10', '30+0', 'none']) assert.equal(tcToClock(clockToTc(v)), v);
+  // a sala com o relógio novo continua válida (o dono mudou as regras)
+  assert.ok(parseMeta(JSON.stringify({ ...meta, tc: clockToTc('10+5'), colorChoice: 'r', hostColor: 'b' })));
 });

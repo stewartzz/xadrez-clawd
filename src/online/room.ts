@@ -798,18 +798,32 @@ export class Room {
     this.emit();
   }
 
-  /** Dono, ao fim da partida: escolhe quem joga a próxima (pode ser ele mesmo ou não) e a cor do 1º. */
-  setSeats(aId: string, bId: string, colorA: 'w' | 'b' | 'r'): boolean {
+  /** Dono, sala ainda sem adversário: muda o relógio e a cor dele. */
+  setOptions(tc: TC | null, color: 'w' | 'b' | 'r'): boolean {
     const m = this.meta;
-    if (!m || !this.isOwner() || aId === bId) return false;
+    if (!m || !this.isOwner() || m.guest || m.p || !okTc(tc)) return false;
+    const hostColor = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
+    this.meta = { ...m, tc, colorChoice: color, hostColor };
+    this.memo = null;
+    if (this.mine) { this.mine = this.fresh(this.mine.g); this.publishMine(); }
+    this.publishMeta();
+    this.publishLobby();
+    this.emit();
+    return true;
+  }
+
+  /** Dono, no fim da partida (ou antes do 1º lance): escolhe quem joga a próxima, a cor do 1º e o relógio (undefined = o mesmo). */
+  setSeats(aId: string, bId: string, colorA: 'w' | 'b' | 'r', tc?: TC | null): boolean {
+    const m = this.meta;
+    if (!m || !this.isOwner() || aId === bId || (tc !== undefined && !okTc(tc))) return false;
     const game = this.game();
-    if (game && !game.result) return false;
+    if (game && !game.result && game.moves.length) return false;
     const pool = this.candidates();
     const A = pool.find((p) => p.id === aId), B = pool.find((p) => p.id === bId);
     if (!A || !B) return false;
     const g0 = (game?.g ?? m.g0 ?? 0) + 1;
     const c = colorA === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : colorA;
-    this.meta = { ...m, p: [A, B], g0, hostColor: g0 % 2 === 0 ? c : flip(c), guest: m.guest ?? B };
+    this.meta = { ...m, p: [A, B], g0, hostColor: g0 % 2 === 0 ? c : flip(c), guest: m.guest ?? B, ...(tc !== undefined ? { tc } : {}) };
     this.memo = null;
     this.publishMeta();
     if (this.isPlayer(this.me.id)) { this.mine = this.fresh(g0); this.publishMine(); }
