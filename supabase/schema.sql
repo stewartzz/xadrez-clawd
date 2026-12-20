@@ -646,3 +646,40 @@ grant execute on function public.dm_me(), public.dm_threads(), public.dm_history
   public.dm_set_open(boolean), public.dm_device_register(text), public.dm_device_forget(text) to authenticated;
 revoke execute on function public.dm_poll(text) from public;
 grant execute on function public.dm_poll(text) to anon, authenticated;
+
+-- ---------------------------------------------------------------- quem está online agora
+-- Com o jogo aberto, cada um avisa a cada ~45 s (live_ping) e recebe de volta quem também está.
+-- Some da lista quem: escondeu o perfil, desligou "aparecer online", bloqueou você (ou você a ele),
+-- ou só aceita mensagem de conhecidos e nunca falou com você.
+alter table public.profiles add column if not exists live_at timestamptz;
+alter table public.profiles add column if not exists live_st text not null default 'livre';
+alter table public.profiles add column if not exists live_hide boolean not null default false;
+create index if not exists profiles_live_at on public.profiles(live_at);
+
+create or replace function public.live_ping(p_st text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); hide boolean;
+begin
+  if me is null then raise exception 'Entre na sua conta para ver quem está online.'; end if;
+  update public.profiles
+     set live_at = case when p_st = 'off' or live_hide then null else now() end,
+         live_st = case when p_st in ('livre', 'partida', 'online') then p_st else live_st end
+   where user_id = me
+  returning live_hide into hide;
+  if p_st = 'off' then return jsonb_build_object('hide', coalesce(hide, false), 'list', '[]'::jsonb); end if;
+  return jsonb_build_object('hide', coalesce(hide, false), 'list', coalesce((
+    select jsonb_agg(jsonb_build_object('username', x.username, 'name', x.name, 'look', x.look, 'st', x.live_st, 'or', x.online_rating) order by x.live_at desc)
+    from (select p.username, p.name, p.look, p.live_st, p.online_rating, p.live_at from public.profiles p
+          where p.live_at > now() - interval '100 seconds' and p.user_id <> me and not p.hidden and not p.live_hide
+            and not exists(select 1 from public.dm_blocks b where (b.user_id = me and b.blocked = p.user_id) or (b.user_id = p.user_id and b.blocked = me))
+            and (p.dm_open or exists(select 1 from public.dm_messages m where m.sender = p.user_id and m.recipient = me))
+          order by p.live_at desc limit 50) x), '[]'::jsonb));
+end; $$;
+
+create or replace function public.live_set_hide(p_on boolean) returns void
+language sql security definer set search_path = '' as $$
+  update public.profiles set live_hide = p_on, live_at = case when p_on then null else live_at end where user_id = auth.uid();
+$$;
+
+revoke execute on function public.live_ping(text), public.live_set_hide(boolean) from public, anon;
+grant execute on function public.live_ping(text), public.live_set_hide(boolean) to authenticated;

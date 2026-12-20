@@ -12,6 +12,8 @@ import { dmFind } from '../social/dmApi';
 import { inviteState, preview, MAX_LEN, type DmMsg, type DmThread } from '../social/dm';
 import { useInbox, loadConv, closeConv, loadOlder, sendText, sendTyping, sendInvite, answerInvite, cancelInvite, setBlocked, retry, typing } from '../social/inbox';
 import { DmNotifyNudge } from '../ui/DmNotify';
+import { OnlineNow } from '../ui/OnlineNow';
+import { useLive } from '../social/live';
 
 export function Messages({ peer }: { peer?: string }) {
   const cloud = useCloud();
@@ -34,6 +36,7 @@ export function Messages({ peer }: { peer?: string }) {
         <h1>Mensagens</h1>
         <FindUser />
         <DmNotifyNudge />
+        <OnlineNow compact onOpen={(u) => go('mensagens/' + u)} />
         <div class="dm-threads">
           {!ib.threads.length && <p class="muted small">Nenhuma conversa ainda. Procure um @usuário acima ou toque em "Mensagem" no perfil de alguém no Ranking.</p>}
           {ib.threads.map((t) => <ThreadRow key={t.username} t={t} on={t.username === peer} />)}
@@ -46,9 +49,10 @@ export function Messages({ peer }: { peer?: string }) {
 
 export function ThreadRow({ t, on, onOpen }: { t: DmThread; on: boolean; onOpen?: (u: string) => void }) {
   const typ = typing.isTyping(t.username);
+  const live = useLive().list.some((p) => p.username === t.username);
   return (
     <a class={`dm-row${on ? ' on' : ''}${t.unread && !t.blocked ? ' unread' : ''}`} href={'#/mensagens/' + t.username} onClick={onOpen ? (e) => { e.preventDefault(); onOpen(t.username); } : undefined}>
-      <span class="dm-av"><Clawd color={t.look.color} acc={t.look.acc} mood="idle" fit="auto" /></span>
+      <span class={`dm-av${live && !t.blocked ? ' is-live' : ''}`} title={live && !t.blocked ? 'online agora' : undefined}><Clawd color={t.look.color} acc={t.look.acc} mood="idle" fit="auto" /></span>
       <span class="dm-ln">
         <b>{t.name || t.username}</b>
         <small class={typ ? 'dm-typing' : ''}>{t.blocked ? 'bloqueado' : typ ? 'digitando…' : preview(t.last)}</small>
@@ -172,7 +176,7 @@ export function ConvForm({ peer, autoFocus }: { peer: string; autoFocus?: boolea
   );
 }
 
-export function InviteModal({ peer, onClose }: { peer: string; onClose: () => void }) {
+export function InviteModal({ peer, name, onClose }: { peer: string; name?: string; onClose: () => void }) {
   const s = useStore();
   const ib = useInbox();
   const info = ib.conv?.peer === peer ? ib.conv.info : null;
@@ -181,7 +185,7 @@ export function InviteModal({ peer, onClose }: { peer: string; onClose: () => vo
   return (
     <Modal onClose={onClose}>
       <div class="dm-invite-modal">
-        <h3>Convidar {info?.name || '@' + peer} para jogar</h3>
+        <h3>Convidar {info?.name || name || '@' + peer} para jogar</h3>
         <p class="muted small">Eu crio uma sala e mando o convite. Ele vale por 10 minutos.</p>
         <TimePicker value={tc} onChange={setTc} />
         <div class="row" style={{ justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>

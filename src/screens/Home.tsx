@@ -1,3 +1,4 @@
+import { useLive } from '../social/live';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Px } from '../ui/px';
 import { CoinIcon, CoinChip } from '../ui/Coins';
@@ -195,12 +196,13 @@ function MobileHome({ msg, challenge }: { msg: TutorMsg; challenge: (typeof BOTS
   const cur = s.current ? botById(s.current.botId) : null;
   const foe = cur ?? challenge;
   const look = () => dispatchEvent(new Event('xadrez:look'));
+  const liveN = useLive().list.length;
   const tiles: { href?: string; on?: () => void; icon: preact.ComponentChildren; t: string; sub: string; c: string }[] = [
     { href: '#/jornada', icon: <Icon name="map" />, t: 'Jornada', sub: next ? `fase ${next.id} · ★ ${stars}` : `★ ${stars}/${STAGES.length * 3}`, c: '#788C5D' },
     { href: '#/treino', icon: <Icon name="target" />, t: 'Treino do dia', sub: `${done}/${plan.missions.length} hoje`, c: '#D97757' },
     { href: '#/loja', icon: <Icon name="shop" />, t: 'Lojinha', sub: `${coinBalance(s)} moedas`, c: '#C9962B' },
     { href: '#/ranking', icon: <Icon name="trophy" />, t: 'Ranking', sub: `${s.rating} Elo`, c: '#6A9BCC' },
-    { href: '#/online', icon: <Icon name="globe" />, t: 'Online', sub: 'jogar com amigos', c: '#8A6FB8' },
+    { href: '#/online', icon: <Icon name="globe" />, t: 'Online', sub: liveN ? `${liveN} ${liveN === 1 ? 'pessoa online' : 'pessoas online'}` : 'jogar com amigos', c: '#8A6FB8' },
     { on: look, icon: <span class="mh-clawd"><Clawd color={s.online.color} acc={shownAcc(s.online.acc, s)} anim="shades" fit="auto" /></span>, t: 'Emotes', sub: 'e o seu Clawd', c: '#3D3D3A' },
   ];
   return (

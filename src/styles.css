@@ -1909,3 +1909,21 @@ button.look-preview { border: 0; cursor: pointer; font: inherit; }
 }
 .room-rules { margin-top: 14px; }
 .room-rules .tc-pick .seg, .seat-panel .tc-pick .seg { flex-wrap: wrap; }
+
+/* ---------------- Online agora ---------------- */
+.live-box { display: flex; flex-direction: column; gap: 8px; }
+.dm-side .live-box, .dock-threads .live-box { margin: 10px 0 4px; padding: 10px; border-radius: 12px; background: color-mix(in oklab, var(--olive) 8%, var(--card)); border: 1px solid color-mix(in oklab, var(--olive) 25%, var(--line)); }
+.live-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.live-box p { margin: 0; }
+.live-box > .btn { align-self: flex-start; }
+.live-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.live-row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+.live-ln { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.live-ln b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-st { font-size: 11.5px; color: var(--olive); }
+.live-st.st-partida, .live-st.st-online { color: var(--clay-d); }
+.live-av, .dm-av.is-live { position: relative; }
+.live-av::after, .dm-av.is-live::after { content: ''; position: absolute; right: 0; bottom: 1px; width: 9px; height: 9px; border-radius: 50%; background: var(--olive); box-shadow: 0 0 0 2px var(--card); }
+.live-row .icon-btn { flex: none; gap: 6px; }
+.live-row .icon-btn svg { width: 14px; height: 14px; }
+.live-box.compact .live-row .icon-btn { padding: 6px 8px; }

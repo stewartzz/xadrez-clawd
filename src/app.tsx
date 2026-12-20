@@ -12,6 +12,7 @@ import { Messages } from './screens/Messages';
 import { DmToast } from './ui/DmToast';
 import { ChatDock } from './ui/ChatDock';
 import { openDock } from './social/inbox';
+import { startLive, setLiveStatus, liveStatusOf } from './social/live';
 import { startInbox, useInbox } from './social/inbox';
 import { applyNeon } from './ui/Neon';
 import { setNotation, setWords } from './chess/util';
@@ -52,6 +53,7 @@ const NAV = [
 const TABS = ['', 'jogar', 'mensagens', 'aprender', 'puzzles', 'progresso', 'ajustes'];
 
 startInbox();
+startLive();
 
 /** Conta na nuvem, no rodapé do menu: "☁ @usuario" ou o convite para criar conta. */
 function CloudBadge() {
@@ -70,6 +72,8 @@ export function App() {
   setNotation(s.settings.notation);
   setWords(s.settings.moveWords !== false);
   useEffect(() => applyNeon(s.settings.neon), [String(s.settings.neon)]);
+  // "online agora": os amigos veem se você está jogando
+  useEffect(() => setLiveStatus(liveStatusOf(route)), [route[0], route[1]]);
 
   useEffect(() => {
     const apply = () => {

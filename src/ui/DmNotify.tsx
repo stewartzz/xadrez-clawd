@@ -1,5 +1,6 @@
 // Ajustes das mensagens + notificação no celular (só no APK).
 import { useState } from 'preact/hooks';
+import { useLive, setLiveHide } from '../social/live';
 import { useInbox, setOpen } from '../social/inbox';
 import { useCloud } from './Account';
 import { dmDeviceRegister, dmDeviceForget } from '../social/dmApi';
@@ -46,6 +47,7 @@ export function DmSettings() {
   const cloud = useCloud();
   const ib = useInbox();
   const [on, set] = useDmNotify();
+  const live = useLive();
   if (!cloud.session) return null;
   return (
     <div class="card">
@@ -53,6 +55,10 @@ export function DmSettings() {
       <div class="settings-row">
         <div class="lbl"><b>Aceitar mensagens novas</b><small>desligado: só quem já te mandou mensagem consegue escrever</small></div>
         <Switch on={ib.me?.open !== false} onChange={(v) => { if (ib.me) setOpen(v).catch(() => toast('Não deu para salvar.')); }} />
+      </div>
+      <div class="settings-row">
+        <div class="lbl"><b>Aparecer como online</b><small>desligado: você some da lista "online agora" dos outros (e continua vendo quem está)</small></div>
+        <Switch on={!live.hide} onChange={(v) => setLiveHide(!v).catch(() => toast('Não deu para salvar.'))} />
       </div>
       {isApk() && (
         <div class="settings-row">

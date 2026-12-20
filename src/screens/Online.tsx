@@ -25,6 +25,7 @@ import { Room, takeRoom, parseCode, showCode, brokerFor, REACTIONS, CHAT_MAX, cl
 import { LobbyWatch } from '../online/lobby';
 import { acctTag, cloudInfo } from '../sync/cloud';
 import { onlineRatingCached, reportOnline, reportStart, useMyOnline } from '../sync/social';
+import { OnlineNow } from '../ui/OnlineNow';
 import { TimePicker } from '../ui/TimePicker';
 import { clockLabel, clockExplain, clockToTc, tcToClock } from '../data/clocks';
 import { myPlayer } from '../online/me';
@@ -209,6 +210,7 @@ export function OnlineHome() {
         </div>
 
         <div class="col">
+          <div class="card"><OnlineNow signIn /></div>
           <div class="card">
             <h3>Criar sala</h3>
             <div class="small muted" style={{ margin: '12px 0 6px' }}>Relógio</div>

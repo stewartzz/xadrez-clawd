@@ -5,6 +5,7 @@ import { Clawd } from './pixel';
 import { Icon, go } from './common';
 import { useInbox, openDock, minimizeDock, closeDock, loadConv, closeConv, typing } from '../social/inbox';
 import { ConvList, ConvForm, InviteModal, ThreadRow, FindUser } from '../screens/Messages';
+import { OnlineNow } from './OnlineNow';
 
 export function ChatDock({ route }: { route: string[] }) {
   const ib = useInbox();
@@ -71,6 +72,7 @@ export function ChatDock({ route }: { route: string[] }) {
       ) : (
         <div class="dock-threads">
           <FindUser onOpen={(u) => openDock(u)} />
+          <OnlineNow compact onOpen={(u) => openDock(u)} />
           {!ib.threads.length && <p class="muted small">Nenhuma conversa ainda. Procure um @usuário.</p>}
           {ib.threads.map((x) => <ThreadRow key={x.username} t={x} on={false} onOpen={(u) => openDock(u)} />)}
         </div>
