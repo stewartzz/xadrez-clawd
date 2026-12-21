@@ -109,3 +109,17 @@ test('relógio: ida e volta entre o seletor ("5+3") e a sala (ms)', () => {
   // a sala com o relógio novo continua válida (o dono mudou as regras)
   assert.ok(parseMeta(JSON.stringify({ ...meta, tc: clockToTc('10+5'), colorChoice: 'r', hostColor: 'b' })));
 });
+
+test('lista de salas: some sem renovação, sem atividade há 20 min ou de versão antiga', async () => {
+  const { freshLobby } = await import('../src/online/lobby');
+  const now = 10_000_000_000;
+  const host = { id: 'h', name: 'Ana', rating: 500, look };
+  const e = (code: string, t: number, a?: number) => ({ v: 1 as const, code, host, tc: null, color: 'r' as const, t, ...(a !== undefined ? { a } : {}) });
+  const got = freshLobby([
+    e('VIVA22', now - 30_000, now - 60_000),        // renovada e com lance há 1 min
+    e('PARADA', now - 30_000, now - 3 * 86400e3),   // renovada (aba esquecida aberta), mas parada há dias
+    e('SUMIDA', now - 10 * 60_000, now - 10 * 60_000), // ninguém renova há 10 min
+    e('ANTIGA', now - 30_000),                      // versão antiga: sem atividade
+  ], now).map((x) => x.code);
+  assert.deepEqual(got, ['VIVA22']);
+});

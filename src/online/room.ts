@@ -57,6 +57,16 @@ export function parseCode(input: string): string | null {
 }
 export const showCode = (c: string) => `${c.slice(0, 3)}-${c.slice(3)}`;
 
+/** Último toque/tecla do jogador neste aparelho: sala com alguém mexendo no jogo está viva. */
+let lastInput = 0;
+if (typeof window !== 'undefined') {
+  const mark = () => { lastInput = Date.now(); };
+  window.addEventListener('pointerdown', mark, { passive: true });
+  window.addEventListener('keydown', mark, { passive: true });
+  // voltou para o jogo: reaparece na lista na hora
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { mark(); active?.wake(); } });
+}
+
 // ---------------------------------------------------------------- tipos
 
 export interface Look { color: string; acc: Accessory }
@@ -81,7 +91,7 @@ export interface PState {
   mt: number; // quando você fez o último lance (relógio do seu aparelho)
   claim: Claim | null; offer: Offer | null; t: number;
 }
-export interface LobbyEntry { v: 1; code: string; host: Player; tc: TC | null; color: 'w' | 'b' | 'r'; t: number; /** quem está jogando (sala cheia: quem entra assiste) */ players?: Player[] }
+export interface LobbyEntry { v: 1; code: string; host: Player; tc: TC | null; color: 'w' | 'b' | 'r'; t: number; /** quem está jogando (sala cheia: quem entra assiste) */ players?: Player[]; /** última atividade de verdade (lance, chat, toque na tela) */ a?: number }
 
 export const flip = (c: 'w' | 'b') => (c === 'w' ? 'b' : 'w');
 /** Os dois lugares de quem joga: os escolhidos pelo dono ou, no começo, o dono e quem entrou. */
@@ -135,6 +145,7 @@ export function parseLobby(s: string): LobbyEntry | null {
     const e = JSON.parse(s);
     if (e?.v !== 1 || !isStr(e.code, 8) || !okPlayer(e.host) || !okTc(e.tc) || !['w', 'b', 'r'].includes(e.color) || !isNum(e.t)) return null;
     if (e.players !== undefined && !(Array.isArray(e.players) && e.players.length <= 2 && e.players.every(okPlayer))) return null;
+    if (e.a !== undefined && !isNum(e.a)) return null;
     return e;
   } catch { return null; }
 }
@@ -301,6 +312,8 @@ export class Room {
   private hbTimer = 0;
   private tickTimer = 0;
   private lobbyTimer = 0;
+  /** última atividade conhecida nesta sala (entrar, chat, regras); os lances vêm dos estados */
+  private act = Date.now();
   private foundTimer = 0;
   private joinSent = 0;
   private lastLen = -1;
@@ -516,15 +529,23 @@ export class Room {
     if (!this.isOwner() && r !== 'host' && r !== 'guest') return;
     const topic = `${PREFIX}/lobby/${this.code}`;
     clearTimeout(this.lobbyTimer);
-    if (m.listed && !m.closed) {
+    // jogo minimizado (aba escondida, app em segundo plano): não renova; a sala some sozinha da lista
+    const away = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    if (m.listed && !m.closed && away) {
+      this.lobbyTimer = window.setTimeout(() => this.publishLobby(), 60000);
+    } else if (m.listed && !m.closed) {
       const [a, b] = seatsOf(m);
-      const e: LobbyEntry = { v: 1, code: this.code, host: m.host, tc: m.tc, color: m.colorChoice === 'r' ? 'r' : flip(m.hostColor), t: Date.now(), players: b ? [a, b] : [a] };
+      const act = Math.max(this.act, lastInput, ...this.states().map((s) => s.mt));
+      const e: LobbyEntry = { v: 1, code: this.code, host: m.host, tc: m.tc, color: m.colorChoice === 'r' ? 'r' : flip(m.hostColor), t: Date.now(), players: b ? [a, b] : [a], a: Math.min(act, Date.now()) };
       this.mq.publish(topic, JSON.stringify(e), { retain: true, qos: 1 });
       this.lobbyTimer = window.setTimeout(() => this.publishLobby(), 60000);
     } else if (this.isOwner()) {
       this.mq.publish(topic, '', { retain: true, qos: 1 });
     }
   }
+
+  /** O jogo voltou para a tela: renova a sala na lista pública. */
+  wake() { if (!this.disposed) this.publishLobby(); }
 
   /** Sinal de vida a cada 5 s. Quem não joga manda o próprio perfil (o dono vê quem está assistindo). */
   private heartbeat() {
@@ -535,6 +556,7 @@ export class Room {
   }
 
   private pushChat(from: string, text: string, quick = false) {
+    this.act = Date.now();
     this.chat = [...this.chat.slice(-59), { n: ++this.chatN, from, text, ...(quick ? { quick } : {}) }];
   }
 

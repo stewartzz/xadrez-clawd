@@ -3,6 +3,13 @@ import { PREFIX, brokers, parseLobby, type LobbyEntry } from './room';
 
 /** Uma sala da lista pública só aparece se o anfitrião deu sinal de vida há pouco. */
 export const LOBBY_FRESH_MS = 150_000;
+/** ...e se houve atividade de verdade (lance, chat, toque na tela) nos últimos 20 min. */
+export const LOBBY_IDLE_MS = 20 * 60_000;
+
+/** Salas que aparecem na lista: renovadas há pouco e com atividade recente (as de versões antigas, sem 'a', não aparecem). */
+export function freshLobby(entries: Iterable<LobbyEntry>, now = Date.now()): LobbyEntry[] {
+  return [...entries].filter((e) => now - e.t < LOBBY_FRESH_MS && e.t - now < 60_000 && e.a !== undefined && now - e.a < LOBBY_IDLE_MS).sort((a, b) => b.t - a.t);
+}
 
 /**
  * Acompanha as "Partidas abertas": escuta a lista em todos os brokers
@@ -36,8 +43,7 @@ export class LobbyWatch {
   }
 
   list(): LobbyEntry[] {
-    const now = Date.now();
-    return [...this.entries.values()].filter((e) => now - e.t < LOBBY_FRESH_MS && e.t - now < 60_000).sort((a, b) => b.t - a.t);
+    return freshLobby(this.entries.values());
   }
 
   private emit() { this.onChange(this.list(), this.online.size); }
